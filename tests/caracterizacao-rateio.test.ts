@@ -4,7 +4,7 @@
 // diz que ela não mudou. Os cenários são sintéticos, com ordem de grandeza real;
 // as fixtures de rateios reais dependem da base restaurada (B-08).
 import { describe, it, expect } from 'vitest'
-import { calcResults, type GlobalParams, type RateioItem } from '../src/components/ferramentas/RateioView'
+import { calcResults, type GlobalParams, type RateioItem } from '../src/engines/rateio'
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000
 const arred = <T,>(o: T): T => JSON.parse(JSON.stringify(o, (_k, v) => (typeof v === 'number' ? r4(v) : v)))
