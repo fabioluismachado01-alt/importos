@@ -8,7 +8,7 @@ const Database = require('better-sqlite3')
 const { Pool } = require('pg')
 
 const DB_PATH = 'C:/Users/fabio/Documents/Claude/Mentoria/importos/prisma/prisma/dev.db'
-const PG_URL  = 'postgresql://postgres:FabioLuis%2302@db.awajdpidhzzgxfmssfef.supabase.co:5432/postgres'
+const PG_URL  = process.env.DIRECT_URL || 'postgresql://SEM-SENHA-NO-CODIGO'
 
 const sqlite = new Database(DB_PATH, { readonly: true })
 const pg = new Pool({ connectionString: PG_URL, ssl: { rejectUnauthorized: false } })
