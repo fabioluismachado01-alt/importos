@@ -61,3 +61,4 @@ prisma/prisma/*.db-wal
 gerar-relatorio.js
 
 .vercel
+.taste-skill/

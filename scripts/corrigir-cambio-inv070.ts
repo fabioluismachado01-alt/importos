@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 /**
  * Atualiza o rateio INV070 (Prendedor Anti-Ronco) com dois câmbios separados:
  *   cambio       = 5.0937  (dólar pago na China para a mercadoria, USD 210)

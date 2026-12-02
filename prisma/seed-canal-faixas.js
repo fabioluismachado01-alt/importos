@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 // Seed: cria canal_faixa para todos os canais existentes
 // Canais sem faixa recebem 1 faixa (preco_min=0.01, sem preco_max) com os valores atuais.
 // TikTok nasce com 2 faixas conforme regra especificada.

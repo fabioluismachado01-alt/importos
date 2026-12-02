@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { runAutoSyncInterno } from '@/actions/ml'
+import { runAutoSyncInterno } from '@/lib/ml-server'
 
 // Chamado pelo Vercel Cron (vercel.json). No Vercel o scheduler com setTimeout do
 // instrumentation.ts não roda (funções serverless encerram após cada requisição),

@@ -33,11 +33,17 @@ export async function saveFornecedor(data: {
     }
   }
 
+  // Revisor 3: só altera fornecedor do próprio workspace
+  if (data.id) {
+    const { count } = await prisma.fornecedor.updateMany({
+      where: { id: data.id, workspace_id: workspaceId },
+      data: { nome_empresa: data.nome_empresa, contato: data.contato, email: data.email, endereco: data.endereco, pais: data.pais },
+    })
+    if (count === 0) throw new Error('Fornecedor não encontrado')
+  }
+
   const result = data.id
-    ? await prisma.fornecedor.update({
-        where: { id: data.id },
-        data: { nome_empresa: data.nome_empresa, contato: data.contato, email: data.email, endereco: data.endereco, pais: data.pais },
-      })
+    ? await prisma.fornecedor.findFirstOrThrow({ where: { id: data.id, workspace_id: workspaceId } })
     : await prisma.fornecedor.create({
         data: { workspace_id: workspaceId, nome_empresa: data.nome_empresa, contato: data.contato, email: data.email, endereco: data.endereco, pais: data.pais },
       })

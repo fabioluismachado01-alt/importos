@@ -107,6 +107,22 @@ export function calcularDIFAL(params: {
   }
 }
 
+// ─── Estimativa mensal (tela DIFAL, aba "Estimativa") ───────────────────────
+// Extraída de DIFALView.tsx sem mudar o resultado (B-05): taxa média fixa de 3,5%
+// sobre a parte interestadual do faturamento; não usa a tabela por UF acima.
+export const DIFAL_MEDIO_PERC = 0.035 // ~3,5% é a média ponderada típica para vendedores SP
+
+export function estimarDIFALMensal(faturamentoMes: number, percInterestadual: number): {
+  vendaInterestadual: number
+  difalEstimado: number
+  difalAnual: number
+} {
+  const vendaInterestadual = faturamentoMes * (percInterestadual / 100)
+  const difalEstimado = vendaInterestadual * DIFAL_MEDIO_PERC
+  const difalAnual = difalEstimado * 12
+  return { vendaInterestadual, difalEstimado, difalAnual }
+}
+
 // Lista ordenada de UFs para selects
 export const UFS_ORDENADAS = Object.entries(TABELA_UF)
   .sort((a, b) => a[1].nome.localeCompare(b[1].nome))

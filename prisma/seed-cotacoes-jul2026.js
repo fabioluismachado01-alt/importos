@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 // Script para registrar cotações 40NOR e 40HC de julho/2026
 // Uso: $env:DATABASE_URL = "<DIRECT_URL>"; node prisma/seed-cotacoes-jul2026.js
 

@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 /**
  * fix-demo-ml.ts
  * Corrige dashboard julho + popula ml_pedido com 350 vendas/dia para conta demo
@@ -198,7 +200,7 @@ async function main() {
   console.log('\n🎉 Fix completo!\n')
   console.log('  ─ Dashboard: Julho deve mostrar R$72.800 de receita')
   console.log('  ─ ML Vendas: 350 pedidos/dia (Jul 1–6) = 2.100 total')
-  console.log('  ─ Conta: demo@importos.com.br / Demo@2026\n')
+  console.log('  ─ Conta: demo@importos.com.br (senha em SEED_DEMO_PASSWORD)\n')
 }
 
 main().catch(e => { console.error('\n❌ Erro:', e.message); process.exit(1) }).finally(() => prisma.$disconnect())

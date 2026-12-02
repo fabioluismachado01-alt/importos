@@ -7,10 +7,12 @@ import { cookies } from 'next/headers'
 import { getIronSession } from 'iron-session'
 import { prisma } from './prisma'
 import type { SessionData } from '@/types/auth'
+import { resolverSessionSecret } from './session-secret'
 
 export const SESSION_OPTIONS = {
   cookieName: 'importos_session',
-  password: process.env.SESSION_SECRET ?? 'importos-dev-secret-minimo-32-caracteres!!',
+  // Lido a cada uso (getter): em produção sem SESSION_SECRET dá erro em vez de usar o valor de dev (S-04).
+  get password(): string { return resolverSessionSecret() },
   cookieOptions: {
     secure: true,
     httpOnly: true,
@@ -62,4 +64,13 @@ export async function getAuthContext() {
   const user = await getAuthUserOrThrow()
   const workspaceId = await getWorkspaceId(user.id)
   return { user, workspaceId }
+}
+
+// Para funções exportadas de arquivos 'use server' que recebem o workspaceId como
+// parâmetro: como toda server action pode ser chamada por POST direto, o parâmetro
+// não é confiável. Exige sessão e que o workspace seja o da sessão.
+export async function exigirWorkspaceDaSessao(workspaceId: string) {
+  const ctx = await getAuthContext()
+  if (ctx.workspaceId !== workspaceId) throw new Error('Acesso negado')
+  return ctx
 }

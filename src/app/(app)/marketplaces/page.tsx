@@ -21,6 +21,8 @@ export default async function MarketplacesPage({ searchParams }: Props) {
     mensagem = { tipo: 'sucesso', texto: `Conta ${params.conta} conectada com sucesso! Clique em Sincronizar para importar os pedidos.` }
   } else if (params.erro === 'acesso_negado') {
     mensagem = { tipo: 'erro', texto: 'Autorização negada pelo Mercado Livre.' }
+  } else if (params.erro === 'state_invalido') {
+    mensagem = { tipo: 'erro', texto: 'A conexão expirou ou foi iniciada em outra sessão. Clique em Conectar de novo.' }
   } else if (params.erro === 'falha_conexao') {
     mensagem = { tipo: 'erro', texto: 'Erro ao conectar. Verifique as configurações e tente novamente.' }
   }
