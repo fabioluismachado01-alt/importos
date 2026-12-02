@@ -2,8 +2,9 @@
 
 import { useActionState } from 'react'
 import { criarContaCentral, liquidarParcelaCentral } from '@/actions/central-contas'
+import type { ResultadoConta } from '@/lib/central/contas'
 
-const inicial = { ok: false, mensagem: '' }
+const inicial: ResultadoConta = { ok: false, mensagem: '' }
 const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900'
 
 export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string }) {
@@ -11,7 +12,7 @@ export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string 
   return (
     <form action={acao} className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
       <h2 className="text-lg font-bold text-marinho">Nova conta</h2>
-      <input type="hidden" name="chave" value={chave} />
+      <input type="hidden" name="chave" value={estado.proximaChave ?? chave} />
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm font-semibold">Tipo
           <select className={campo} name="tipo" defaultValue="PAGAR"><option value="PAGAR">A pagar</option><option value="RECEBER">A receber</option></select>

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { randomUUID } from 'node:crypto'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, hojeBrasilia, lerConta, type ResultadoConta } from '@/lib/central/contas'
@@ -22,7 +23,7 @@ export async function criarContaCentral(_: ResultadoConta, form: FormData): Prom
       },
     })
     revalidatePath(ROTA)
-    return { ok: true, mensagem: 'Conta cadastrada.' }
+    return { ok: true, mensagem: 'Conta cadastrada.', proximaChave: randomUUID() }
   } catch (erro) {
     if (erro instanceof RangeError) return { ok: false, mensagem: erro.message }
     if (alertaTabelaFinanceira(erro)) return { ok: false, mensagem: 'O ambiente ainda não está habilitado para gravar contas.' }
@@ -30,7 +31,7 @@ export async function criarContaCentral(_: ResultadoConta, form: FormData): Prom
       const chave = form.get('chave')
       if (typeof chave === 'string' && await prisma.fin_conta.findFirst({ where: { workspace_id: workspaceId, chave }, select: { id: true } })) {
         revalidatePath(ROTA)
-        return { ok: true, mensagem: 'Esta conta já estava cadastrada.' }
+        return { ok: true, mensagem: 'Esta conta já estava cadastrada.', proximaChave: randomUUID() }
       }
     }
     return { ok: false, mensagem: 'Não foi possível cadastrar a conta. Tente novamente.' }
