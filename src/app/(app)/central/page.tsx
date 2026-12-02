@@ -2,7 +2,7 @@ import { CentralOperacoesView } from '@/components/ferramentas/CentralOperacoesV
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Central de Operações — ImportOS',
+  title: 'Central de Operações',
   description: 'Hub de controle operacional: ferramentas, câmbio ao vivo e checklist de importação.',
 }
 

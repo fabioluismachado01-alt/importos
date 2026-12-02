@@ -1,7 +1,7 @@
 import { getPainelCMV } from '@/actions/cmv'
 import { CMVLotesView } from '@/components/faturamento/CMVLotesView'
 
-export const metadata = { title: 'CMV por lote — ImportOS' }
+export const metadata = { title: 'CMV por lote' }
 export const dynamic = 'force-dynamic'
 
 export default async function CMVPage() {

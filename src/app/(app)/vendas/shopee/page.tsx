@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { ShopeeAnaliseView } from '@/components/vendas/ShopeeAnaliseView'
 
-export const metadata = { title: 'Análise Shopee — ImportOS' }
+export const metadata = { title: 'Análise Shopee' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
 
   const token = await getToken(workspaceId)
   if (!token) {
-    return NextResponse.json({ error: 'ML não conectado no ImportOS' }, { status: 503 })
+    return NextResponse.json({ error: 'ML não conectado na Central' }, { status: 503 })
   }
 
   try {

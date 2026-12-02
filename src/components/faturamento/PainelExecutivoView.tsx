@@ -251,7 +251,7 @@ export function PainelExecutivoView({ meses, config, ano, alertas, rbt12 }: Prop
                     style={{ borderTop: '7px solid transparent', borderBottom: '7px solid transparent', borderRight: '9px solid #f8fafc' }} />
 
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1.5">
-                    Fábio · {mesAtual ? getMesNome(mesAtual.mes) : 'ImportOS'}
+                    Fábio · {mesAtual ? getMesNome(mesAtual.mes) : 'Central do Importador'}
                   </p>
 
                   {loadingIA ? (

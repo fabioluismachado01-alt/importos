@@ -4,7 +4,7 @@ import { AutoRefresh } from '@/components/AutoRefresh'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Marketplaces — ImportOS',
+  title: 'Marketplaces',
   description: 'Conecte suas contas de marketplace para sincronizar pedidos automaticamente.',
 }
 

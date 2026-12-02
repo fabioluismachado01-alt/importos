@@ -105,7 +105,7 @@ const MARKETPLACES = [
     bg: '#F8FAFC',
     formatos: '.xlsx, .csv',
     instrucoes: [
-      'Baixe o template CSV do ImportOS',
+      'Baixe o template CSV da Central',
       'Preencha: data | valor | tarifa',
       'Salve e faça o upload',
     ],

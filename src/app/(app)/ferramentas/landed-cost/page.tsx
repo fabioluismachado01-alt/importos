@@ -3,7 +3,7 @@ import { LandedCostClientWrapper } from '@/components/ferramentas/LandedCostClie
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Simulador de Custos — ImportOS',
+  title: 'Simulador de Custos',
   description: 'Simule o custo de desembarque por produto: Simplificada, Formal Aérea e Formal Marítima.',
 }
 

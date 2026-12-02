@@ -16,15 +16,16 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "ImportOS",
-    template: "%s — ImportOS",
+    default: "Central do Importador",
+    template: "%s · Central do Importador",
   },
-  description: "Controle total da sua operação de importação.",
+  description: "Sua operação, do contêiner ao lucro.",
+  applicationName: "Central do Importador",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ImportOS",
+    title: "Central",
   },
   other: {
     "mobile-web-app-capable": "yes",
@@ -45,7 +46,7 @@ export default function RootLayout({
         <link rel="icon" type="image/svg+xml" href="/logo-icon.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
         <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
-        <meta name="theme-color" content="#0A7E96" />
+        <meta name="theme-color" content="#0B1F3A" />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}

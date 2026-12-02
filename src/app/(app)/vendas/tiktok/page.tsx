@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { TiktokAnaliseView } from '@/components/vendas/TiktokAnaliseView'
 
-export const metadata = { title: 'Análise TikTok Shop — ImportOS' }
+export const metadata = { title: 'Análise TikTok Shop' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

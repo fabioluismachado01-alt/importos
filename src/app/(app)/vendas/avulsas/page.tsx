@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { VendasAvulsasView } from '@/components/vendas/VendasAvulsasView'
 
-export const metadata = { title: 'Vendas Avulsas — ImportOS' }
+export const metadata = { title: 'Vendas Avulsas' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

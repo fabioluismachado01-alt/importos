@@ -4,7 +4,7 @@ import { AutoRefresh } from '@/components/AutoRefresh'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Vendas — ImportOS',
+  title: 'Vendas',
   description: 'Pedidos do Mercado Livre sincronizados via API.',
 }
 

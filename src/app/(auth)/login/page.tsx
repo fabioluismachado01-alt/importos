@@ -28,178 +28,100 @@ export default function LoginPage() {
         return
       }
 
-      router.push('/dashboard')
+      router.push('/comando')
       router.refresh()
     } catch (err: any) {
-      setError('Erro de conexão: ' + (err?.message ?? 'tente novamente'))
+      setError('Não deu para falar com o servidor. Confira sua internet e tente de novo. (' + (err?.message ?? 'sem detalhe') + ')')
       setLoading(false)
     }
   }
 
+  const campo =
+    'h-11 w-full rounded-[10px] border border-[#8A8270] bg-white px-3 text-base text-[#14202E] placeholder:text-[#5B6472] focus-visible:border-[#0B1F3A] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0B1F3A] md:text-sm'
+
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: '#0A0F1E' }}>
-      {/* Grid pattern background */}
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-[#061428] p-4">
+      {/* Malha de pontos da tela de carregamento (decorativa) */}
       <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `linear-gradient(#1A2440 1px, transparent 1px), linear-gradient(90deg, #1A2440 1px, transparent 1px)`,
-          backgroundSize: '40px 40px',
-          opacity: 0.3,
-        }}
-      />
-      {/* Glow teal */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 40%, rgba(10,126,150,0.12) 0%, transparent 65%)',
-        }}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0"
+        style={{ backgroundImage: 'radial-gradient(#1C3558 1.2px, transparent 1.2px)', backgroundSize: '28px 28px' }}
       />
 
-      <div className="w-full max-w-sm relative z-10">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div
-            className="mb-2"
-            style={{ filter: 'drop-shadow(0 8px 32px rgba(10,126,150,0.45)) drop-shadow(0 4px 16px rgba(0,0,0,0.35))' }}
-          >
-            <Image src="/logo-3d-icon.png" alt="ImportOS" width={100} height={100} priority />
-          </div>
-          <h1
-            className="text-[28px] font-black text-white tracking-tight"
-            style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '-0.02em' }}
-          >
-            ImportOS
-          </h1>
-          <p className="text-sm mt-1" style={{ color: '#4B5E80' }}>
-            Controle total da sua operação de importação.
-          </p>
+      <main className="relative z-10 w-full max-w-sm">
+        <div className="mb-8 flex justify-center">
+          <Image src="/brand/logo-horizontal-escuro.svg" alt="Central do Importador" width={240} height={58} priority />
         </div>
 
-        {/* Card */}
-        <div
-          className="rounded-2xl p-8"
-          style={{
-            background: '#0F1629',
-            border: '1px solid #1A2440',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.4)',
-          }}
-        >
-          <h2 className="text-base font-bold text-white mb-6">Entrar na plataforma</h2>
+        <div className="rounded-2xl bg-white p-7 shadow-[0_24px_64px_rgba(0,0,0,0.35)]">
+          <h1 className="text-lg font-bold text-[#14202E]">Entrar</h1>
+          <p className="mt-1 text-sm text-[#5B6472]">Sua operação, do contêiner ao lucro.</p>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            {/* E-mail */}
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label
-                className="block text-[11px] font-bold uppercase mb-1.5"
-                style={{ color: '#4B5E80', letterSpacing: '0.08em', fontFamily: 'Inter, sans-serif' }}
-              >
+              <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-semibold text-[#14202E]">
                 E-mail
               </label>
               <input
+                id="login-email"
+                name="email"
                 type="email"
+                autoComplete="email"
+                inputMode="email"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@email.com"
+                placeholder="voce@empresa.com…"
                 required
-                className="w-full px-3 rounded-lg outline-none transition-all text-sm"
-                style={{
-                  height: '40px',
-                  background: '#0A0F1E',
-                  border: '1.5px solid #1A2440',
-                  color: '#F0F4FF',
-                  fontFamily: 'Inter, sans-serif',
-                }}
-                onFocus={(e) => {
-                  e.currentTarget.style.borderColor = '#0A7E96'
-                  e.currentTarget.style.boxShadow = '0 0 0 3px rgba(10,126,150,0.2)'
-                }}
-                onBlur={(e) => {
-                  e.currentTarget.style.borderColor = '#1A2440'
-                  e.currentTarget.style.boxShadow = 'none'
-                }}
+                className={campo}
               />
             </div>
 
-            {/* Senha */}
             <div>
-              <label
-                className="block text-[11px] font-bold uppercase mb-1.5"
-                style={{ color: '#4B5E80', letterSpacing: '0.08em' }}
-              >
+              <label htmlFor="login-senha" className="mb-1.5 block text-[13px] font-semibold text-[#14202E]">
                 Senha
               </label>
               <div className="relative">
                 <input
+                  id="login-senha"
+                  name="password"
                   type={showPass ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   required
-                  className="w-full px-3 pr-10 rounded-lg outline-none transition-all text-sm"
-                  style={{
-                    height: '40px',
-                    background: '#0A0F1E',
-                    border: '1.5px solid #1A2440',
-                    color: '#F0F4FF',
-                    fontFamily: 'Inter, sans-serif',
-                  }}
-                  onFocus={(e) => {
-                    e.currentTarget.style.borderColor = '#10B981'
-                    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(16,185,129,0.15)'
-                  }}
-                  onBlur={(e) => {
-                    e.currentTarget.style.borderColor = '#1A2440'
-                    e.currentTarget.style.boxShadow = 'none'
-                  }}
+                  className={`${campo} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
-                  style={{ color: '#4B5E80' }}
+                  aria-label={showPass ? 'Esconder senha' : 'Mostrar senha'}
+                  aria-pressed={showPass}
+                  className="absolute right-0 top-0 flex h-11 w-11 cursor-pointer items-center justify-center rounded-[10px] text-[#5B6472] hover:text-[#14202E] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0B1F3A]"
                 >
-                  {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPass ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
             </div>
 
-            {/* Erro */}
             {error && (
-              <div
-                className="text-xs px-3 py-2 rounded-lg"
-                style={{
-                  background: 'rgba(239,68,68,0.08)',
-                  border: '1px solid rgba(239,68,68,0.2)',
-                  color: '#F87171',
-                }}
-              >
+              <div role="alert" className="rounded-[10px] border border-[#F4C7C3] bg-[#FDECEA] px-3 py-2 text-[13px] text-[#B42318]">
                 {error}
               </div>
             )}
 
-            {/* Submit */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full font-bold text-sm text-white rounded-xl transition-all mt-2 disabled:opacity-60"
-              style={{
-                height: '44px',
-                background: loading
-                  ? '#005B70'
-                  : 'linear-gradient(135deg, #0E9AB5 0%, #0A7E96 50%, #005B70 100%)',
-                boxShadow: '0 4px 20px rgba(10,126,150,0.45)',
-                fontFamily: 'Inter, sans-serif',
-              }}
+              className="mt-2 h-11 w-full cursor-pointer rounded-[10px] bg-[#0B1F3A] text-sm font-bold text-white transition-colors duration-150 hover:bg-[#132B4D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F3A] disabled:cursor-wait disabled:opacity-60"
             >
-              {loading ? 'Entrando...' : 'Entrar'}
+              {loading ? 'Entrando…' : 'Entrar'}
             </button>
           </form>
         </div>
 
-        <p className="text-center text-[11px] mt-6" style={{ color: '#2D3F5E' }}>
-          ImportOS · @fabiomachado.br
-        </p>
-      </div>
+        <p className="mt-6 text-center text-xs uppercase tracking-[0.2em] text-[#8FA0B8]">Namave · Taubaté/SP</p>
+      </main>
     </div>
   )
 }

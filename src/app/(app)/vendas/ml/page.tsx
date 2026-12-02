@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { AnaliseMlCompleta } from '@/components/vendas/AnaliseMlCompleta'
 
-export const metadata = { title: 'Análise Mercado Livre — ImportOS' }
+export const metadata = { title: 'Análise Mercado Livre' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

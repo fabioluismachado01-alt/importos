@@ -11,7 +11,7 @@ import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
 
-export const metadata = { title: 'Dashboard — ImportOS' }
+export const metadata = { title: 'Dashboard' }
 
 function brl(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

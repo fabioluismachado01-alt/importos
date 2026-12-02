@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Etiquetas — ImportOS',
+  title: 'Etiquetas',
   description: 'Gerador de etiquetas com código de barras EAN integrado ao catálogo de produtos.',
 }
 

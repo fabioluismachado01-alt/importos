@@ -88,7 +88,7 @@ export function CMVLotesView({ painel }: { painel: PainelCMV }) {
           Hoje o custo do lote novo vale para todas as vendas a partir da data de vigência, mesmo enquanto o lote
           anterior ainda está saindo. Aqui cada unidade vendida consome o lote mais antigo com saldo (PEPS).
           Informe o estoque de hoje de cada SKU (todas as origens: Full, depósito, Amazon) para calibrar o que saiu
-          sem pedido no ImportOS.
+          sem pedido na Central.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
           <div className="bg-white/5 rounded-xl p-3">
@@ -160,7 +160,7 @@ export function CMVLotesView({ painel }: { painel: PainelCMV }) {
       </div>
       <p className="text-[11px] text-slate-400 leading-relaxed">
         Só entram vendas do Mercado Livre (pedidos via API). Vendas antes do primeiro lote ficam com o custo gravado.
-        Sem o estoque de hoje, o cálculo supõe que todo o estoque importado só saiu pelas vendas que o ImportOS conhece.
+        Sem o estoque de hoje, o cálculo supõe que todo o estoque importado só saiu pelas vendas que a Central conhece.
       </p>
     </div>
   )

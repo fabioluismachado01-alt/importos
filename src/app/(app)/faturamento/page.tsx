@@ -1,7 +1,7 @@
 import { getFaturamentoAnual, getFinanceConfig } from '@/actions/finance'
 import { FaturamentoAnualView } from '@/components/faturamento/FaturamentoAnualView'
 
-export const metadata = { title: 'Faturamento — ImportOS' }
+export const metadata = { title: 'Faturamento' }
 
 export default async function FaturamentoPage() {
   const anoAtual = new Date().getFullYear()

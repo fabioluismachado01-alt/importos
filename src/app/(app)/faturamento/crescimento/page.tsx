@@ -3,7 +3,7 @@ import { CrescimentoView } from '@/components/faturamento/CrescimentoView'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Crescimento Anual — ImportOS',
+  title: 'Crescimento Anual',
   description: 'Comparativo de faturamento mensal com meta de crescimento.',
 }
 

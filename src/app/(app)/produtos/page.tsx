@@ -3,7 +3,7 @@ import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { ProdutosView } from '@/components/produtos/ProdutosView'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 
-export const metadata = { title: 'Produtos — ImportOS' }
+export const metadata = { title: 'Produtos' }
 
 export default async function ProdutosPage() {
   const [produtos, alertas] = await Promise.all([

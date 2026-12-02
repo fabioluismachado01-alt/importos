@@ -3,7 +3,7 @@ import { CheckCircle2, Clock } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { MarketplaceLogo } from '@/components/marketplace/MarketplaceLogo'
 
-export const metadata = { title: 'Análise de Vendas — ImportOS' }
+export const metadata = { title: 'Análise de Vendas' }
 
 const MARKETPLACES = [
   {
