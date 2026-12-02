@@ -382,8 +382,9 @@ export async function upsertDespesaFixaTemplate(data: {
   const { workspaceId } = await getAuthContext()
 
   if (data.id) {
-    await prisma.despesa_fixa_template.update({
-      where: { id: data.id },
+    // Revisor 2: só altera template do próprio workspace
+    const { count } = await prisma.despesa_fixa_template.updateMany({
+      where: { id: data.id, workspace_id: workspaceId },
       data: {
         nome: data.nome,
         valor_padrao: data.valor_padrao,
@@ -392,6 +393,7 @@ export async function upsertDespesaFixaTemplate(data: {
         ativo: data.ativo,
       },
     })
+    if (count === 0) throw new Error('Template não encontrado')
   } else {
     const count = await prisma.despesa_fixa_template.count({ where: { workspace_id: workspaceId } })
     await prisma.despesa_fixa_template.create({
