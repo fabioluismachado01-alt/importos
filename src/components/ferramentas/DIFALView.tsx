@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { MapPin, Calculator, TrendingUp, Info, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
 import {
-  calcularDIFAL, UFS_ORDENADAS, TABELA_UF,
+  calcularDIFAL, UFS_ORDENADAS, TABELA_UF, estimarDIFALMensal,
   type UF, type ResultadoDIFAL,
 } from '@/engines/difal'
 import type { DIFALPageData } from '@/actions/difal'
@@ -217,12 +217,8 @@ function EstimativaMensal({ data }: { data: DIFALPageData }) {
   const [showTabela, setShowTabela] = useState(false)
 
   const faturamentoMes = data.faturamentoMesAtual
-  const vendaInterestadual = faturamentoMes * (percInterestadual / 100)
-
   // Estimativa usando alíquota média das UFs mais comuns (estimativa conservadora)
-  const difalMedioPerc = 0.035 // ~3,5% é a média ponderada típica para vendedores SP
-  const difalEstimado = vendaInterestadual * difalMedioPerc
-  const difalAnual = difalEstimado * 12
+  const { vendaInterestadual, difalEstimado, difalAnual } = estimarDIFALMensal(faturamentoMes, percInterestadual)
 
   return (
     <div className="space-y-5">
