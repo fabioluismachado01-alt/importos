@@ -1,24 +1,37 @@
 {
-  "name": "ImportOS",
-  "short_name": "ImportOS",
+  "name": "Central do Importador",
+  "short_name": "Central",
   "description": "Controle total da sua operação de importação.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#0B1829",
-  "theme_color": "#0A7E96",
+  "background_color": "#0B1F3A",
+  "theme_color": "#0B1F3A",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/brand/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "/dashboard"
 }

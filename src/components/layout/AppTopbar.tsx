@@ -3,6 +3,7 @@
 import { Bell, Menu } from 'lucide-react'
 import { logoutAction } from '@/actions/auth'
 import { useSidebar } from './AppSidebar'
+import { BuscaCentral } from './BuscaCentral'
 
 interface AppTopbarProps {
   user: {
@@ -29,7 +30,7 @@ export function AppTopbar({ user }: AppTopbarProps) {
         {/* Hamburguer — só mobile */}
         <button
           aria-label="Abrir menu"
-          className="md:hidden w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors shrink-0"
+          className="md:hidden w-11 h-11 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors shrink-0"
           onClick={() => setMobileOpen(true)}
         >
           <Menu className="w-5 h-5" />
@@ -40,6 +41,7 @@ export function AppTopbar({ user }: AppTopbarProps) {
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
+        <BuscaCentral />
         {/* Notificações */}
         <button
           className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors text-slate-400 hover:bg-slate-100"

@@ -143,3 +143,11 @@
     @apply font-sans;
   }
 }
+
+/* A marca da Central é aplicada ao app autenticado sem alterar o site público. */
+.central-shell {
+  --primary: #0b1f3a;
+  --primary-foreground: #fff;
+  --ring: #7a5e0c;
+  --input: #8a8270;
+}
