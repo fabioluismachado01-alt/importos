@@ -1,122 +1,33 @@
 'use client'
 
+// V-11: menu lateral único em 8 áreas, lido de src/lib/rotas.ts (layout aprovado em
+// DECISOES.md: grupos recolhíveis, só o grupo da tela atual aberto). Mantém as funções
+// do menu antigo: recolher no desktop (mesma chave do localStorage) e gaveta no celular.
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react'
 import {
-  LayoutDashboard, DollarSign, BarChart3,
-  Settings, Wrench, Sigma,
-  ChevronDown, ChevronRight,
-  PanelLeftClose, PanelLeftOpen, ShoppingBag, X,
+  LayoutDashboard, ShoppingBag, Landmark, Ship, ReceiptText, Package,
+  GraduationCap, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, X, Menu,
 } from 'lucide-react'
-import { Package } from 'lucide-react'
-
-function ImportOSLogo({ size = 36 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="ios-bg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#0A7E96" />
-          <stop offset="100%" stopColor="#005B70" />
-        </linearGradient>
-        <linearGradient id="ios-arrow" x1="12" y1="22" x2="22" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.7)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.95)" />
-        </linearGradient>
-      </defs>
-      {/* Background rounded square */}
-      <rect width="36" height="36" rx="9" fill="url(#ios-bg)" />
-      {/* I letterform — top bar */}
-      <rect x="9.5" y="8" width="17" height="3.5" rx="1" fill="white" />
-      {/* I letterform — bottom bar */}
-      <rect x="9.5" y="24.5" width="17" height="3.5" rx="1" fill="white" />
-      {/* I letterform — stem */}
-      <rect x="15.5" y="11.5" width="5" height="13" rx="0.5" fill="white" />
-      {/* Upward arrow overlaid — swooping curve */}
-      <path
-        d="M18 7 L13.5 13.5 L16 13.5 L15.8 22.5 L20.2 22.5 L20 13.5 L22.5 13.5 Z"
-        fill="url(#ios-arrow)"
-        opacity="0.55"
-      />
-      {/* Arrow tip sparkle */}
-      <circle cx="18" cy="7.5" r="1.2" fill="white" opacity="0.9" />
-    </svg>
-  )
-}
+import { AREAS, localizar, type AreaRota, type NomeIcone } from '@/lib/rotas'
 import { cn } from '@/lib/utils'
-import { useState, useEffect, createContext, useContext } from 'react'
 
-interface NavItem {
-  href: string
-  label: string
-  icon: React.ElementType
-  children?: { href: string; label: string }[]
+export const ICONES: Record<NomeIcone, React.ElementType> = {
+  comando: LayoutDashboard,
+  vendas: ShoppingBag,
+  financeiro: Landmark,
+  importacao: Ship,
+  fiscal: ReceiptText,
+  estoque: Package,
+  mentorias: GraduationCap,
+  sistema: Settings,
 }
-
-const NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  {
-    href: '/faturamento',
-    label: 'Faturamento',
-    icon: DollarSign,
-    children: [
-      { href: '/faturamento', label: 'Visão Anual' },
-      { href: '/faturamento/crescimento', label: 'Crescimento & Meta' },
-      { href: '/faturamento/dre', label: 'DRE Anual' },
-      { href: '/faturamento/cmv', label: 'CMV por Lote' },
-      { href: '/faturamento/executivo', label: 'Painel Executivo' },
-      { href: '/faturamento/importar', label: 'Importar Planilha' },
-      { href: '/vendas', label: 'Análise de Vendas' },
-    ],
-  },
-  {
-    href: '/marketplaces',
-    label: 'Marketplaces',
-    icon: ShoppingBag,
-    children: [
-      { href: '/marketplaces', label: 'Contas Conectadas' },
-      { href: '/marketplaces/pedidos', label: 'Vendas' },
-      { href: '/marketplaces/curva-abc', label: 'Curva ABC' },
-    ],
-  },
-  { href: '/produtos', label: 'Produtos / SKUs', icon: Package },
-  { href: '/vendas', label: 'Análise de Vendas', icon: BarChart3 },
-  {
-    href: '/ferramentas',
-    label: 'Ferramentas',
-    icon: Wrench,
-    children: [
-      { href: '/ferramentas/impostos', label: 'Simulador Tributário' },
-      { href: '/ferramentas/painel-tributario', label: 'Painel Tributário' },
-      { href: '/ferramentas/etiquetas', label: 'Etiquetas' },
-      { href: '/ferramentas/difal', label: 'DIFAL Interestadual' },
-      { href: '/ferramentas/precificacao', label: 'Calculadora de Precificação' },
-      { href: '/ferramentas/landed-cost', label: 'Simulador de Custos' },
-      { href: '/ferramentas/rateio', label: 'Rateio de Lote' },
-      { href: '/ferramentas/fretes', label: 'Histórico de Fretes' },
-      { href: '/ferramentas/recompra', label: 'Ponto de Recompra' },
-      { href: '/ferramentas/documentacao', label: 'Documentação' },
-    ],
-  },
-  { href: '/central', label: 'Central de Importação', icon: Sigma },
-]
-
-const BOTTOM_ITEMS: NavItem[] = [
-  {
-    href: '/config',
-    label: 'Configurações',
-    icon: Settings,
-    children: [
-      { href: '/config/tributario', label: 'Tributário' },
-      { href: '/config/despesas-fixas', label: 'Despesas Fixas' },
-      { href: '/config/canais', label: 'Canais de Venda' },
-      { href: '/config/socios', label: 'Retirada dos Sócios' },
-    ],
-  },
-]
 
 const STORAGE_KEY = 'importos_sidebar_collapsed'
 
-// Context para controlar abertura mobile
+// Context para controlar abertura no celular (o botão fica no topo)
 export const SidebarContext = createContext<{
   mobileOpen: boolean
   setMobileOpen: (v: boolean) => void
@@ -133,33 +44,54 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function AppSidebar() {
+const FOCO_ESCURO = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A227]'
+
+function Marca({ compacta }: { compacta: boolean }) {
+  return (
+    <Link
+      href="/comando"
+      aria-label="Central do Importador: ir para o Comando"
+      className={cn('flex items-center gap-2.5 rounded-lg', FOCO_ESCURO, compacta && 'justify-center')}
+    >
+      <Image src="/brand/simbolo-escuro.svg" alt="" width={34} height={34} priority className="shrink-0" />
+      {!compacta && (
+        <span className="min-w-0 leading-tight">
+          <span className="block text-[15px] font-semibold text-white">Central do Importador</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C9A227]">Namave</span>
+        </span>
+      )}
+    </Link>
+  )
+}
+
+export function AppSidebar({ dono = true }: { dono?: boolean }) {
   const pathname = usePathname()
   const { mobileOpen, setMobileOpen } = useSidebar()
   const [collapsed, setCollapsed] = useState(false)
-  const [expanded, setExpanded] = useState<string[]>([])
-  const [isMobile, setIsMobile] = useState(false)
+  const [abertas, setAbertas] = useState<string[]>([])
+  const fecharRef = useRef<HTMLButtonElement>(null)
+
+  const areaAtual = localizar(pathname).area?.id
+  const areas = AREAS.filter((a) => !a.soDono || dono)
 
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
+    if (localStorage.getItem(STORAGE_KEY) === 'true') setCollapsed(true)
   }, [])
 
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === 'true') setCollapsed(true)
-    // Expande automaticamente o grupo da rota atual
-    const allItems = [...NAV_ITEMS, ...BOTTOM_ITEMS]
-    const active = allItems.find(item =>
-      item.children?.some(c => pathname.startsWith(c.href))
-    )
-    if (active) setExpanded([active.href])
-  }, [pathname])
+  // Só o grupo da tela atual fica aberto quando a tela muda
+  useEffect(() => { setAbertas(areaAtual ? [areaAtual] : []) }, [areaAtual])
 
-  // Fecha sidebar mobile ao mudar de rota
+  // Fecha a gaveta do celular ao mudar de rota
   useEffect(() => { setMobileOpen(false) }, [pathname, setMobileOpen])
+
+  // Gaveta: Esc fecha, foco entra no botão de fechar
+  useEffect(() => {
+    if (!mobileOpen) return
+    fecharRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen, setMobileOpen])
 
   function toggleCollapsed() {
     const next = !collapsed
@@ -167,201 +99,204 @@ export function AppSidebar() {
     localStorage.setItem(STORAGE_KEY, String(next))
   }
 
-  function toggleExpand(href: string) {
-    if (collapsed) {
+  const alternar = useCallback((id: string, recolhido: boolean) => {
+    if (recolhido) {
       setCollapsed(false)
       localStorage.setItem(STORAGE_KEY, 'false')
-      setExpanded(prev => prev.includes(href) ? prev : [...prev, href])
+      setAbertas((prev) => (prev.includes(id) ? prev : [...prev, id]))
       return
     }
-    setExpanded(prev =>
-      prev.includes(href) ? prev.filter(h => h !== href) : [...prev, href]
-    )
+    setAbertas((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }, [])
+
+  function itemAtivo(href: string) {
+    return localizar(pathname).item?.href === href
   }
 
-  function isActive(href: string) { return pathname === href }
-  function isGroupActive(item: NavItem) {
-    if (isActive(item.href)) return true
-    return item.children?.some(c => pathname.startsWith(c.href)) ?? false
-  }
+  function renderArea(area: AreaRota, recolhido: boolean) {
+    const Icone = ICONES[area.icone]
+    const atual = area.id === areaAtual
+    const aberta = abertas.includes(area.id) && !recolhido
+    const grupoId = `menu-grupo-${area.id}`
 
-  function renderItem(item: NavItem, forceFull = false) {
-    const Icon = item.icon
-    const active = isActive(item.href)
-    const groupActive = isGroupActive(item)
-    const isCol = collapsed && !forceFull
-    const isExpanded = expanded.includes(item.href) && !isCol
-
-    if (item.children) {
+    if (area.desabilitada) {
       return (
-        <div key={item.href}>
-          <button
-            onClick={() => toggleExpand(item.href)}
-            title={isCol ? item.label : undefined}
+        <li key={area.id}>
+          <div
+            aria-disabled="true"
+            title={recolhido ? `${area.label}: ${area.desabilitada}` : undefined}
             className={cn(
-              'w-full flex items-center gap-3 rounded-xl text-sm font-semibold transition-all',
-              isCol ? 'px-2 py-2.5 justify-center' : 'px-3 py-2.5',
-              groupActive
-                ? 'text-white shadow-lg'
-                : 'text-slate-400 hover:text-white'
+              'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm text-[#8FA0B8] pointer-coarse:min-h-11',
+              recolhido && 'justify-center px-2',
             )}
-            style={groupActive
-              ? { background: '#0A7E96', boxShadow: '0 4px 14px rgba(10,126,150,0.35)' }
-              : undefined
-            }
-            onMouseEnter={e => { if (!groupActive) (e.currentTarget as HTMLElement).style.background = '#162235' }}
-            onMouseLeave={e => { if (!groupActive) (e.currentTarget as HTMLElement).style.background = '' }}
           >
-            <Icon className="w-4 h-4 shrink-0" />
-            {!isCol && (
+            <Icone className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {recolhido ? <span className="sr-only">{area.label}: {area.desabilitada}</span> : (
               <>
-                <span className="flex-1 text-left">{item.label}</span>
-                {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+                <span className="flex-1">{area.label}</span>
+                <span className="text-[11px] font-medium">{area.desabilitada}</span>
               </>
             )}
-          </button>
-          {isExpanded && (
-            <div className="ml-4 mt-1 space-y-0.5 pl-3" style={{ borderLeft: '1px solid #1E3250' }}>
-              {item.children.map(child => {
-                const childActive = pathname === child.href || (child.href !== item.href && pathname.startsWith(child.href))
-                return (
-                  <Link key={child.href} href={child.href}
-                    className={cn(
-                      'flex items-center px-2 py-1.5 rounded-lg text-xs font-medium transition-all',
-                      childActive ? 'font-semibold' : 'text-slate-500 hover:text-slate-300'
-                    )}
-                    style={childActive ? { color: '#22D3EE', background: 'rgba(10,126,150,0.15)' } : undefined}
-                    onMouseEnter={e => { if (!childActive) (e.currentTarget as HTMLElement).style.background = '#162235' }}
-                    onMouseLeave={e => { if (!childActive) (e.currentTarget as HTMLElement).style.background = '' }}
-                  >
-                    {child.label}
-                  </Link>
-                )
-              })}
-            </div>
-          )}
-        </div>
+          </div>
+        </li>
       )
     }
 
+    const itensMenu = area.itens.filter((i) => !i.soBusca)
+
     return (
-      <Link key={item.href} href={item.href}
-        title={isCol ? item.label : undefined}
-        className={cn(
-          'flex items-center gap-3 rounded-xl text-sm font-semibold transition-all',
-          isCol ? 'px-2 py-2.5 justify-center' : 'px-3 py-2.5',
-          active ? 'text-white shadow-lg' : 'text-slate-400 hover:text-white'
+      <li key={area.id}>
+        <button
+          type="button"
+          onClick={() => alternar(area.id, recolhido)}
+          aria-expanded={recolhido ? undefined : aberta}
+          aria-controls={recolhido ? undefined : grupoId}
+          title={recolhido ? area.label : undefined}
+          className={cn(
+            'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold transition-colors duration-150 pointer-coarse:min-h-11',
+            FOCO_ESCURO,
+            atual ? 'text-white' : 'text-[#C9D3E0] hover:bg-[#132B4D] hover:text-white',
+            recolhido && 'justify-center px-2',
+            recolhido && atual && 'bg-[#132B4D]',
+          )}
+        >
+          <Icone className={cn('h-4 w-4 shrink-0', atual && 'text-[#C9A227]')} aria-hidden="true" />
+          {recolhido ? <span className="sr-only">{area.label}</span> : (
+            <>
+              <span className="flex-1">{area.label}</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  'h-3.5 w-3.5 text-[#8FA0B8] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+                  !aberta && '-rotate-90',
+                )}
+              />
+            </>
+          )}
+        </button>
+        {aberta && (
+          <ul id={grupoId} className="mt-0.5 mb-1.5 ml-[21px] space-y-0.5 border-l border-[#1E3A5F] pl-2.5">
+            {itensMenu.map((it) => {
+              const ativo = itemAtivo(it.href)
+              return (
+                <li key={it.href}>
+                  <Link
+                    href={it.href}
+                    aria-current={ativo ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-9 items-center rounded-[9px] px-2.5 text-[13px] transition-colors duration-150 pointer-coarse:min-h-11',
+                      FOCO_ESCURO,
+                      ativo
+                        ? 'bg-[#C9A227] font-bold text-[#0B1F3A]'
+                        : 'text-[#C9D3E0] hover:bg-[#132B4D] hover:text-white',
+                    )}
+                  >
+                    {it.label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
         )}
-        style={active
-          ? { background: '#0A7E96', boxShadow: '0 4px 14px rgba(10,126,150,0.35)' }
-          : undefined
-        }
-        onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = '#162235' }}
-        onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = '' }}
-      >
-        <Icon className="w-4 h-4 shrink-0" />
-        {!isCol && item.label}
-      </Link>
+      </li>
     )
   }
 
-  const sidebarContent = (
-    <aside
-      className={cn(
-        'text-white flex flex-col h-full transition-all duration-200',
-        'md:shrink-0',
-        collapsed ? 'md:w-16' : 'md:w-64',
-        'w-72'
-      )}
-      style={{ background: '#0B1829', borderRight: '1px solid #162235' }}
-    >
-      {/* Logo */}
-      <div className={cn(
-        'flex items-center shrink-0',
-        collapsed ? 'md:p-3 md:justify-center p-5' : 'p-5'
-      )} style={{ borderBottom: '1px solid #162235' }}>
-        {collapsed ? (
-          <>
-            {/* Desktop collapsed */}
-            <div className="hidden md:flex shrink-0 drop-shadow-lg">
-              <ImportOSLogo size={36} />
-            </div>
-            {/* Mobile (nunca collapsed) */}
-            <div className="flex md:hidden items-center gap-3 w-full">
-              <ImportOSLogo size={36} />
-              <div className="min-w-0">
-                <p className="font-black text-base tracking-tight text-white">ImportOS</p>
-                <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: '#22D3EE' }}>Controle Total</p>
-              </div>
-              <button onClick={() => setMobileOpen(false)} className="ml-auto text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center gap-3 w-full">
-            <div className="shrink-0 drop-shadow-lg">
-              <ImportOSLogo size={36} />
-            </div>
-            <div className="min-w-0">
-              <p className="font-black text-base tracking-tight text-white">ImportOS</p>
-              <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: '#22D3EE' }}>Controle Total</p>
-            </div>
-            <button onClick={() => setMobileOpen(false)} className="ml-auto text-slate-400 hover:text-white md:hidden">
-              <X className="w-5 h-5" />
+  function conteudo(modoGaveta: boolean) {
+    const recolhido = collapsed && !modoGaveta
+    return (
+      <aside
+        className={cn(
+          'flex h-full flex-col bg-[#0B1F3A] text-white',
+          modoGaveta ? 'w-[288px]' : recolhido ? 'w-[72px]' : 'w-[264px]',
+        )}
+      >
+        <div className={cn('flex shrink-0 items-center gap-2 border-b border-[#132B4D] px-4 py-4', recolhido && 'justify-center px-2')}>
+          <Marca compacta={recolhido} />
+          {modoGaveta && (
+            <button
+              ref={fecharRef}
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Fechar menu"
+              className={cn('ml-auto flex h-11 w-11 items-center justify-center rounded-[10px] text-[#C9D3E0] hover:bg-[#132B4D] hover:text-white', FOCO_ESCURO)}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <nav aria-label="Menu principal" className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3">
+          <ul className="space-y-0.5">{areas.map((a) => renderArea(a, recolhido))}</ul>
+        </nav>
+
+        {!modoGaveta && (
+          <div className="border-t border-[#132B4D] p-3">
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+              className={cn(
+                'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 text-xs font-semibold text-[#8FA0B8] transition-colors duration-150 hover:bg-[#132B4D] hover:text-white',
+                FOCO_ESCURO,
+                recolhido && 'justify-center px-2',
+              )}
+            >
+              {recolhido
+                ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                : <><PanelLeftClose className="h-4 w-4 shrink-0" aria-hidden="true" /><span>Recolher</span></>}
             </button>
           </div>
         )}
-      </div>
-
-      {/* Nav principal */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto overflow-x-hidden">
-        {NAV_ITEMS.map(item => renderItem(item, isMobile))}
-      </nav>
-
-      {/* Bottom */}
-      <div className="p-3 space-y-1" style={{ borderTop: '1px solid #162235' }}>
-        {BOTTOM_ITEMS.map(item => renderItem(item, isMobile))}
-
-        {/* Botão colapsar — só desktop */}
-        <button
-          onClick={toggleCollapsed}
-          title={collapsed ? 'Expandir sidebar' : 'Recolher sidebar'}
-          className={cn(
-            'hidden md:flex w-full items-center gap-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-300 transition-all mt-2',
-            collapsed ? 'px-2 py-2.5 justify-center' : 'px-3 py-2'
-          )}
-        >
-          {collapsed
-            ? <PanelLeftOpen className="w-4 h-4" />
-            : <><PanelLeftClose className="w-4 h-4 shrink-0" /><span>Recolher</span></>
-          }
-        </button>
-      </div>
-    </aside>
-  )
+      </aside>
+    )
+  }
 
   return (
     <>
-      {/* Desktop: sidebar normal */}
-      <div className="hidden md:flex h-full">
-        {sidebarContent}
-      </div>
+      {/* Desktop */}
+      <div className="hidden h-full md:flex">{conteudo(false)}</div>
 
-      {/* Mobile: overlay */}
+      {/* Celular: gaveta */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setMobileOpen(false)}
-          />
-          {/* Drawer */}
-          <div className="relative z-10 h-full">
-            {sidebarContent}
+        <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-[#061428]/60" onClick={() => setMobileOpen(false)} aria-hidden="true" />
+          <div className="relative z-10 h-full transition-transform duration-[250ms] ease-[cubic-bezier(0.32,0.72,0,1)] starting:-translate-x-full motion-reduce:transition-none">
+            {conteudo(true)}
           </div>
         </div>
       )}
     </>
+  )
+}
+
+/** Barra inferior do celular: 3 áreas mais usadas + menu completo. */
+export function BarraInferior() {
+  const pathname = usePathname()
+  const { setMobileOpen } = useSidebar()
+  const areaAtual = localizar(pathname).area?.id
+  const atalhos = AREAS.filter((a) => ['comando', 'vendas', 'financeiro'].includes(a.id))
+  const base = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#C9A227]'
+  return (
+    <nav
+      aria-label="Atalhos"
+      className="flex shrink-0 border-t border-[#132B4D] bg-[#0B1F3A] pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {atalhos.map((a) => {
+        const Icone = ICONES[a.icone]
+        const ativo = a.id === areaAtual
+        return (
+          <Link key={a.id} href={a.href} aria-current={ativo ? 'page' : undefined}
+            className={cn(base, ativo ? 'text-[#C9A227]' : 'text-[#C9D3E0]')}>
+            <Icone className="h-5 w-5" aria-hidden="true" />
+            {a.label}
+          </Link>
+        )
+      })}
+      <button type="button" onClick={() => setMobileOpen(true)} className={cn(base, 'cursor-pointer text-[#C9D3E0]')}>
+        <Menu className="h-5 w-5" aria-hidden="true" />
+        Menu
+      </button>
+    </nav>
   )
 }

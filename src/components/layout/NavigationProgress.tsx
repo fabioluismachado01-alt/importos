@@ -42,7 +42,7 @@ export function NavigationProgress() {
   return (
     <div className="fixed top-0 left-0 right-0 z-[9999] h-[2px] pointer-events-none">
       <div
-        className="h-full bg-emerald-500 transition-all"
+        className="h-full bg-[#C9A227] transition-[width]"
         style={{
           width: `${width}%`,
           transitionDuration: width === 80 ? '1500ms' : '200ms',
