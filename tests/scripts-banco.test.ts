@@ -3,11 +3,14 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 
 const raiz = join(__dirname, '..')
 const pkg = JSON.parse(readFileSync(join(raiz, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
-const { verificar } = createRequire(import.meta.url)(join(raiz, 'scripts', 'central', 'so-banco-local.cjs')) as {
+const { verificar, verificarProjeto } = createRequire(import.meta.url)(join(raiz, 'scripts', 'central', 'so-banco-local.cjs')) as {
   verificar: (fontes: Record<string, Record<string, string | undefined>>) => string | null
+  verificarProjeto: (raiz: string, ambiente: Record<string, string | undefined>) => string | null
 }
 
 describe('scripts de banco (B-10)', () => {
@@ -36,4 +39,24 @@ describe('scripts de banco (B-10)', () => {
     expect(verificar({ ambiente: { DATABASE_URL: LOCAL }, '.env': { DATABASE_URL: LOCAL }, '.env.local': { DIRECT_URL: LOCAL } })).toBeNull()
   })
 
+
+  it('confere o projeto inteiro: raiz/.env, .env.local, prisma/.env e qualquer .env* em prisma/', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'so-banco-local-'))
+    try {
+      mkdirSync(join(dir, 'prisma'))
+      const amb = { DATABASE_URL: LOCAL, DIRECT_URL: LOCAL }
+      expect(verificarProjeto(dir, amb)).toBeNull()
+      writeFileSync(join(dir, '.env'), `DATABASE_URL=${LOCAL}\nDIRECT_URL="${REMOTA}"\n`)
+      expect(verificarProjeto(dir, amb)).toMatch(/DIRECT_URL \(\.env\)/)
+      writeFileSync(join(dir, '.env'), `DATABASE_URL=${LOCAL}\n`)
+      expect(verificarProjeto(dir, amb)).toBeNull()
+      writeFileSync(join(dir, 'prisma', '.env'), `DATABASE_URL=${LOCAL}\n`) // até local é recusado ali
+      expect(verificarProjeto(dir, amb)).toMatch(/prisma\/\.env/)
+      rmSync(join(dir, 'prisma', '.env'))
+      writeFileSync(join(dir, 'prisma', '.env.production'), 'X=1\n')
+      expect(verificarProjeto(dir, amb)).toMatch(/prisma\/\.env\.production/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })
