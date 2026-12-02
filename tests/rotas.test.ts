@@ -141,12 +141,12 @@ describe.skipIf(!PAGINAS_PRONTAS)('páginas', () => {
       const arq = pags.get(nova)
       expect(arq, nova).toBeDefined()
       const fonte = readFileSync(join(APP, arq!), 'utf8')
-      expect(fonte, nova).toContain(`export { default } from '@/app/${origem}'`)
+      expect(fonte, nova).toMatch(new RegExp(`export \\{ default\\b[^}]*\\} from '@/app/${origem.replace(/[()[\]]/g, '\\$&')}'`))
       const fonteOrigem = readFileSync(join(APP, origem + '.tsx'), 'utf8')
       const dyn = fonteOrigem.match(/export const dynamic = '([^']+)'/)
       if (dyn) expect(fonte, `${nova}: dynamic`).toContain(dyn[0])
       if (/export (const metadata|async function generateMetadata)/.test(fonteOrigem)) {
-        expect(fonte, `${nova}: metadata`).toMatch(/export (const metadata|\{[^}]*generateMetadata[^}]*\} from)/)
+        expect(fonte, `${nova}: metadata`).toMatch(/export \{[^}]*\b(metadata|generateMetadata)\b[^}]*\} from '@\/app\//)
       }
     }
   })
