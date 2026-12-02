@@ -10,9 +10,9 @@ import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
-type Mode = 'simplificada' | 'formal'
+export type Mode = 'simplificada' | 'formal'
 
-interface GlobalParams {
+export interface GlobalParams {
   dolar: number
   dolarFrete: number   // câmbio do frete (courier/DIR) — pode diferir do dólar da mercadoria
   freightUsd: number
@@ -27,7 +27,7 @@ interface GlobalParams {
   mktFixed: number
 }
 
-interface RateioItem {
+export interface RateioItem {
   id: number
   name: string
   produtoId: string | null   // vínculo com produto_catalogo
@@ -48,7 +48,7 @@ interface RateioItem {
   targetPrice: number
 }
 
-interface ItemResult {
+export interface ItemResult {
   id: number
   unitCostBrl: number
   cifUnitBrl: number       // CIF/unidade = base dos créditos PIS/COFINS
@@ -87,7 +87,7 @@ const DEFAULT_PARAMS: GlobalParams = {
 
 // ─── Cálculos ─────────────────────────────────────────────────────────────────
 
-function calcResults(items: RateioItem[], p: GlobalParams, mode: Mode): ItemResult[] {
+export function calcResults(items: RateioItem[], p: GlobalParams, mode: Mode): ItemResult[] {
   // 1. Peso taxável por item
   const withWeight = items.map(item => {
     const pesoReal = item.weightKg * item.qty
