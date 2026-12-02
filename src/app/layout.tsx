@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   description: "Sua operação, do contêiner ao lucro.",
   applicationName: "Central do Importador",
   manifest: "/manifest.json",
+  // V-13: logotipo B (a rota), arquivos em public/brand/ (MARCA.md, seção 1)
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -43,9 +51,6 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
-        <link rel="icon" type="image/svg+xml" href="/logo-icon.svg" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-        <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
         <meta name="theme-color" content="#0B1F3A" />
       </head>
       <body className="min-h-full flex flex-col font-sans">

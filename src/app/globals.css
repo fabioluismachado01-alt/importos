@@ -61,41 +61,43 @@
 }
 
 :root {
-  /* ImportOS Brand — Deep Teal */
-  --background: oklch(0.984 0.003 247);       /* #F8FAFC */
-  --foreground: oklch(0.129 0.021 248);        /* #0F172A */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.021 248);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.021 248);
-  --primary: oklch(0.538 0.13 209);            /* #0A7E96 Deep Teal */
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.94 0.007 248);          /* #E2E8F0 Silver */
-  --secondary-foreground: oklch(0.3 0.02 248);
-  --muted: oklch(0.96 0.005 248);
-  --muted-foreground: oklch(0.52 0.015 248);   /* #64748B */
-  --accent: oklch(0.94 0.007 248);
-  --accent-foreground: oklch(0.3 0.02 248);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.898 0.008 248);            /* #E2E8F0 */
-  --input: oklch(0.898 0.008 248);
-  --ring: oklch(0.538 0.13 209);               /* teal ring */
-  /* Chart — Teal gradient palette */
-  --chart-1: oklch(0.538 0.13 209);            /* #0A7E96 */
-  --chart-2: oklch(0.65 0.13 198);             /* teal-400 */
-  --chart-3: oklch(0.75 0.11 192);             /* cyan-400 */
-  --chart-4: oklch(0.42 0.11 215);             /* #005B70 */
-  --chart-5: oklch(0.82 0.08 188);             /* light cyan */
-  --radius: 0.75rem;                           /* 12px — slightly more rounded */
-  /* Sidebar — Dark Navy */
-  --sidebar: oklch(0.143 0.035 245);           /* #0B1829 */
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.538 0.13 209);    /* teal active */
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.19 0.03 245);      /* hover */
-  --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(0.21 0.03 245);      /* subtle divider */
-  --sidebar-ring: oklch(0.538 0.13 209);
+  /* Central do Importador: marinho, cinza, branco e ouro (MARCA.md, seção 2).
+     Substitui o teal do ImportOS (DECISOES.md, 02/12/2026). */
+  --background: #F6F3EC;                       /* areia */
+  --foreground: #14202E;                       /* tinta */
+  --card: #FFFFFF;
+  --card-foreground: #14202E;
+  --popover: #FFFFFF;
+  --popover-foreground: #14202E;
+  --primary: #0B1F3A;                          /* marinho */
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1ECDF;
+  --secondary-foreground: #14202E;
+  --muted: #FBFAF6;
+  --muted-foreground: #5B6472;                 /* cinza texto, 5,4:1 na areia */
+  --accent: #F7EFD6;                           /* ouro claro */
+  --accent-foreground: #14202E;
+  --destructive: #B42318;
+  --border: #E7E1D2;                           /* divisória decorativa */
+  --input: #8A8270;                            /* borda de campo, 3,8:1 */
+  --ring: #0B1F3A;                             /* foco marinho sobre claro */
+  --chart-1: #0B1F3A;
+  --chart-2: #9E7E17;
+  --chart-3: #1D4E89;
+  --chart-4: #6B87AD;
+  --chart-5: #C9A227;
+  --radius: 0.875rem;                          /* 14px, raio dos cartões */
+  --sidebar: #0B1F3A;
+  --sidebar-foreground: #C9D3E0;
+  --sidebar-primary: #C9A227;                  /* item ativo em ouro */
+  --sidebar-primary-foreground: #0B1F3A;
+  --sidebar-accent: #132B4D;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #132B4D;
+  --sidebar-ring: #C9A227;                     /* foco ouro sobre marinho */
+  /* Movimento (skill animate): ease-out forte para UI, curva de gaveta */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dark {
@@ -141,5 +143,15 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Movimento reduzido: rede de segurança para animações antigas do app. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
