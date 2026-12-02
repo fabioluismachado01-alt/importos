@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { redirectsNext } from "./src/lib/rotas";
 
 const securityHeaders = [
   { key: 'X-Frame-Options',          value: 'DENY' },
@@ -28,6 +29,11 @@ const ORIGENS_TUNEL_DEV = ['*.trycloudflare.com']
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ['pdf-parse', 'xlsx', 'better-sqlite3', 'pdfjs-dist'],
+  // V-09: URLs antigas → URLs novas da Central do Importador, sempre 307
+  // (permanent: false), geradas de src/lib/rotas.ts. A query string é preservada.
+  async redirects() {
+    return redirectsNext()
+  },
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]
   },
