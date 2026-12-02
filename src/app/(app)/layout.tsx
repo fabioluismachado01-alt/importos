@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma'
 import { AppSidebar, BarraInferior, SidebarProvider } from '@/components/layout/AppSidebar'
 import { AppTopbar } from '@/components/layout/AppTopbar'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
+import { SessaoClienteProvider } from '@/components/layout/SessaoCliente'
+import { MarcaBemVindo } from '@/components/layout/MarcaBemVindo'
 
 /** Dono do workspace (vê Mentorias). Falha de leitura = não é dono. */
 async function ehDono(userId: string): Promise<boolean> {
@@ -25,8 +27,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const dono = await ehDono(user.id)
 
   return (
+    <SessaoClienteProvider nome={user.nome ?? ''}>
     <SidebarProvider>
       <NavigationProgress />
+      <MarcaBemVindo />
       <a
         href="#conteudo"
         className="sr-only z-[100] rounded-[10px] bg-[#0B1F3A] px-4 py-3 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
@@ -44,5 +48,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
     </SidebarProvider>
+    </SessaoClienteProvider>
   )
 }

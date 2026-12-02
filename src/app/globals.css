@@ -155,3 +155,28 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* V-14 · Tela Bem-vindo (src/components/layout/BemVindo.tsx).
+   Abertura do app: tela cheia. Trocas de tela depois disso: só o esqueleto. */
+html[data-bemvindo="visto"] .ci-bemvindo { display: none; }
+html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
+
+@keyframes ci-rota { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ci-navio { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes ci-porto { 0%, 100% { opacity: .45; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
+@keyframes ci-sobe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ci-varredura { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+.ci-rota { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ci-rota 1.4s var(--ease-out) forwards; }
+.ci-navio { offset-rotate: 0deg; animation: ci-navio 1.4s var(--ease-out) forwards; }
+.ci-porto { transform-box: fill-box; transform-origin: center; animation: ci-porto 2s ease-in-out infinite; }
+.ci-sobe { animation: ci-sobe 400ms var(--ease-out) both; }
+.ci-varredura { animation: ci-varredura 1.2s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem rota animada, sem navio, sem pulso: a tela aparece pronta. */
+  .ci-rota { stroke-dashoffset: 0; animation: none; }
+  .ci-navio { display: none; }
+  .ci-porto, .ci-sobe { animation: none; opacity: 1; transform: none; }
+  .ci-varredura { animation: none; width: 100%; opacity: .5; }
+}

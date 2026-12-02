@@ -48,10 +48,15 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <meta name="theme-color" content="#0B1F3A" />
+        {/* V-14: antes da pintura, diz se a tela Bem-vindo já apareceu nesta sessão */}
+        <script dangerouslySetInnerHTML={{
+          __html: `try{if(sessionStorage.getItem('ci_bemvindo'))document.documentElement.dataset.bemvindo='visto'}catch(e){}`
+        }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}
