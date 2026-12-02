@@ -34,18 +34,46 @@ DATABASE_URL=postgresql://postgres.xxxx:SENHA@aws-0-us-east-1.pooler.supabase.co
 DIRECT_URL=postgresql://postgres.xxxx:SENHA@aws-0-us-east-1.pooler.supabase.com:5432/postgres
 ```
 
-## 3. Executar migrations e seed
+## 3. Executar migrations e seed (só em banco LOCAL)
+
+Para desenvolver, aponte `DATABASE_URL` e `DIRECT_URL` para um Postgres local
+(ex.: `postgresql://postgres:postgres@localhost:5432/importos`). Os comandos abaixo
+recusam banco remoto: `db:push:local` confere o ambiente, o `.env` e o `.env.local`,
+e basta uma URL remota em qualquer um deles para parar.
 
 ```bash
 # Gerar o client Prisma
 npm run db:generate
 
-# Criar as tabelas no banco LOCAL (o script recusa banco remoto/produção)
+# Criar as tabelas no banco LOCAL (recusa banco remoto/produção)
 npm run db:push:local
 
-# Popular dados iniciais (canais de marketplace)
-npm run db:seed
+# Popular dados iniciais (canais + usuário admin) — ver as variáveis abaixo
+SEED_ADMIN_PASSWORD='uma-senha-longa-so-sua' CONFIRMO_PRODUCAO=1 npm run db:seed
 ```
+
+### Variáveis dos scripts de banco
+
+| Variável | Para que serve |
+|---|---|
+| `SEED_ADMIN_PASSWORD` | Senha do usuário admin criado por `prisma/seed.ts` e `prisma/seed-js.js` (mín. 12 caracteres). Não há senha no código: sem a variável o seed para. |
+| `SEED_DEMO_PASSWORD` | Senha do usuário demo de `scripts/seed-demo.ts` e `scripts/seed-demo-full.ts` (mín. 12 caracteres). |
+| `CONFIRMO_PRODUCAO` | Trava dos scripts que **escrevem** no banco (seeds, `fix-*`, `corrigir-*`, `limpar-*`, `reset-finance` etc.): sem `CONFIRMO_PRODUCAO=1` eles saem antes de qualquer acesso. |
+
+Sobre o nome `CONFIRMO_PRODUCAO`: ele também é exigido no uso local, de propósito. O script
+não tem como saber se a `DATABASE_URL` do seu ambiente aponta para o banco local ou para o
+de produção, então quem roda confirma que sabe para onde está escrevendo. Use a variável
+só na linha do comando (como no exemplo acima), **nunca** no `.env` ou no `.env.local`,
+senão a trava deixa de valer para todos os scripts. Agentes de IA não rodam esses scripts
+com a URL de produção.
+
+### Variáveis do app em produção (Vercel)
+
+| Variável | Obrigatória | Observação |
+|---|---|---|
+| `SESSION_SECRET` | sim | Mín. 32 caracteres. Sem ela o app recusa abrir sessões em produção. |
+| `NEXT_PUBLIC_APP_URL` | sim | URL pública do app (ex.: `https://app.exemplo.com.br`). O retorno do OAuth do Mercado Livre volta para ela; sem ela a conexão ML dá erro em produção. |
+| `ML_REDIRECT_URI` | para conectar o ML | Deve estar no mesmo domínio de `NEXT_PUBLIC_APP_URL` (o retorno exige a sessão do usuário). |
 
 ## 4. Criar usuário inicial no Supabase
 
