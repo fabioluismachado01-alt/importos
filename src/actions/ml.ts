@@ -1,7 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { getAuthContext } from '@/lib/auth'
+import { getAuthContext, getSession } from '@/lib/auth'
+import { criarStateML, novoNonce } from '@/lib/ml-oauth-state'
+import { resolverSessionSecret } from '@/lib/session-secret'
 import { prisma } from '@/lib/prisma'
 import { getMLAuthUrl, getMLOrders } from '@/lib/ml-api'
 import { estimarAliquotasFuturas } from '@/actions/aliquotas'
@@ -12,8 +14,12 @@ import { getTokenValido, _gravarPedidosPagos, _sincronizarAdsML } from '@/lib/ml
 
 export async function getMLConnectUrl(): Promise<string> {
   const { workspaceId } = await getAuthContext()
-  // state codifica o workspaceId para recuperar no callback
-  const state = Buffer.from(JSON.stringify({ workspaceId, ts: Date.now() })).toString('base64url')
+  // S-08: state assinado (HMAC) + nonce guardado na sessão de quem iniciou a conexão
+  const nonce = novoNonce()
+  const session = await getSession()
+  session.mlOauthNonce = nonce
+  await session.save()
+  const state = criarStateML({ workspaceId, nonce, emitidoEm: Date.now() }, resolverSessionSecret())
   return getMLAuthUrl(state)
 }
 

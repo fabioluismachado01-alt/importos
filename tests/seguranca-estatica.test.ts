@@ -87,3 +87,12 @@ describe('S-05: seeds sem senha no código e trava nos scripts que escrevem no b
     expect(comLiteral).toEqual([])
   })
 })
+
+describe('S-08: callback do OAuth ML', () => {
+  const rota = ler('src/app/api/ml/callback/route.ts')
+  it('valida o state assinado e não loga a URL com o code', () => {
+    expect(rota).toMatch(/validarStateML\(/)
+    expect(rota).not.toMatch(/console\.\w+\([^)]*req\.url/)
+    expect(rota).not.toMatch(/localhost:3001/)
+  })
+})
