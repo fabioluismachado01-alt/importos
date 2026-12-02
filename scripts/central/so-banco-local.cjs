@@ -1,6 +1,8 @@
 // B-10: trava dos scripts db:push:local e db:migrate:local.
 // `prisma db push` e `prisma migrate dev` podem propor DROP; só rodam contra banco LOCAL.
-// Lê DATABASE_URL e DIRECT_URL do ambiente e dos arquivos .env/.env.local (como o Prisma).
+// Confere DATABASE_URL e DIRECT_URL em CADA fonte (ambiente, .env, .env.local): basta uma
+// delas apontar para banco remoto para recusar, porque a precedência entre fontes varia
+// entre ferramentas (Prisma, Next, dotenv) e não dá para saber qual vai valer.
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -21,18 +23,25 @@ function hostLocal(url) {
   try { return LOCAIS.has(new URL(url).hostname.toLowerCase()) } catch { return false }
 }
 
-function verificar(env) {
-  const urls = ['DATABASE_URL', 'DIRECT_URL'].map((k) => [k, env[k]]).filter(([, v]) => v)
+// fontes: { nomeDaFonte: { DATABASE_URL?, DIRECT_URL? } }
+function verificar(fontes) {
+  const urls = []
+  for (const [fonte, env] of Object.entries(fontes)) {
+    for (const k of ['DATABASE_URL', 'DIRECT_URL']) if (env && env[k]) urls.push([`${k} (${fonte})`, env[k]])
+  }
   if (urls.length === 0) return 'Nenhuma DATABASE_URL/DIRECT_URL definida.'
   const remotas = urls.filter(([, v]) => !hostLocal(v)).map(([k]) => k)
-  if (remotas.length) return `Recusado: ${remotas.join(' e ')} não aponta para banco local. db push/migrate dev nunca rodam em produção.`
+  if (remotas.length) return `Recusado: ${remotas.join(', ')} não aponta para banco local. db push/migrate dev nunca rodam em produção.`
   return null
 }
 
 module.exports = { verificar, hostLocal }
 
 if (require.main === module) {
-  const env = { ...lerEnvArquivo('.env'), ...lerEnvArquivo('.env.local'), ...process.env }
-  const erro = verificar(env)
+  const erro = verificar({
+    ambiente: process.env,
+    '.env': lerEnvArquivo('.env'),
+    '.env.local': lerEnvArquivo('.env.local'),
+  })
   if (erro) { console.error(`[so-banco-local] ${erro}`); process.exit(1) }
 }

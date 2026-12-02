@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 const raiz = join(__dirname, '..')
 const pkg = JSON.parse(readFileSync(join(raiz, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
 const { verificar } = createRequire(import.meta.url)(join(raiz, 'scripts', 'central', 'so-banco-local.cjs')) as {
-  verificar: (env: Record<string, string | undefined>) => string | null
+  verificar: (fontes: Record<string, Record<string, string | undefined>>) => string | null
 }
 
 describe('scripts de banco (B-10)', () => {
@@ -21,10 +21,19 @@ describe('scripts de banco (B-10)', () => {
       }
     }
   })
+  const LOCAL = 'postgresql://u:p@localhost:5432/dev'
+  const REMOTA = 'postgresql://u:p@db.xyz.supabase.co:5432/postgres'
   it('a trava aceita só banco local', () => {
-    expect(verificar({ DATABASE_URL: 'postgresql://u:p@localhost:5432/dev', DIRECT_URL: 'postgresql://u:p@127.0.0.1:5432/dev' })).toBeNull()
-    expect(verificar({ DATABASE_URL: 'postgresql://u:p@localhost:5432/dev', DIRECT_URL: 'postgresql://u:p@db.xyz.supabase.co:5432/postgres' })).toMatch(/DIRECT_URL/)
-    expect(verificar({ DATABASE_URL: 'postgresql://u:p@aws-0-sa-east-1.pooler.supabase.com:6543/postgres' })).toMatch(/Recusado/)
-    expect(verificar({})).toMatch(/Nenhuma/)
+    expect(verificar({ ambiente: { DATABASE_URL: LOCAL, DIRECT_URL: 'postgresql://u:p@127.0.0.1:5432/dev' } })).toBeNull()
+    expect(verificar({ ambiente: { DATABASE_URL: LOCAL, DIRECT_URL: REMOTA } })).toMatch(/DIRECT_URL \(ambiente\)/)
+    expect(verificar({ ambiente: { DATABASE_URL: 'postgresql://u:p@aws-0-sa-east-1.pooler.supabase.com:6543/postgres' } })).toMatch(/Recusado/)
+    expect(verificar({ ambiente: {}, '.env': {}, '.env.local': {} })).toMatch(/Nenhuma/)
   })
+  it('recusa se QUALQUER fonte tiver URL remota, mesmo com outra local', () => {
+    expect(verificar({ ambiente: { DATABASE_URL: LOCAL, DIRECT_URL: LOCAL }, '.env': { DIRECT_URL: REMOTA }, '.env.local': {} })).toMatch(/DIRECT_URL \(\.env\)/)
+    expect(verificar({ ambiente: {}, '.env': { DATABASE_URL: LOCAL }, '.env.local': { DATABASE_URL: REMOTA } })).toMatch(/DATABASE_URL \(\.env\.local\)/)
+    expect(verificar({ ambiente: { DATABASE_URL: REMOTA }, '.env': { DATABASE_URL: LOCAL }, '.env.local': { DATABASE_URL: LOCAL } })).toMatch(/\(ambiente\)/)
+    expect(verificar({ ambiente: { DATABASE_URL: LOCAL }, '.env': { DATABASE_URL: LOCAL }, '.env.local': { DIRECT_URL: LOCAL } })).toBeNull()
+  })
+
 })
