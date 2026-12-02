@@ -4,6 +4,7 @@ import { getAuthUser } from '@/lib/auth'
 import { AppSidebar, SidebarProvider } from '@/components/layout/AppSidebar'
 import { AppTopbar } from '@/components/layout/AppTopbar'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
+import { ConteudoPrivado } from '@/components/layout/PrivacidadeCentral'
 
 export const metadata: Metadata = {
   title: { default: 'Central do Importador', template: '%s | Central do Importador' },
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="flex flex-col flex-1 overflow-hidden min-w-0">
           <AppTopbar user={user} />
           <main className="flex-1 overflow-y-auto p-3 md:p-6">
-            {children}
+            <ConteudoPrivado>{children}</ConteudoPrivado>
           </main>
         </div>
       </div>
