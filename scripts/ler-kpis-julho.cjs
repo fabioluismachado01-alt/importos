@@ -5,7 +5,7 @@
  * Uso: node scripts/ler-kpis-julho.cjs
  */
 const { Client } = require('pg')
-const c = new Client({ connectionString: 'postgresql://postgres:FabioLuis%2302@db.awajdpidhzzgxfmssfef.supabase.co:5432/postgres' })
+const c = new Client({ connectionString: process.env.DIRECT_URL || 'postgresql://SEM-SENHA-NO-CODIGO' })
 
 async function main() {
   await c.connect()
