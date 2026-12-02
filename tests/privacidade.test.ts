@@ -35,3 +35,20 @@ describe('MLPedidosView (V-16)', () => {
     expect(fonte).toContain("const mascaraValor = (s: string) => vis >= 2 ? '—' : s")
   })
 })
+
+describe('cartões com privacidade (V-17)', () => {
+  const ler = (...p: string[]) => readFileSync(join(__dirname, '..', 'src', ...p), 'utf8')
+  const arquivos: [string, string][] = [
+    ['Dashboard', ler('app', '(app)', 'dashboard', 'page.tsx')],
+    ['Faturamento', ler('components', 'faturamento', 'FaturamentoAnualView.tsx')],
+    ['Executivo', ler('components', 'faturamento', 'PainelExecutivoView.tsx')],
+  ]
+  it('todo valor em R$ mostrado como texto passa por <Valor>', () => {
+    for (const [nome, fonte] of arquivos) {
+      // {brl(x)} ou {formatCurrency(x)} como filho de JSX, fora de um <Valor>
+      const soltos = fonte.match(/(?<!<Valor>|=)\{(brl|formatCurrency)\([^{}]*\)\}/g) ?? []
+      expect(soltos, nome).toEqual([])
+      expect(fonte, nome).toContain('<Valor>')
+    }
+  })
+})

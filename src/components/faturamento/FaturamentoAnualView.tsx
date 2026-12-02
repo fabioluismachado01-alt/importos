@@ -6,6 +6,7 @@ import { ChevronRight, AlertTriangle, TrendingUp, Target, BarChart3, Wallet, Lan
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { cn, formatCurrency, getMesNome, getDiasParaVencimento } from '@/lib/utils'
+import { Valor, Numero } from '@/components/privacidade/Privacidade'
 
 interface MesData {
   id: string; ano: number; mes: number
@@ -65,8 +66,8 @@ export function FaturamentoAnualView({ ano, mesesIniciais, config }: Props) {
                 <Target className="w-3.5 h-3.5 text-ouro" /> Meta anual
               </span>
               <span className="text-xs font-black text-white">
-                {formatCurrency(totalReceita)} <span className="text-slate-400 font-bold">de {formatCurrency(config.meta_faturamento_anual)}</span>
-                <span className="ml-2 text-ouro">{metaPorc.toFixed(1)}%</span>
+                <Valor>{formatCurrency(totalReceita)}</Valor> <span className="text-slate-400 font-bold">de <Valor>{formatCurrency(config.meta_faturamento_anual)}</Valor></span>
+                <span className="ml-2 text-ouro"><Numero>{metaPorc.toFixed(1)}%</Numero></span>
               </span>
             </div>
             <div className="h-2.5 bg-white/10 rounded-full overflow-hidden">
@@ -120,8 +121,8 @@ function KPIAnual({ label, value, sub, Icon, destaque, ouro, negativo, alerta }:
           <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><Icon className="w-3.5 h-3.5 text-white" /></span>
           <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">{label}</p>
         </div>
-        <p className="text-xl font-black font-mono text-white tracking-tight">{value}</p>
-        <p className="text-[10px] text-white/70 mt-0.5">{sub}</p>
+        <p className="text-xl font-black font-mono text-white tracking-tight"><Valor>{value}</Valor></p>
+        <p className="text-[10px] text-white/70 mt-0.5"><Numero mascara="••••">{sub}</Numero></p>
       </div>
     )
   }
@@ -133,8 +134,8 @@ function KPIAnual({ label, value, sub, Icon, destaque, ouro, negativo, alerta }:
         </span>
         <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{label}</p>
       </div>
-      <p className={cn('text-xl font-black font-mono tracking-tight', negativo ? 'text-red-400' : ouro ? 'text-ouro' : 'text-white')}>{value}</p>
-      <p className={cn('text-[10px] mt-0.5', alerta ? 'text-amber-300 font-bold' : 'text-slate-400')}>{sub}</p>
+      <p className={cn('text-xl font-black font-mono tracking-tight', negativo ? 'text-red-400' : ouro ? 'text-ouro' : 'text-white')}><Valor>{value}</Valor></p>
+      <p className={cn('text-[10px] mt-0.5', alerta ? 'text-amber-300 font-bold' : 'text-slate-400')}><Numero mascara="••••">{sub}</Numero></p>
     </div>
   )
 }
@@ -187,24 +188,24 @@ function MesCard({ mes, ano, dados, isAtual, isFuturo }: {
             <div className="space-y-1.5">
               <div className="flex justify-between items-baseline">
                 <span className="text-[10px] text-slate-400 font-bold uppercase">Receita</span>
-                <span className="text-sm font-black font-mono text-slate-900">{formatCurrency(dados!.receita_total)}</span>
+                <span className="text-sm font-black font-mono text-slate-900"><Valor>{formatCurrency(dados!.receita_total)}</Valor></span>
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-[10px] text-slate-400 font-bold uppercase">Lucro Liq.</span>
                 <span className={cn('text-xs font-black font-mono', dados!.lucro_liquido >= 0 ? 'text-emerald-600' : 'text-red-500')}>
-                  {formatCurrency(dados!.lucro_liquido)}
+                  <Valor>{formatCurrency(dados!.lucro_liquido)}</Valor>
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase">Margem Líq.</span>
                 <span className="text-xs font-bold text-slate-600">
-                  {dados!.receita_total > 0 ? (dados!.lucro_liquido / dados!.receita_total * 100).toFixed(1) : '0.0'}%
+                  <Numero>{dados!.receita_total > 0 ? (dados!.lucro_liquido / dados!.receita_total * 100).toFixed(1) : '0.0'}%</Numero>
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[10px] text-slate-400 font-bold uppercase">ROI</span>
                 <span className="text-xs font-bold text-slate-600">
-                  {dados!.desp_custo_produtos > 0 ? (dados!.lucro_liquido / dados!.desp_custo_produtos * 100).toFixed(1) : '0.0'}%
+                  <Numero>{dados!.desp_custo_produtos > 0 ? (dados!.lucro_liquido / dados!.desp_custo_produtos * 100).toFixed(1) : '0.0'}%</Numero>
                 </span>
               </div>
               {dados?.das_status && DAS_STATUS[dados.das_status] && (

@@ -11,6 +11,8 @@ import {
 import { formatCurrency, getMesNome } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import type { AlertasCatalogo } from '@/actions/alertas-catalogo'
+import { Valor, Numero, usePrivacidade } from '@/components/privacidade/Privacidade'
+import { ocultaValor, MASCARA_VALOR } from '@/lib/privacidade'
 
 interface MesDRE {
   mes: number; lucro_bruto: number; lucro_liquido: number; receita_total: number
@@ -25,6 +27,7 @@ const MESES_ABREV = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out'
 
 export function PainelExecutivoView({ meses, config, ano, alertas, rbt12 }: Props) {
   const [mesAtivo, setMesAtivo] = useState<number | null>(null)
+  const valoresOcultos = ocultaValor(usePrivacidade().nivel)
   const [analiseIA, setAnaliseIA] = useState<string>('')
   const [loadingIA, setLoadingIA] = useState(false)
 
@@ -129,8 +132,8 @@ export function PainelExecutivoView({ meses, config, ano, alertas, rbt12 }: Prop
                 'text-emerald-600': kpi.color === 'emerald',
                 'text-blue-600': kpi.color === 'blue',
                 'text-red-500': kpi.color === 'red',
-              })}>{kpi.value}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">{kpi.sub}</p>
+              })}><Valor>{kpi.value}</Valor></p>
+              <p className="text-[10px] text-slate-400 mt-0.5"><Numero mascara="••••">{kpi.sub}</Numero></p>
             </CardContent>
           </Card>
         ))}
@@ -157,8 +160,8 @@ export function PainelExecutivoView({ meses, config, ano, alertas, rbt12 }: Prop
             }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
               <XAxis dataKey="mes" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `R$${(v/1000).toFixed(0)}k`} />
-              <Tooltip formatter={(v) => formatCurrency(Number(v))}
+              <YAxis tick={{ fontSize: 10 }} tickFormatter={v => valoresOcultos ? '' : `R$${(v/1000).toFixed(0)}k`} />
+              <Tooltip formatter={(v) => valoresOcultos ? MASCARA_VALOR : formatCurrency(Number(v))}
                 contentStyle={{ borderRadius: '8px', fontSize: '11px', border: '1px solid #E2E8F0' }} />
               <ReferenceLine y={0} stroke="#EF4444" strokeDasharray="4 2" />
               <Line type="monotone" dataKey="Lucro Bruto" stroke="#3B82F6" strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
@@ -210,18 +213,18 @@ export function PainelExecutivoView({ meses, config, ano, alertas, rbt12 }: Prop
                     'text-red-500': row.cor === 'red',
                     'text-purple-600': row.cor === 'purple',
                     'text-lg font-black': row.big,
-                  })}>{formatCurrency(row.value)}</span>
+                  })}><Valor>{formatCurrency(row.value)}</Valor></span>
                 </div>
               ))}
 
               <div className="mt-3 pt-3 border-t border-slate-100 space-y-1">
                 <div className="flex justify-between text-xs">
                   <span className="text-emerald-600 font-bold">DLR do Sócio ({(config.percentual_dlr_socio * 100).toFixed(0)}%)</span>
-                  <span className="font-mono font-black text-emerald-600">{formatCurrency(mesAtual.dlr_socio)}</span>
+                  <span className="font-mono font-black text-emerald-600"><Valor>{formatCurrency(mesAtual.dlr_socio)}</Valor></span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-blue-600 font-bold">Reinvestimento ({(100 - config.percentual_dlr_socio * 100).toFixed(0)}%)</span>
-                  <span className="font-mono font-black text-blue-600">{formatCurrency(mesAtual.reinvestimento)}</span>
+                  <span className="font-mono font-black text-blue-600"><Valor>{formatCurrency(mesAtual.reinvestimento)}</Valor></span>
                 </div>
               </div>
             </CardContent>

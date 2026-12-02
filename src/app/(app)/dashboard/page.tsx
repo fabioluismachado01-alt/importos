@@ -10,6 +10,7 @@ import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
+import { Valor, Numero } from '@/components/privacidade/Privacidade'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -115,11 +116,11 @@ export default async function DashboardPage() {
               </p>
               {isProvisional && (
                 <span className="text-[8px] font-black bg-white/10 text-slate-200 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Provisório · API ML · {provisional?.pedidos} pedidos
+                  Provisório · API ML · <Numero>{provisional?.pedidos}</Numero> pedidos
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-black text-white tracking-tight mt-1">Dashboard</h1>
+            <h1 className="text-2xl font-black text-white tracking-tight mt-1">Comando</h1>
             <p className="text-xs text-slate-300 mt-0.5">Visão geral da operação — {ano}</p>
           </div>
           <DashboardUsd />
@@ -132,8 +133,8 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><TrendingUp className="w-3.5 h-3.5 text-white" /></span>
               <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Receita bruta</p>
             </div>
-            <p className="text-2xl font-black text-white font-mono tracking-tight">{brl(receitaMes)}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : `${brl(receitaAno)} no ano`}</p>
+            <p className="text-2xl font-black text-white font-mono tracking-tight"><Valor>{brl(receitaMes)}</Valor></p>
+            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Valor><Valor>{brl(receitaAno)}</Valor></Valor> no ano</>}</p>
           </div>
 
           {/* Lucro Bruto */}
@@ -142,8 +143,8 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-sky-400/15 flex items-center justify-center"><BarChart3 className="w-3.5 h-3.5 text-sky-300" /></span>
               <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro bruto</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}>{brl(lucroMes)}</p>
-            {receitaMes > 0 && <p className="text-[10px] text-slate-400 mt-0.5">{((lucroMes / receitaMes) * 100).toFixed(1)}% da receita</p>}
+            <p className={`text-2xl font-black font-mono tracking-tight ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Valor>{brl(lucroMes)}</Valor></p>
+            {receitaMes > 0 && <p className="text-[10px] text-slate-400 mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
           </div>
 
           {/* Lucro Líquido */}
@@ -152,12 +153,12 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
               <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro líquido</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}>{brl(lucroLiq)}</p>
+            <p className={`text-2xl font-black font-mono tracking-tight ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Valor>{brl(lucroLiq)}</Valor></p>
             {cmvMes > 0 && (() => {
               const roi = (lucroLiq / cmvMes) * 100
               return (
                 <p className={`text-[10px] mt-0.5 font-bold ${roi >= 30 ? 'text-emerald-400' : roi >= 10 ? 'text-amber-300' : 'text-red-400'}`}>
-                  ROI {roi.toFixed(1)}% sobre o CMV
+                  ROI <Numero>{roi.toFixed(1)}%</Numero> sobre o CMV
                 </p>
               )
             })()}
@@ -169,7 +170,7 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-white/70 flex items-center justify-center"><DasIcon className={`w-3.5 h-3.5 ${dasStyle.color}`} /></span>
               <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">DAS · Simples</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${dasStyle.color}`}>{brl(dasMes)}</p>
+            <p className={`text-2xl font-black font-mono tracking-tight ${dasStyle.color}`}><Valor>{brl(dasMes)}</Valor></p>
             <p className={`text-[10px] font-black mt-0.5 uppercase ${dasStyle.color}`}>{dasStyle.label}</p>
           </div>
         </div>
@@ -182,7 +183,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Receita Mensal {ano}</p>
-              <p className="text-lg font-black text-slate-900 font-mono mt-0.5">{brl(receitaAno)} <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
+              <p className="text-lg font-black text-slate-900 font-mono mt-0.5"><Valor>{brl(receitaAno)}</Valor> <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
             </div>
             <Link href="/faturamento"
               className="flex items-center gap-1 text-[9px] font-black text-ouro-escuro hover:text-marinho uppercase tracking-wider transition-colors">
@@ -241,7 +242,7 @@ export default async function DashboardPage() {
             </div>
             <div className="ml-auto">
               <span className="text-[8px] font-black text-slate-400">Lucro Bruto Acumulado: </span>
-              <span className={`text-[9px] font-black font-mono ${lucroAno >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{brl(lucroAno)}</span>
+              <span className={`text-[9px] font-black font-mono ${lucroAno >= 0 ? 'text-emerald-600' : 'text-red-600'}`}><Valor>{brl(lucroAno)}</Valor></span>
             </div>
           </div>
         </div>
