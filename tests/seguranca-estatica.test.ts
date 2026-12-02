@@ -56,6 +56,7 @@ describe('S-03: funções internas do ML fora de arquivo "use server"', () => {
   it('ml-server.ts não é arquivo de server actions e exporta as funções internas', () => {
     const lib = ler('src/lib/ml-server.ts')
     expect(lib).not.toMatch(/^\s*['"]use server['"]/m)
+    expect(lib).toMatch(/^import 'server-only'/m)
     expect(lib).toMatch(/export async function getTokenValido\(/)
     expect(lib).toMatch(/export async function runAutoSyncInterno\(/)
   })

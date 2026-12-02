@@ -2,6 +2,7 @@
 // Ficam fora de arquivos 'use server' para não virarem endpoints chamáveis por POST:
 // getTokenValido devolve o token OAuth em claro e runAutoSyncInterno sincroniza
 // todos os workspaces sem checar sessão. Só importar de código de servidor.
+import 'server-only' // erro de build se algum componente cliente importar este arquivo
 import { prisma } from '@/lib/prisma'
 import { refreshMLToken, getMLOrders } from '@/lib/ml-api'
 import type { MLOrder } from '@/lib/ml-api'
