@@ -26,9 +26,15 @@ describe('state do OAuth ML (S-08)', () => {
     expect(validarStateML('', SEG, 'n1', T0)).toBeNull()
     expect(validarStateML('a.b.c', SEG, 'n1', T0)).toBeNull()
   })
-  it('redireciona para NEXT_PUBLIC_APP_URL ou para a origem da requisição, nunca localhost fixo', () => {
-    expect(urlDoApp('https://app.exemplo.com/', 'https://x.vercel.app')).toBe('https://app.exemplo.com')
-    expect(urlDoApp(undefined, 'https://x.vercel.app')).toBe('https://x.vercel.app')
-    expect(urlDoApp('javascript:alert(1)', 'https://x.vercel.app')).toBe('https://x.vercel.app')
+  it('em produção usa só NEXT_PUBLIC_APP_URL; sem ela é erro (nunca o Host)', () => {
+    expect(urlDoApp('https://app.exemplo.com/', 'https://x.vercel.app', 'production')).toBe('https://app.exemplo.com')
+    expect(() => urlDoApp(undefined, 'https://forjado.com', 'production')).toThrow(/NEXT_PUBLIC_APP_URL/)
+    expect(() => urlDoApp('', 'https://forjado.com', 'production')).toThrow()
+    expect(() => urlDoApp('javascript:alert(1)', 'https://forjado.com', 'production')).toThrow()
   })
+  it('fora de produção, sem a variável, usa a origem da requisição', () => {
+    expect(urlDoApp(undefined, 'http://localhost:3001/', 'development')).toBe('http://localhost:3001')
+    expect(urlDoApp('javascript:alert(1)', 'http://localhost:3001', 'test')).toBe('http://localhost:3001')
+  })
+
 })

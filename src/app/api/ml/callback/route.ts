@@ -15,7 +15,13 @@ export async function GET(req: NextRequest) {
   const state = searchParams.get('state')
   const error = searchParams.get('error')
 
-  const appUrl = urlDoApp(process.env.NEXT_PUBLIC_APP_URL, req.nextUrl.origin)
+  let appUrl: string
+  try {
+    appUrl = urlDoApp(process.env.NEXT_PUBLIC_APP_URL, req.nextUrl.origin)
+  } catch {
+    console.error('[ML Callback] NEXT_PUBLIC_APP_URL não definida em produção')
+    return NextResponse.json({ error: 'configuração incompleta do servidor' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
+  }
 
   if (error || !code || !state) {
     return NextResponse.redirect(`${appUrl}/marketplaces?erro=acesso_negado`)

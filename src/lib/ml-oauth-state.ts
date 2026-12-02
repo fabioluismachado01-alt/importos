@@ -42,8 +42,12 @@ export function validarStateML(
   return { workspaceId: dados.w, nonce: dados.n, emitidoEm: dados.t }
 }
 
-// Para onde o callback volta. Em produção, NEXT_PUBLIC_APP_URL; sem ela, a origem da própria requisição.
-export function urlDoApp(envUrl: string | undefined, origemDaRequisicao: string): string {
-  const base = envUrl && /^https?:\/\//.test(envUrl) ? envUrl : origemDaRequisicao
-  return base.replace(/\/+$/, '')
+// Para onde o callback volta (Revisor 10). Em produção, só NEXT_PUBLIC_APP_URL: sem ela
+// (ou com valor inválido) é erro, nunca o Host da requisição, que pode ser forjado.
+// Fora de produção, sem a variável, usa a origem da requisição (dev local / túnel).
+export function urlDoApp(envUrl: string | undefined, origemDaRequisicao: string, nodeEnv: string | undefined = process.env.NODE_ENV): string {
+  const valida = !!envUrl && /^https?:\/\/[^/\s]+/.test(envUrl)
+  if (valida) return envUrl!.replace(/\/+$/, '')
+  if (nodeEnv === 'production') throw new Error('NEXT_PUBLIC_APP_URL não definida (ou inválida) em produção')
+  return origemDaRequisicao.replace(/\/+$/, '')
 }
