@@ -1,8 +1,8 @@
 // B-04: confere os arquivos de prisma/sql contra a regra "só aditivo" (ARQUITETURA 4.1).
 import { describe, it, expect } from 'vitest'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { problemasDestrutivos, problemasSqlNovo } from './helpers/sql-aditivo'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { problemasDestrutivos, problemasSqlNovo, codigoSql } from './helpers/sql-aditivo'
 
 const DIR = join(__dirname, '..', 'prisma', 'sql')
 
@@ -17,7 +17,15 @@ const LEGADOS = new Set([
   '2026-10-29_rls_tabelas_publicas.sql',
 ])
 
-const arquivos = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort()
+// Leitura recursiva: subpastas de prisma/sql também são conferidas (caminho relativo).
+function listar(dir: string): string[] {
+  return readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n)
+    return statSync(p).isDirectory() ? listar(p) : n.endsWith('.sql') ? [relative(DIR, p)] : []
+  })
+}
+const arquivos = listar(DIR).sort()
+const nomeBase = (f: string) => f.split(/[\\/]/).pop()!
 
 describe('prisma/sql só aditivo (B-04)', () => {
   it('arquivos legados não têm comando destrutivo', () => {
@@ -27,7 +35,7 @@ describe('prisma/sql só aditivo (B-04)', () => {
   })
   it('todo arquivo novo segue as regras completas', () => {
     for (const f of arquivos.filter((a) => !LEGADOS.has(a))) {
-      expect(problemasSqlNovo(f, readFileSync(join(DIR, f), 'utf8')), f).toEqual([])
+      expect(problemasSqlNovo(nomeBase(f), readFileSync(join(DIR, f), 'utf8')), f).toEqual([])
     }
   })
 })
@@ -65,5 +73,32 @@ COMMIT;`
       expect(problemasSqlNovo('2026-12-10_fase2_fin_conta.sql', sql).join(' | ')).toMatch(esperado)
     }
     expect(problemasSqlNovo('nova_tabela.sql', bom).join(' | ')).toMatch(/nome fora do padrão/)
+  })
+  it('recusa os casos do Revisor', () => {
+    const casos: Array<[string, RegExp]> = [
+      [bom.replace('COMMIT;', "SELECT '--'; DROP TABLE lancamento;\nCOMMIT;"), /DROP/],
+      [bom.replace('COMMIT;', "DO $$ BEGIN EXECUTE 'DR' || 'OP TABLE lancamento'; END $$;\nCOMMIT;"), /EXECUTE/],
+      [bom.replace('COMMIT;', "INSERT INTO lancamento (id) VALUES ('x');\nCOMMIT;"), /INSERT\/COPY em tabela existente: lancamento/],
+      [bom.replace('COMMIT;', 'COPY public.ml_pedido FROM stdin;\nCOMMIT;'), /INSERT\/COPY em tabela existente: ml_pedido/],
+      [bom.replace('COMMIT;', 'CREATE TRIGGER t AFTER INSERT ON lancamento FOR EACH ROW EXECUTE FUNCTION f();\nCOMMIT;'), /CREATE TRIGGER em tabela existente: lancamento/],
+      [bom.replace('COMMIT;', 'CREATE POLICY p ON "public"."lancamento" USING (true);\nCOMMIT;'), /CREATE POLICY em tabela existente: lancamento/],
+      [bom.replace('COMMIT;', 'CREATE RULE r AS ON SELECT TO lancamento DO INSTEAD NOTHING;\nCOMMIT;'), /RULE|lancamento/],
+      [bom.replace('COMMIT;', 'GRANT ALL ON fin_conta TO anon;\nCOMMIT;'), /GRANT/],
+      [bom.replace('COMMIT;', 'REVOKE ALL ON fin_conta FROM anon;\nCOMMIT;'), /REVOKE/],
+      [bom.replace('COMMIT;', '/* DROP escondido */\nCOMMIT;'), /DROP/],
+      [bom.replace('COMMIT;', "SELECT $x$ ' $x$; ALTER TABLE lancamento ADD COLUMN y text;\nCOMMIT;"), /tabela existente: lancamento/],
+    ]
+    for (const [sql, esperado] of casos) {
+      expect(problemasSqlNovo('2026-12-10_fase2_fin_conta.sql', sql).join(' | '), sql).toMatch(esperado)
+    }
+  })
+  it('INSERT em tabela nova é permitido (dados iniciais)', () => {
+    expect(problemasSqlNovo('2026-12-10_fase2_fin_conta.sql', bom.replace('COMMIT;', "INSERT INTO fin_conta (id, workspace_id) VALUES ('a', 'b') ON CONFLICT DO NOTHING;\nCOMMIT;"))).toEqual([])
+  })
+  it('o tokenizador respeita aspas, $$ e comentários', () => {
+    expect(codigoSql("SELECT '-- não é comentário'; -- é comentário\nSELECT 1")).toBe("SELECT '';  \nSELECT 1")
+    expect(codigoSql('SELECT 1 /* a /* b */ c */ + 2')).toBe('SELECT 1   + 2')
+    expect(codigoSql("DO $$ BEGIN PERFORM 'x'; END $$;")).toBe("DO   BEGIN PERFORM ''; END  ;")
+    expect(codigoSql("SELECT 'it''s'")).toBe("SELECT ''")
   })
 })
