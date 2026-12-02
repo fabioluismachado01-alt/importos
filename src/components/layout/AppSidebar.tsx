@@ -9,10 +9,11 @@ import { usePathname } from 'next/navigation'
 import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react'
 import {
   LayoutDashboard, ShoppingBag, Landmark, Ship, ReceiptText, Package,
-  GraduationCap, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, X, Menu,
+  GraduationCap, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, X, Search,
 } from 'lucide-react'
 import { AREAS, localizar, type AreaRota, type NomeIcone } from '@/lib/rotas'
 import { cn } from '@/lib/utils'
+import { usePaleta } from '@/components/busca/PaletaBusca'
 
 export const ICONES: Record<NomeIcone, React.ElementType> = {
   comando: LayoutDashboard,
@@ -270,10 +271,10 @@ export function AppSidebar({ dono = true }: { dono?: boolean }) {
   )
 }
 
-/** Barra inferior do celular: 3 áreas mais usadas + menu completo. */
+/** Barra inferior do celular: 3 áreas mais usadas + busca (o menu completo fica no topo). */
 export function BarraInferior() {
   const pathname = usePathname()
-  const { setMobileOpen } = useSidebar()
+  const { abrir } = usePaleta()
   const areaAtual = localizar(pathname).area?.id
   const atalhos = AREAS.filter((a) => ['comando', 'vendas', 'financeiro'].includes(a.id))
   const base = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#C9A227]'
@@ -293,9 +294,9 @@ export function BarraInferior() {
           </Link>
         )
       })}
-      <button type="button" onClick={() => setMobileOpen(true)} className={cn(base, 'cursor-pointer text-[#C9D3E0]')}>
-        <Menu className="h-5 w-5" aria-hidden="true" />
-        Menu
+      <button type="button" onClick={abrir} className={cn(base, 'cursor-pointer text-[#C9D3E0]')}>
+        <Search className="h-5 w-5" aria-hidden="true" />
+        Buscar
       </button>
     </nav>
   )

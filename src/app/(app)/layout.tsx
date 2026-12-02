@@ -9,6 +9,7 @@ import { AppTopbar } from '@/components/layout/AppTopbar'
 import { NavigationProgress } from '@/components/layout/NavigationProgress'
 import { SessaoClienteProvider } from '@/components/layout/SessaoCliente'
 import { MarcaBemVindo } from '@/components/layout/MarcaBemVindo'
+import { PaletaProvider, BotaoBusca } from '@/components/busca/PaletaBusca'
 
 /** Dono do workspace (vê Mentorias). Falha de leitura = não é dono. */
 async function ehDono(userId: string): Promise<boolean> {
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <SessaoClienteProvider nome={user.nome ?? ''}>
     <PrivacidadeProvider nivelInicial={nivelPrivacidade}>
+    <PaletaProvider>
     <SidebarProvider>
       <NavigationProgress />
       <MarcaBemVindo />
@@ -46,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex h-dvh overflow-hidden bg-[#F6F3EC]">
         <AppSidebar dono={dono} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <AppTopbar user={user} acoes={<BotaoPrivacidade />} />
+          <AppTopbar user={user} acoes={<><BotaoBusca /><BotaoPrivacidade /></>} />
           <main id="conteudo" tabIndex={-1} className="flex-1 overflow-y-auto p-3 outline-none md:p-6">
             {children}
           </main>
@@ -54,6 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
     </SidebarProvider>
+    </PaletaProvider>
     </PrivacidadeProvider>
     </SessaoClienteProvider>
   )
