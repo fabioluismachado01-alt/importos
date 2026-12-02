@@ -51,3 +51,17 @@ describe('S-02: actions com sessão e filtro por workspace', () => {
     expect(corpo(ler('src/actions/config.ts'), 'saveSocio')).toMatch(/updateMany\(\{ where: \{ id: data\.id, workspace_id: workspaceId \}/)
   })
 })
+
+describe('S-03: funções internas do ML fora de arquivo "use server"', () => {
+  it('ml-server.ts não é arquivo de server actions e exporta as funções internas', () => {
+    const lib = ler('src/lib/ml-server.ts')
+    expect(lib).not.toMatch(/^\s*['"]use server['"]/m)
+    expect(lib).toMatch(/export async function getTokenValido\(/)
+    expect(lib).toMatch(/export async function runAutoSyncInterno\(/)
+  })
+  it('actions/ml.ts não exporta mais getTokenValido nem runAutoSyncInterno', () => {
+    const acts = ler('src/actions/ml.ts')
+    expect(acts).not.toMatch(/export async function (getTokenValido|runAutoSyncInterno|_gravarPedidosPagos|_sincronizarAdsML)\(/)
+    expect(acts).not.toMatch(/export \{[^}]*(getTokenValido|runAutoSyncInterno)/)
+  })
+})
