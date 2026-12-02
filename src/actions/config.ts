@@ -92,8 +92,9 @@ export async function saveDespesaFixa(data: {
 }) {
   const { workspaceId } = await getAuthContext()
   if (data.id) {
-    await prisma.despesa_fixa_template.update({
-      where: { id: data.id },
+    // Revisor 1: só altera despesa fixa do próprio workspace
+    const { count } = await prisma.despesa_fixa_template.updateMany({
+      where: { id: data.id, workspace_id: workspaceId },
       data: {
         nome: data.nome,
         valor_padrao: data.valor_padrao,
@@ -108,6 +109,7 @@ export async function saveDespesaFixa(data: {
         pronampe_taxa_fixa: data.pronampe_taxa_fixa ?? null,
       },
     })
+    if (count === 0) throw new Error('Despesa fixa não encontrada')
   } else {
     const count = await prisma.despesa_fixa_template.count({ where: { workspace_id: workspaceId } })
     await prisma.despesa_fixa_template.create({
