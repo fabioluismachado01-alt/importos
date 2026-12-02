@@ -27,7 +27,7 @@ Feito:
 - **B-01** lock sincronizado (`npm ci` passa). **B-02** `.github/workflows/ci.yml` sem segredos. **B-03** `tests/actions-auth.test.ts`; achou e corrigiu `recalcularMes` e `upsertFreteDoRateio` sem checagem de sessão. **B-04** `tests/sql-aditivo.test.ts`.
 - **B-05** caracterização de DAS, DIFAL e impostos (`estimarDIFALMensal` extraída da tela). **B-06** rateio: export → snapshot → `src/engines/rateio.ts`. **B-07** curva ABC: snapshot → `src/lib/curva-abc.ts`.
 - **B-09** caracterização de `recalcularMes`, parte pura em `src/engines/recalculo-mes.ts`, script só-leitura `scripts/central/conferir-numeros.ts` (recusa Supabase, `BEGIN READ ONLY`). **B-10** `db:push:local`/`db:migrate:local` com trava de banco local.
-- Resultado: `tsc` sem erros; vitest 162 testes / 22 arquivos verdes (eram 91 / 8); `next build` com env fictícia ok (1 aviso que já existia: `crypto` em Edge via `instrumentation.ts`).
+- Resultado (antes da revisão): `tsc` sem erros; vitest 162 testes / 22 arquivos verdes (eram 91 / 8); `next build` com env fictícia ok (1 aviso que já existia: `crypto` em Edge via `instrumentation.ts`).
 
 Pendente:
 - **B-08** (fixtures reais anonimizadas e parsers por canal): depende da base restaurada.
@@ -44,3 +44,17 @@ Suspeitas de cálculo (suspeita, não alterada — os testes fixam o comportamen
 5. Simples (`calcularSimples`): RBT12 entre o máximo de uma faixa e o mínimo da próxima (ex.: 360.000,005) dá "Faixa não encontrada"; na 6ª faixa a alíquota efetiva cai e o simulador não soma o ICMS que passa a ser pago fora do DAS.
 6. DIFAL: base de cálculo simples (valor da venda), não "por dentro"; FCP de 2% para todas as UFs menos SC; a aba Estimativa usa 3,5% fixo em vez da tabela por UF. A confirmar com o Especialista Fiscal.
 7. Rateio: quantidade 0 gera custo `NaN` (divisão 0/0).
+
+### Ajustes do Revisor (APROVADO COM AJUSTES) — mesma branch
+- **1-4 (IDOR):** `saveDespesaFixa`, `upsertDespesaFixaTemplate`, `saveFornecedor` com `updateMany` + `workspace_id` + checagem de count; `salvarRateio` confere que todo `produto_id` é do workspace; `aplicarCustosRateio` grava custo só com `workspace_id`.
+- **5:** `tests/escritas-por-id.test.ts` (AST do TypeScript) recusa update/delete/upsert/updateMany/deleteMany por id sem `workspace_id` em `src/actions`, `src/app/api` e `src/lib`, com 29 exceções justificadas (id já conferido contra o workspace). `tests/actions-auth.test.ts` passou a ler pela AST (corpo até o fim real da função; `export default`, `export const`, `export { }`); isso revelou `getMLListingTaxas`, que delega a checagem para `_fetchMLListing` (exceção com teste).
+- **6:** verificador de SQL: palavras destrutivas no SQL bruto (+GRANT/REVOKE), tokenizador com aspas/`$$`/comentários, proíbe EXECUTE, INSERT/COPY, ALTER e CREATE TRIGGER/POLICY/RULE em tabela antiga; leitura recursiva; casos do Revisor como testes que falham.
+- **7:** `so-banco-local.cjs` recusa se qualquer fonte (ambiente, `.env`, `.env.local`) tiver URL remota.
+- **8:** SETUP.md documenta `CONFIRMO_PRODUCAO`, `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` e as variáveis obrigatórias de produção.
+- **9:** `import 'server-only'` em `src/lib/ml-server.ts` (pacote instalado, `npm ci` ok; vira módulo vazio nos testes).
+- **10:** callback ML: em produção exige `NEXT_PUBLIC_APP_URL` (500 se faltar), sem fallback para o Host.
+- **11:** service worker: cache primeiro só em `/_next/static/`; demais estáticos stale-while-revalidate.
+- **12:** proxy: `/api/*` sem sessão recebe 401 JSON.
+- Extra: `vitest.config.ts` → `.mts` (tirava um aviso de ESM).
+- Resultado final: `tsc` sem erros; vitest 176 testes / 23 arquivos verdes (também com `CI=true TZ=UTC`); `next build` com env fictícia ok (mesmo aviso antigo de `crypto` em Edge).
+- Pendente: item 13 vai para o B-08. O restante da lista "Pendente" acima continua valendo. Atenção no deploy: sem `NEXT_PUBLIC_APP_URL` em produção a conexão com o ML passa a dar erro.
