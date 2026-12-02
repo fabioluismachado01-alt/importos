@@ -7,10 +7,12 @@ import { cookies } from 'next/headers'
 import { getIronSession } from 'iron-session'
 import { prisma } from './prisma'
 import type { SessionData } from '@/types/auth'
+import { resolverSessionSecret } from './session-secret'
 
 export const SESSION_OPTIONS = {
   cookieName: 'importos_session',
-  password: process.env.SESSION_SECRET ?? 'importos-dev-secret-minimo-32-caracteres!!',
+  // Lido a cada uso (getter): em produção sem SESSION_SECRET dá erro em vez de usar o valor de dev (S-04).
+  get password(): string { return resolverSessionSecret() },
   cookieOptions: {
     secure: true,
     httpOnly: true,
