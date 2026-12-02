@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { getIronSession } from 'iron-session'
 import { SESSION_OPTIONS } from '@/lib/auth'
 import type { SessionData } from '@/types/auth'
-import { ehRotaPublica } from '@/lib/rotas-publicas'
+import { ehRotaPublica, respostaSemSessao } from '@/lib/rotas-publicas'
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -19,6 +19,9 @@ export async function proxy(request: NextRequest) {
   const session = await getIronSession<SessionData>(request.cookies as any, SESSION_OPTIONS)
 
   if (!session.userId) {
+    if (respostaSemSessao(pathname) === 'json-401') {
+      return NextResponse.json({ error: 'não autenticado' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
+    }
     return NextResponse.redirect(new URL('/login', request.url))
   }
 

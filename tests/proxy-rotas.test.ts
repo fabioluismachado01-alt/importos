@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ehRotaPublica } from '../src/lib/rotas-publicas'
+import { ehRotaPublica, respostaSemSessao } from '../src/lib/rotas-publicas'
 // Mesmo compilador de matcher que o Next usa no build (função interna, sem tipos públicos).
 import * as staticInfo from 'next/dist/build/analysis/get-page-static-info'
 const getMiddlewareMatchers = (staticInfo as unknown as {
@@ -44,5 +44,16 @@ describe('next.config (S-07)', () => {
     const cfg = readFileSync(join(__dirname, '..', 'next.config.ts'), 'utf8')
     expect(cfg).toMatch(/emDesenvolvimento\s*\?/)
     expect(cfg).not.toMatch(/barrier-helicopter|prison-techniques/)
+  })
+})
+
+describe('resposta sem sessão (Revisor 12)', () => {
+  it('/api/* recebe 401 JSON; páginas vão para /login', () => {
+    for (const p of ['/api/ml-proxy', '/api/export/pdf-mes', '/api']) expect(respostaSemSessao(p), p).toBe('json-401')
+    for (const p of ['/dashboard', '/apix', '/faturamento/dre']) expect(respostaSemSessao(p), p).toBe('redirect-login')
+  })
+  it('o proxy usa a regra', () => {
+    expect(fonteProxy).toMatch(/respostaSemSessao\(pathname\) === 'json-401'/)
+    expect(fonteProxy).toMatch(/status: 401/)
   })
 })
