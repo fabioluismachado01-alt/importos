@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 const LIMITE = 5
 
@@ -49,6 +50,7 @@ export async function saveFornecedor(data: {
       })
 
   revalidatePath('/ferramentas/documentacao')
+  revalidarCentral()
   return result
 }
 
@@ -59,6 +61,7 @@ export async function deleteFornecedor(id: string) {
     data: { ativo: false },
   })
   revalidatePath('/ferramentas/documentacao')
+  revalidarCentral()
 }
 
 export async function getProdutoPorSku(sku: string) {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // =============================================
 // EMPRESA / CONFIGURAÇÃO TRIBUTÁRIA
@@ -29,6 +30,7 @@ export async function updateEmpresa(data: {
   })
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function getAliquotasHistorico(ano: number) {
@@ -60,6 +62,7 @@ export async function upsertAliquota(ano: number, mes: number, aliquota: number)
   }
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -132,6 +135,7 @@ export async function saveDespesaFixa(data: {
     })
   }
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function deleteDespesaFixa(id: string) {
@@ -140,6 +144,7 @@ export async function deleteDespesaFixa(id: string) {
   if (!t) throw new Error('Não encontrado')
   await prisma.despesa_fixa_template.delete({ where: { id } })
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function reordenarDespesasFixas(ids: string[]) {
@@ -149,6 +154,7 @@ export async function reordenarDespesasFixas(ids: string[]) {
     if (t) await prisma.despesa_fixa_template.update({ where: { id: ids[i] }, data: { ordem: i } })
   }
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 // =============================================
@@ -251,6 +257,7 @@ export async function saveCanal(data: {
   }
 
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function deleteCanal(id: string) {
@@ -259,6 +266,7 @@ export async function deleteCanal(id: string) {
   if (!c) throw new Error('Não é possível excluir canal do sistema')
   await prisma.canal.delete({ where: { id } })
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 // =============================================
@@ -289,12 +297,14 @@ export async function saveSocio(data: { id?: string; nome: string; email?: strin
     await prisma.socio_config.create({ data: { workspace_id: workspaceId, ...data, ordem: count } })
   }
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function deleteSocio(id: string) {
   const { workspaceId } = await getAuthContext()
   await prisma.socio_config.updateMany({ where: { id, workspace_id: workspaceId }, data: { ativo: false } })
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function updateDLRConfig(ano: number, percentual_dlr_socio: number, formula_previdencia: string) {
@@ -306,6 +316,7 @@ export async function updateDLRConfig(ano: number, percentual_dlr_socio: number,
   })
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================

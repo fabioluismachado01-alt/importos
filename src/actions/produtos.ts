@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export async function getProdutos() {
   const { workspaceId } = await getAuthContext()
@@ -77,6 +78,7 @@ export async function saveProduto(data: {
     })
   }
   revalidatePath('/produtos')
+  revalidarCentral()
 }
 
 export async function deleteProduto(id: string) {
@@ -85,6 +87,7 @@ export async function deleteProduto(id: string) {
   const { count } = await prisma.produto_catalogo.updateMany({ where: { id, workspace_id: workspaceId }, data: { ativo: false } })
   if (count === 0) throw new Error('Produto não encontrado')
   revalidatePath('/produtos')
+  revalidarCentral()
 }
 
 export async function corrigirSkuAzulATS6(): Promise<{ corrigido: boolean; nome?: string }> {
@@ -95,6 +98,7 @@ export async function corrigirSkuAzulATS6(): Promise<{ corrigido: boolean; nome?
   if (!produto) return { corrigido: false }
   await prisma.produto_catalogo.update({ where: { id: produto.id }, data: { sku_interno: 'ATS-6' } })
   revalidatePath('/produtos')
+  revalidarCentral()
   return { corrigido: true, nome: produto.nome }
 }
 
@@ -130,6 +134,7 @@ export async function atualizarCustoDesdeData(
 
   revalidatePath('/produtos')
   revalidatePath('/marketplaces/pedidos')
+  revalidarCentral()
 
   return { pedidosAtualizados: result.count }
 }

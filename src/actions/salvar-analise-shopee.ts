@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export interface DadosShopee {
   mes: number
@@ -109,6 +110,7 @@ export async function salvarAnaliseShopee(dados: DadosShopee) {
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/dashboard')
+  revalidarCentral()
 
   return { ok: true, mes, ano, lancamentos: lancamentos.length }
 }

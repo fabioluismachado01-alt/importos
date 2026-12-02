@@ -3,6 +3,7 @@
 import { prisma } from '@/lib/prisma'
 import { getAuthContext, exigirWorkspaceDaSessao } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export type FreteHistoricoRow = {
   id: string
@@ -84,12 +85,14 @@ export async function salvarFreteManual(data: {
   })
 
   revalidatePath('/ferramentas/fretes')
+  revalidarCentral()
 }
 
 export async function excluirFrete(id: string) {
   const { workspaceId } = await getAuthContext()
   await prisma.frete_historico.deleteMany({ where: { id, workspace_id: workspaceId } })
   revalidatePath('/ferramentas/fretes')
+  revalidarCentral()
 }
 
 export async function upsertFreteDoRateio(params: {

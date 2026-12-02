@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export interface DadosMagalu {
   mes: number; ano: number; aliquota: number
@@ -81,6 +82,7 @@ export async function salvarAnaliseMagalu(dados: DadosMagalu) {
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/dashboard')
+  revalidarCentral()
 
   return { ok: true, mes, ano, lancamentos: lancamentos.length }
 }

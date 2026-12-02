@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { upsertFreteDoRateio } from './fretes'
 import { recalcularMes } from './finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -127,6 +128,7 @@ export async function salvarRateio(input: SalvarRateioInput) {
   revalidatePath('/ferramentas/rateio')
   revalidatePath('/ferramentas/impostos')
   revalidatePath('/ferramentas/fretes')
+  revalidarCentral()
   return { ok: true, id: rateio.id }
 }
 
@@ -330,6 +332,7 @@ export async function aplicarCustosRateio(id: string, vigenciaData?: Date) {
   revalidatePath('/produtos')
   revalidatePath('/faturamento/dre')
   revalidatePath('/faturamento')
+  revalidarCentral()
   return { ok: true, count: itensComProduto.length }
 }
 
@@ -342,4 +345,5 @@ export async function deletarRateio(id: string) {
   await prisma.rateio.delete({ where: { id } })
   revalidatePath('/ferramentas/rateio')
   revalidatePath('/ferramentas/impostos')
+  revalidarCentral()
 }

@@ -10,6 +10,7 @@ import {
 import { estimarAliquotasFuturas } from '@/actions/aliquotas'
 import { montarConfigBase, calcularGravacaoMes } from '@/engines/recalculo-mes'
 import { custoTotalLinha } from '@/lib/ml-calculos'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // =============================================
 // HELPERS
@@ -129,6 +130,7 @@ export async function configurarMes(
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -219,6 +221,7 @@ export async function replicarDespesasFixas(ano: number, mes: number) {
   await _replicarFixasParaMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -253,6 +256,7 @@ export async function configurarRetiradaMes(
   await recalcularMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -311,6 +315,7 @@ export async function addLancamento(
   await recalcularMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function removeLancamento(lancamentoId: string) {
@@ -328,6 +333,7 @@ export async function removeLancamento(lancamentoId: string) {
 
   revalidatePath(`/faturamento/${lanc.faturamento.ano}/${lanc.faturamento.mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function editarLancamento(
@@ -355,6 +361,7 @@ export async function editarLancamento(
 
   await recalcularMes(lanc.faturamento.id, workspaceId, lanc.faturamento.ano, lanc.faturamento.mes)
   revalidatePath(`/faturamento/${lanc.faturamento.ano}/${lanc.faturamento.mes}`)
+  revalidarCentral()
 }
 
 // =============================================
@@ -412,6 +419,7 @@ export async function upsertDespesaFixaTemplate(data: {
 
   revalidatePath('/faturamento')
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function deleteDespesaFixaTemplate(id: string) {
@@ -420,6 +428,7 @@ export async function deleteDespesaFixaTemplate(id: string) {
   if (!t) throw new Error('Template não encontrado')
   await prisma.despesa_fixa_template.delete({ where: { id } })
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 // =============================================
@@ -500,12 +509,14 @@ export async function reajustarDespesaFixa(params: {
 
       await recalcularMes(fat.id, workspaceId, fat.ano, fat.mes)
       revalidatePath(`/faturamento/${fat.ano}/${fat.mes}`)
+      revalidarCentral()
       mesesAtualizados++
     }
   }
 
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 
   return { ok: true, mesesAtualizados }
 }
@@ -535,6 +546,7 @@ export async function registrarPagamentoDAS(ano: number, mes: number, valorPago:
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 /**
@@ -554,6 +566,7 @@ export async function cancelarPagamentoDAS(ano: number, mes: number) {
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -584,6 +597,7 @@ export async function fecharMes(ano: number, mes: number) {
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/config/tributario')
+  revalidarCentral()
 }
 
 // =============================================
@@ -600,6 +614,7 @@ export async function reabrirMes(ano: number, mes: number) {
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -661,6 +676,7 @@ export async function updateFinanceConfig(ano: number, data: {
     create: { workspace_id: workspaceId, ano, ...data },
   })
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function getHistoricoAnual(anos?: number[]) {
@@ -684,6 +700,7 @@ export async function upsertHistoricoMensal(
     })
   }
   revalidatePath('/faturamento/crescimento')
+  revalidarCentral()
 }
 
 // Seed com dados históricos reais 2023-2025 (idempotente — não sobrescreve se já existir com fonte SISTEMA)
@@ -742,6 +759,7 @@ export async function seedHistorico2023a2025() {
   }
 
   revalidatePath('/faturamento/crescimento')
+  revalidarCentral()
   return { ok: true, total: historico.length }
 }
 

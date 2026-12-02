@@ -7,6 +7,7 @@ import { recalcularMes } from './finance'
 import { alocarPEPS, consumoNaoRegistrado, suspeitasDuplicidade } from '@/lib/cmv-lotes'
 import type { Lote } from '@/lib/cmv-lotes'
 import { custoTotalLinha } from '@/lib/ml-calculos'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export type LoteDTO = { rateioId: string; nome: string; vigencia: string; qtd: number; custo: number }
 export type VendaDTO = { id: string; data: string; qtd: number; custoGravado: number | null }
@@ -128,6 +129,7 @@ export async function aplicarCustoPEPS(sku: string, estoqueHoje: number | null):
   console.log(`[cmv-peps] ${sku}: ${alterados} pedidos, ${meses.size} meses, CMV ${cmvAntes.toFixed(2)} → ${cmvDepois.toFixed(2)} (consumo prévio ${previo})`)
   revalidatePath('/faturamento/cmv')
   revalidatePath('/marketplaces/pedidos')
+  revalidarCentral()
   return { pedidos: alterados, meses: meses.size, cmvAntes, cmvDepois }
 }
 

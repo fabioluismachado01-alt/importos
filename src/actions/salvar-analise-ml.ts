@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
 import { calcularParcelamento } from '@/lib/ml-parcelamento'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 /** Canal usado para identificar os lançamentos automáticos desta importação. */
 const CANAL_ML = 'MERCADO_LIVRE'
@@ -294,6 +295,7 @@ export async function salvarAnaliseML(dados: DadosConsolidadosML) {
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/dashboard')
+  revalidarCentral()
 
   return { ok: true, mes, ano, lancamentos: totalCriados, parcelamento_neutro: parcelamento.neutro }
 }

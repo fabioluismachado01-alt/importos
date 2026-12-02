@@ -10,6 +10,7 @@ import { estimarAliquotasFuturas } from '@/actions/aliquotas'
 import { sanitizeSaleFee, custoTotalLinha } from '@/lib/ml-calculos'
 import { calcularCurvaABC, type CurvaABCItem } from '@/lib/curva-abc'
 import { getTokenValido, _gravarPedidosPagos, _sincronizarAdsML } from '@/lib/ml-server'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // ─── URL de conexão OAuth ─────────────────────────────────────────────────────
 
@@ -53,6 +54,7 @@ export async function desconectarML(conexaoId: string) {
     where: { id: conexaoId, workspace_id: workspaceId },
   })
   revalidatePath('/marketplaces')
+  revalidarCentral()
 }
 
 export async function sincronizarMLPedidos(
@@ -162,6 +164,7 @@ export async function sincronizarMLPedidos(
   }
 
   revalidatePath('/marketplaces/pedidos')
+  revalidarCentral()
   return { sincronizados, erros }
 }
 
@@ -264,6 +267,7 @@ export async function editarCustoPedido(pedidoId: string, custo: number) {
     data: { custo_produto: custo },
   })
   revalidatePath('/marketplaces/pedidos')
+  revalidarCentral()
 }
 
 // ─── Resumo para o dashboard ──────────────────────────────────────────────────
@@ -379,6 +383,7 @@ export async function sincronizarMLEstoque(
   }
 
   revalidatePath('/marketplaces/estoque')
+  revalidarCentral()
   // Backfill de fotos: API de pedidos não retorna thumbnail, buscar em lote
   const semFoto = await prisma.ml_pedido.findMany({
     where: { workspace_id: conn.workspace_id, conexao_id: conn.id, foto_url: null },
@@ -466,6 +471,7 @@ export async function backfillFotosPedidos(): Promise<{ atualizados: number }> {
   }
 
   revalidatePath('/marketplaces')
+  revalidarCentral()
   return { atualizados }
 }
 
@@ -698,6 +704,7 @@ export async function salvarCustoLogistica(logisticaTipo: string, custoPorPedido
     update: { custo_por_pedido: custoPorPedido },
   })
   revalidatePath('/marketplaces/pedidos')
+  revalidarCentral()
 }
 
 export type AdsDiaRow = { data: string; conexao_id: string; custo: number; receita: number }
@@ -751,4 +758,5 @@ export async function configurarAutoSync(
     data: { auto_sync_ativo: ativo, auto_sync_intervalo_horas: intervalHoras },
   })
   revalidatePath('/marketplaces')
+  revalidarCentral()
 }
