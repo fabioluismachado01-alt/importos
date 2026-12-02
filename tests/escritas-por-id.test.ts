@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest'
 import { join } from 'node:path'
 import { arquivosTs, escritasPrisma } from './helpers/fonte-ts'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 
 const raiz = join(__dirname, '..')
 const escritas = ['src/actions', 'src/app/api', 'src/lib'].flatMap((d) => arquivosTs(join(raiz, d))).flatMap((f) => escritasPrisma(f, raiz))
@@ -72,5 +74,23 @@ describe('escritas do Prisma por id filtram o workspace (Revisor 5)', () => {
     expect(PorId.test('where: { status: 1, id: x }')).toBe(true)
     expect(PorId.test('where: { faturamento_id: x }')).toBe(false)
     expect(PorId.test('where: { conexao_id: x }')).toBe(false)
+  })
+
+  it('reconhece qualquer cliente: prisma, tx, db, this.prisma', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'escritas-'))
+    try {
+      const f = join(dir, 'x.ts')
+      writeFileSync(f, `async function a(tx: any, db: any) {
+  await tx.rateio.update({ where: { id: x }, data: {} })
+  await db.fornecedor.delete({ where: { id } })
+  await this.prisma.canal.upsert({ where: { id: y }, create: {}, update: {} })
+  await prisma.canal.updateMany({ where: { id: z, workspace_id: w }, data: {} })
+  url.searchParams.delete('a')
+}`)
+      const achadas = escritasPrisma(f, dir).filter((e) => PorId.test(e.where) && semWorkspace(e.where)).map((e) => `${e.modelo}.${e.operacao}`)
+      expect(achadas).toEqual(['rateio.update', 'fornecedor.delete', 'canal.upsert'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

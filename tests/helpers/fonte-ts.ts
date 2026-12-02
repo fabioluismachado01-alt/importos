@@ -89,14 +89,16 @@ function nomeFuncaoEnvolvente(no: ts.Node, sf: ts.SourceFile): string {
   return '(topo)'
 }
 
-// Toda chamada prisma.<modelo>.<update|delete|upsert|updateMany|deleteMany>(...) com o texto do where.
+// Toda chamada <x>.<modelo>.<update|delete|upsert|updateMany|deleteMany>(...) com o texto do where
+// (x pode ser prisma, tx, db, this.prisma...). Chamadas sem where literal não interessam ao teste.
 export function escritasPrisma(caminho: string, raiz: string): EscritaPrisma[] {
   const sf = parse(caminho)
   const out: EscritaPrisma[] = []
   const visitar = (no: ts.Node) => {
     if (ts.isCallExpression(no) && ts.isPropertyAccessExpression(no.expression) && OPERACOES.has(no.expression.name.text)) {
       const alvo = no.expression.expression
-      if (ts.isPropertyAccessExpression(alvo) && /^(prisma|tx)$/.test(alvo.expression.getText(sf))) {
+      // qualquer <x>.<modelo>.<op>(...): prisma, tx, db, this.prisma, um cliente renomeado etc.
+      if (ts.isPropertyAccessExpression(alvo)) {
         const arg = no.arguments[0]
         let where = '(sem where literal)'
         if (arg && ts.isObjectLiteralExpression(arg)) {
