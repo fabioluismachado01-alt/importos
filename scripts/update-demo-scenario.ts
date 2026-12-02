@@ -1,8 +1,10 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 /**
  * Atualiza dados demo para cenário tributário realista:
  * RBT12 ~R$1.29M → Simples ~9% vs Lucro Real ~4.75% (com créditos importação)
  *
- * Conta demo: demo@importos.com.br / Demo@2026
+ * Conta demo: demo@importos.com.br (senha em SEED_DEMO_PASSWORD)
  * Empresa: Nação Import Ltda
  */
 

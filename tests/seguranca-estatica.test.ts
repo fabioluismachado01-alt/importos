@@ -1,6 +1,6 @@
 // Checagens estáticas de segurança da Fase 1A (leem o código-fonte, sem banco nem rede).
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const raiz = join(__dirname, '..')
@@ -63,5 +63,27 @@ describe('S-03: funções internas do ML fora de arquivo "use server"', () => {
     const acts = ler('src/actions/ml.ts')
     expect(acts).not.toMatch(/export async function (getTokenValido|runAutoSyncInterno|_gravarPedidosPagos|_sincronizarAdsML)\(/)
     expect(acts).not.toMatch(/export \{[^}]*(getTokenValido|runAutoSyncInterno)/)
+  })
+})
+
+describe('S-05: seeds sem senha no código e trava nos scripts que escrevem no banco', () => {
+  const arquivos = [
+    ...readdirSync(join(raiz, 'scripts')).filter((f) => /\.(ts|js|cjs)$/.test(f)).map((f) => `scripts/${f}`),
+    ...readdirSync(join(raiz, 'prisma')).filter((f) => /\.(ts|js)$/.test(f)).map((f) => `prisma/${f}`),
+  ]
+  const ESCRITA = /\.(create|update|delete|upsert|createMany|updateMany|deleteMany)\(|\$executeRaw|executeRawUnsafe|INSERT INTO|UPDATE "|UPDATE lancamento|DELETE FROM|TRUNCATE/
+
+  it('todo script que escreve no banco tem a trava CONFIRMO_PRODUCAO no início', () => {
+    const semTrava = arquivos.filter((f) => {
+      const s = ler(f)
+      if (!ESCRITA.test(s)) return false
+      const cabeca = s.split('\n').slice(0, 4).join('\n')
+      return !/if \(!process\.env\.CONFIRMO_PRODUCAO\)[^\n]*process\.exit\(1\)/.test(cabeca)
+    })
+    expect(semTrava).toEqual([])
+  })
+  it('nenhuma senha literal passada ao bcrypt', () => {
+    const comLiteral = arquivos.filter((f) => /bcrypt\.hash\(\s*['"`]/.test(ler(f)))
+    expect(comLiteral).toEqual([])
   })
 })

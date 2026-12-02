@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 import { PrismaClient } from '@prisma/client'
 const p = new PrismaClient()
 const RATEIO_ID = 'cmrbzotwi0001vc5s9we68fr6'

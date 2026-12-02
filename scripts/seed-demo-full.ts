@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 /**
  * seed-demo-full.ts
  * Conta demo completa para vídeo da mentoria — Nação Import Ltda
@@ -21,7 +23,9 @@ async function main() {
   // ────────────────────────────────────────────────────────────
   // 1. USUÁRIO + WORKSPACE
   // ────────────────────────────────────────────────────────────
-  const senha = await bcrypt.hash('Demo@2026', 12)
+  const SENHA_DEMO = process.env.SEED_DEMO_PASSWORD
+  if (!SENHA_DEMO || SENHA_DEMO.length < 12) throw new Error('Defina SEED_DEMO_PASSWORD (mín. 12 caracteres) para criar o usuário demo')
+  const senha = await bcrypt.hash(SENHA_DEMO, 12)
 
   const user = await prisma.user.upsert({
     where: { email: 'demo@importos.com.br' },
@@ -846,7 +850,7 @@ async function main() {
   console.log('\n🎉 Seed demo COMPLETO!\n')
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
   console.log('  🔑 Email:  demo@importos.com.br')
-  console.log('  🔑 Senha:  Demo@2026')
+  console.log('  🔑 Senha:  a definida em SEED_DEMO_PASSWORD')
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
   console.log('  📊 Faturamento 2026: Jan–Jul')
   console.log('     Jan: R$288.000 | Fev: R$316.500 | Mar: R$358.000')
