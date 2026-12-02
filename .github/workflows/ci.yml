@@ -1,0 +1,40 @@
+# CI da Central do Importador: instala do lock, confere tipos, roda os testes e o build.
+# Não usa nenhum segredo: as variáveis abaixo são FICTÍCIAS e o banco não é acessado
+# (o endereço aponta para uma porta local sem nada escutando).
+name: ci
+on:
+  push:
+    branches: ['main', 'central/**', 'hotfix/**']
+  pull_request:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5999/ci
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5999/ci
+      SESSION_SECRET: ci-segredo-ficticio-com-mais-de-32-caracteres
+      GROQ_API_KEY: ci-ficticio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependências (lock exato)
+        run: npm ci --no-audit --no-fund
+      - name: Gerar o cliente Prisma
+        run: npx prisma generate
+      - name: Tipos (tsc)
+        run: npx tsc --noEmit
+      - name: Testes (vitest)
+        run: npx vitest run
+      - name: Build (next build)
+        run: npx next build
