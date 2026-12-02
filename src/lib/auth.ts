@@ -65,3 +65,12 @@ export async function getAuthContext() {
   const workspaceId = await getWorkspaceId(user.id)
   return { user, workspaceId }
 }
+
+// Para funções exportadas de arquivos 'use server' que recebem o workspaceId como
+// parâmetro: como toda server action pode ser chamada por POST direto, o parâmetro
+// não é confiável. Exige sessão e que o workspace seja o da sessão.
+export async function exigirWorkspaceDaSessao(workspaceId: string) {
+  const ctx = await getAuthContext()
+  if (ctx.workspaceId !== workspaceId) throw new Error('Acesso negado')
+  return ctx
+}

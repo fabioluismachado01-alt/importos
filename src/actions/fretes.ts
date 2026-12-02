@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { getAuthContext } from '@/lib/auth'
+import { getAuthContext, exigirWorkspaceDaSessao } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 
 export type FreteHistoricoRow = {
@@ -103,6 +103,12 @@ export async function upsertFreteDoRateio(params: {
   freteUsd: number
   cambio: number
 }) {
+  // B-03: exportada de 'use server' = chamável por POST. Exige sessão do mesmo workspace
+  // e que o rateio seja desse workspace (o upsert é por rateio_id).
+  await exigirWorkspaceDaSessao(params.workspaceId)
+  const rateio = await prisma.rateio.findFirst({ where: { id: params.rateioId, workspace_id: params.workspaceId }, select: { id: true } })
+  if (!rateio) throw new Error('Rateio não encontrado')
+
   const d = calcularDerivedos({ frete_usd: params.freteUsd, cambio: params.cambio, peso_kg: params.pesoKg, cbm: params.cbm })
 
   await prisma.frete_historico.upsert({

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { getAuthContext } from '@/lib/auth'
+import { getAuthContext, exigirWorkspaceDaSessao } from '@/lib/auth'
 import {
   calcularKPIs, calcularDASVencimento, getDiasNoMes,
   type LancamentoRaw, type FinanceConfig,
@@ -40,6 +40,12 @@ async function getConfig(workspaceId: string, ano: number): Promise<FinanceConfi
 }
 
 export async function recalcularMes(faturamentoId: string, workspaceId: string, ano: number, mes: number) {
+  // B-03: exportada de 'use server' = chamável por POST. Exige sessão do mesmo workspace
+  // e que o mês seja desse workspace. O cálculo abaixo não mudou.
+  await exigirWorkspaceDaSessao(workspaceId)
+  const doWorkspace = await prisma.faturamento_mes.findFirst({ where: { id: faturamentoId, workspace_id: workspaceId }, select: { id: true } })
+  if (!doWorkspace) throw new Error('Mês não encontrado')
+
   const lancamentos = await prisma.lancamento.findMany({
     where: { faturamento_id: faturamentoId, status: 'CONFIRMADO' },
     select: { tipo: true, categoria: true, canal: true, valor: true, data: true, descricao: true },
