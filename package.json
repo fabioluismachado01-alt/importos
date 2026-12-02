@@ -8,8 +8,8 @@
     "start": "next start -p 3001",
     "lint": "eslint",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
+    "db:push:local": "node scripts/central/so-banco-local.cjs && prisma db push",
+    "db:migrate:local": "node scripts/central/so-banco-local.cjs && prisma migrate dev",
     "db:seed": "ts-node --compiler-options '{\"module\":\"CommonJS\"}' prisma/seed.ts",
     "db:studio": "prisma studio",
     "test": "vitest run"

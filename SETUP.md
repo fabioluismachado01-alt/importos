@@ -40,8 +40,8 @@ DIRECT_URL=postgresql://postgres.xxxx:SENHA@aws-0-us-east-1.pooler.supabase.com:
 # Gerar o client Prisma
 npm run db:generate
 
-# Criar as tabelas no banco
-npm run db:push
+# Criar as tabelas no banco LOCAL (o script recusa banco remoto/produção)
+npm run db:push:local
 
 # Popular dados iniciais (canais de marketplace)
 npm run db:seed
@@ -72,10 +72,12 @@ Acesse: http://localhost:3001
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Build de produção |
 | `npm run db:generate` | Gera o Prisma Client |
-| `npm run db:push` | Sincroniza schema com o banco |
-| `npm run db:migrate` | Cria migration versionada |
+| `npm run db:push:local` | Sincroniza o schema com um banco **local** (recusa produção) |
+| `npm run db:migrate:local` | Cria migration num banco **local** (recusa produção) |
 | `npm run db:seed` | Popula dados iniciais |
 | `npm run db:studio` | Abre Prisma Studio (visualizador do banco) |
+
+> Produção: mudanças de banco só por arquivo SQL aditivo em `prisma/sql/`, aplicado por quem tem acesso ao Supabase, depois de backup verificado. Nunca `db push` nem `migrate dev` contra produção.
 
 ## Deploy na Vercel
 

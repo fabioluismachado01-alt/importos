@@ -1,0 +1,38 @@
+// B-10: trava dos scripts db:push:local e db:migrate:local.
+// `prisma db push` e `prisma migrate dev` podem propor DROP; só rodam contra banco LOCAL.
+// Lê DATABASE_URL e DIRECT_URL do ambiente e dos arquivos .env/.env.local (como o Prisma).
+const fs = require('node:fs')
+const path = require('node:path')
+
+function lerEnvArquivo(arquivo) {
+  const p = path.join(process.cwd(), arquivo)
+  if (!fs.existsSync(p)) return {}
+  const out = {}
+  for (const linha of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
+    const m = linha.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)\s*$/)
+    if (m) out[m[1]] = m[2].replace(/^['"]|['"]$/g, '')
+  }
+  return out
+}
+
+const LOCAIS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'host.docker.internal', 'postgres', 'db'])
+
+function hostLocal(url) {
+  try { return LOCAIS.has(new URL(url).hostname.toLowerCase()) } catch { return false }
+}
+
+function verificar(env) {
+  const urls = ['DATABASE_URL', 'DIRECT_URL'].map((k) => [k, env[k]]).filter(([, v]) => v)
+  if (urls.length === 0) return 'Nenhuma DATABASE_URL/DIRECT_URL definida.'
+  const remotas = urls.filter(([, v]) => !hostLocal(v)).map(([k]) => k)
+  if (remotas.length) return `Recusado: ${remotas.join(' e ')} não aponta para banco local. db push/migrate dev nunca rodam em produção.`
+  return null
+}
+
+module.exports = { verificar, hostLocal }
+
+if (require.main === module) {
+  const env = { ...lerEnvArquivo('.env'), ...lerEnvArquivo('.env.local'), ...process.env }
+  const erro = verificar(env)
+  if (erro) { console.error(`[so-banco-local] ${erro}`); process.exit(1) }
+}
