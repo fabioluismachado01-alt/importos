@@ -16,7 +16,8 @@ const getPathMatch = (pathMatch as unknown as {
 
 const APP = join(__dirname, '..', 'src', 'app')
 // As páginas novas e o redirects() chegam em V-02..V-09; até lá estes blocos ficam pulados.
-const PAGINAS_PRONTAS = false
+const PAGINAS_PRONTAS = true
+const REDIRECTS_PRONTOS = false
 
 /** Todas as páginas: rota (sem os grupos entre parênteses) → arquivo. */
 function paginas(): Map<string, string> {
@@ -109,7 +110,7 @@ describe('redirects (seção 3.2)', () => {
     for (const r of lista) expect(r.permanent).toBe(false)
   })
 
-  it.skipIf(!PAGINAS_PRONTAS)('next.config.ts usa redirectsNext() de rotas.ts', () => {
+  it.skipIf(!REDIRECTS_PRONTOS)('next.config.ts usa redirectsNext() de rotas.ts', () => {
     const cfg = readFileSync(join(__dirname, '..', 'next.config.ts'), 'utf8')
     expect(cfg).toMatch(/redirectsNext\(\)/)
   })
