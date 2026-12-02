@@ -8,6 +8,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { useRouter } from 'next/navigation'
 import { Search, CornerDownLeft } from 'lucide-react'
 import { buscarRotas } from '@/lib/rotas'
+import { ocultaNome, MASCARA_NOME } from '@/lib/privacidade'
+import { usePrivacidade } from '@/components/privacidade/Privacidade'
 
 export interface ResultadoPaleta {
   id: string
@@ -15,6 +17,7 @@ export interface ResultadoPaleta {
   titulo: string
   detalhe?: string
   href: string
+  sensivel?: 'titulo' | 'detalhe'
 }
 
 const PaletaContext = createContext<{ abrir: () => void }>({ abrir: () => {} })
@@ -33,6 +36,7 @@ export function PaletaProvider({ children, buscaExtra }: { children: React.React
   const [extras, setExtras] = useState<ResultadoPaleta[]>([])
   const [buscando, setBuscando] = useState(false)
   const listaId = useId()
+  const { nivel } = usePrivacidade()
 
   const abrir = useCallback(() => {
     const d = dialogRef.current
@@ -80,8 +84,11 @@ export function PaletaProvider({ children, buscaExtra }: { children: React.React
     const telas = buscarRotas(consulta).slice(0, 12).map((e) => ({
       id: `tela:${e.href}`, grupo: 'Telas', titulo: e.label, detalhe: e.descricao ? `${e.area} · ${e.descricao}` : e.area, href: e.href,
     }))
-    return [...telas, ...extras]
-  }, [consulta, extras])
+    // Modo privacidade: nome de produto some a partir do nível 1, como em Vendas
+    const esconder = ocultaNome(nivel)
+    const ext = extras.map((r) => !esconder || !r.sensivel ? r : { ...r, [r.sensivel]: MASCARA_NOME })
+    return [...telas, ...ext]
+  }, [consulta, extras, nivel])
 
   useEffect(() => { setAtivo(0) }, [consulta])
 

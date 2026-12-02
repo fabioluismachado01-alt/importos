@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Plus, Package, Pencil, Trash2, Search, Calendar, AlertTriangle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,9 @@ interface Props { produtos: Produto[] }
 export function ProdutosView({ produtos: inicial }: Props) {
   const router = useRouter()
   const [produtos, setProdutos] = useState(inicial)
-  const [busca, setBusca] = useState('')
+  const searchParams = useSearchParams()
+  // V-19: a paleta Ctrl+K abre esta tela já filtrada (?busca=SKU)
+  const [busca, setBusca] = useState(() => searchParams.get('busca') ?? '')
   const [editando, setEditando] = useState<Produto | null | 'novo'>(null)
   const [atualizandoCusto, setAtualizandoCusto] = useState<Produto | null>(null)
   const [loading, setLoading] = useState(false)

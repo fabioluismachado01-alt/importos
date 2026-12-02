@@ -10,6 +10,7 @@ import { NavigationProgress } from '@/components/layout/NavigationProgress'
 import { SessaoClienteProvider } from '@/components/layout/SessaoCliente'
 import { MarcaBemVindo } from '@/components/layout/MarcaBemVindo'
 import { PaletaProvider, BotaoBusca } from '@/components/busca/PaletaBusca'
+import { buscarNaCentral } from '@/actions/busca'
 
 /** Dono do workspace (vê Mentorias). Falha de leitura = não é dono. */
 async function ehDono(userId: string): Promise<boolean> {
@@ -35,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <SessaoClienteProvider nome={user.nome ?? ''}>
     <PrivacidadeProvider nivelInicial={nivelPrivacidade}>
-    <PaletaProvider>
+    <PaletaProvider buscaExtra={buscarNaCentral}>
     <SidebarProvider>
       <NavigationProgress />
       <MarcaBemVindo />

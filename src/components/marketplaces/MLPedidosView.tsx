@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Search, RefreshCw, Download, Pencil, Check, X, TrendingUp, TrendingDown, Eye, EyeOff, ShoppingBag, CheckCircle2, Calculator, ShoppingCart, Receipt, XCircle, Undo2, Wallet, Percent, Truck, Landmark, Package, Boxes } from 'lucide-react'
 import { CalculadoraVenda, type DadosCalculadora } from './CalculadoraVenda'
@@ -164,8 +164,11 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
     return aliquotaSimples / 100
   }
   const router = useRouter()
-  const [busca, setBusca] = useState('')
-  const [periodo, setPeriodo] = useState<Periodo>('hoje')
+  const searchParams = useSearchParams()
+  // V-19: vindo da paleta Ctrl+K (?busca=SKU), abre filtrado e no período de 1 ano
+  const buscaInicial = searchParams.get('busca') ?? ''
+  const [busca, setBusca] = useState(buscaInicial)
+  const [periodo, setPeriodo] = useState<Periodo>(buscaInicial ? '1ano' : 'hoje')
   const [customInicio, setCustomInicio] = useState('')
   const [customFim, setCustomFim] = useState('')
   const [contaFiltro, setContaFiltro] = useState<string>('todas')
