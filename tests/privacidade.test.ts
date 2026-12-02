@@ -22,3 +22,16 @@ describe('níveis de privacidade', () => {
     expect(lerNivel('2')).toBe(2)
   })
 })
+
+describe('MLPedidosView (V-16)', () => {
+  const fonte = readFileSync(join(__dirname, '..', 'src', 'components', 'marketplaces', 'MLPedidosView.tsx'), 'utf8')
+  it('lê o nível do contexto global, sem estado local', () => {
+    expect(fonte).toMatch(/const \{ nivel: vis, ciclar: ciclarPrivacidade \} = usePrivacidade\(\)/)
+    expect(fonte).not.toMatch(/useState<Vis>/)
+    expect(fonte).toMatch(/onClick=\{ciclarPrivacidade\}/)
+  })
+  it('as máscaras continuam as mesmas (nome a partir de 1, valor a partir de 2)', () => {
+    expect(fonte).toContain("const mascaraNome  = (s: string) => vis >= 1 ? '••••••••••' : s")
+    expect(fonte).toContain("const mascaraValor = (s: string) => vis >= 2 ? '—' : s")
+  })
+})

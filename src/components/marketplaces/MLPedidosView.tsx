@@ -9,6 +9,8 @@ import { sincronizarMLPedidos, editarCustoPedido, salvarCustoLogistica } from '@
 import type { MLPedidoRow, AdsMes, AdsDiaRow, AdsItemRow, AliquotaMes } from '@/actions/ml'
 import { custoTotalLinha, metricasAds, devolucaoConcluida, perdaDevolucao, resumoAReceber } from '@/lib/ml-calculos'
 import { PageTitle } from '@/components/layout/PageTitle'
+import { usePrivacidade } from '@/components/privacidade/Privacidade'
+import { ROTULO_NIVEL } from '@/lib/privacidade'
 
 function ProdImg({ fotoUrl, titulo, className }: { fotoUrl: string | null; titulo: string; className: string }) {
   const [err, setErr] = useState(false)
@@ -75,7 +77,6 @@ function Delta({ atual, anterior }: { atual: number; anterior: number }) {
 type Periodo = 'hoje' | 'ontem' | '7d' | '30d' | 'mes' | '1ano' | 'personalizado'
 type DashTab = 'faturamento' | 'lucro' | 'vendas' | 'canceladas' | 'logistica' | 'curvaABC'
 type AbcTab = 'faturamento' | 'lucro'
-type Vis = 0 | 1 | 2 | 3
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (v: number) => `${v.toFixed(1)}%`
@@ -174,7 +175,8 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
   const [isPending, startTransition] = useTransition()
   const [syncMsg, setSyncMsg] = useState('')
   const [syncVisivel, setSyncVisivel] = useState(false)
-  const [vis, setVis] = useState<Vis>(0)
+  // V-16: o nível vem do modo privacidade global (mesmos 4 níveis e mesmo botão)
+  const { nivel: vis, ciclar: ciclarPrivacidade } = usePrivacidade()
   const mascaraNome  = (s: string) => vis >= 1 ? '••••••••••' : s
   const mascaraValor = (s: string) => vis >= 2 ? '—' : s
   const [dashTab, setDashTab] = useState<DashTab>('faturamento')
@@ -698,7 +700,8 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
             <Delta atual={totalFat} anterior={antFat} />
           </div>
           <div className="flex items-center gap-1 mt-0.5">
-            <button onClick={() => setVis(v => ((v + 1) % 4) as Vis)}
+            <button type="button" onClick={ciclarPrivacidade}
+              aria-label={`Modo privacidade: ${ROTULO_NIVEL[vis]}. Trocar`}
               className={`p-2 rounded-xl transition-colors ${vis === 0 ? 'text-slate-300 hover:text-white' : 'text-amber-400 bg-amber-400/10'}`}>
               {vis === 0 ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>
