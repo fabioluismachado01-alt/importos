@@ -7,3 +7,7 @@
 - Acessos: GitHub ok (escrita). Supabase e Vercel do ImportOS estão em outra conta (Hotmail); aguardando conexão.
 - Supabase do ImportOS conectado (projeto awajdpi…, 24 MB, 41 tabelas). Todas as tabelas têm RLS ligado sem políticas: a API pública do Supabase não lê nada; o app acessa pelo Prisma.
 - Cópia de segurança dentro do banco: schema `bkp_20261202` com as 41 tabelas (ml_pedido 13.142 linhas, lancamento 550). Protege contra erro nosso em migração; não protege contra alguém com a senha vazada. O backup fora do banco depende do workflow e dos segredos no GitHub.
+- Arquitetura entregue (guardada fora do repositório enquanto ele for público). Proposta aprovada pelo Diretor: inserir uma Fase 1A de segurança e base de testes antes da parte visual.
+- Hotfix de segurança na rota pública de proxy do Mercado Livre + senha fora dos scripts: revisado pelo Revisor (aprovado com ajustes, aplicados), 91 testes passando. PR #1 aberto para a main; o push direto em produção é bloqueado nesta sessão, então o merge é feito pelo Fábio.
+- Levantamento fiscal do Tiny parcial (o Chrome do Fábio desconectou); arquivo entregue ao Fábio e guardado fora do repositório.
+- Usuário demo existe em produção, com senha escrita em script público; está só no workspace de demonstração. Verificar na Fase 1A se todas as consultas filtram por workspace.
