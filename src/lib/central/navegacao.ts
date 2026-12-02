@@ -16,6 +16,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/ferramentas/precificacao', label: 'Calculadora de precificação' },
   ] },
   { id: 'financeiro', label: 'Financeiro', destinos: [
+    { href: '/financeiro/contas', label: 'Contas a pagar e receber', aliases: 'parcelas vencimentos' },
     { href: '/faturamento', label: 'Visão anual', aliases: 'faturamento' },
     { href: '/faturamento/dre', label: 'DRE anual' },
     { href: '/faturamento/executivo', label: 'Painel executivo' },

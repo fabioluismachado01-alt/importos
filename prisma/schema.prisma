@@ -78,6 +78,7 @@ model workspace {
   ml_pedidos               ml_pedido[]
   ml_estoques              ml_estoque[]
   fretes_historico         frete_historico[]
+  fin_contas               fin_conta[]
 }
 
 model workspace_membro {
@@ -966,4 +967,39 @@ model comentario {
   simulacao   simulacao?               @relation(fields: [simulacao_id], references: [id])
   rateio      rateio?                  @relation(fields: [rateio_id], references: [id])
   calculadora calculadora_marketplace? @relation(fields: [calculadora_id], references: [id])
+}
+
+// Central · contas a pagar e receber. Valores persistidos em centavos.
+model fin_conta {
+  id           String   @id @default(cuid())
+  workspace_id String
+  chave        String
+  tipo         String
+  descricao    String
+  contraparte  String?
+  categoria    String?
+  emissao      DateTime @db.Date
+  created_at   DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parcelas fin_parcela[]
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, chave])
+}
+
+model fin_parcela {
+  id             String    @id @default(cuid())
+  conta_id       String
+  workspace_id   String
+  numero         Int
+  vencimento     DateTime  @db.Date
+  valor_centavos BigInt
+  liquidada_em   DateTime? @db.Date
+  created_at     DateTime  @default(now())
+
+  conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([conta_id, numero])
+  @@index([workspace_id, liquidada_em, vencimento])
 }
