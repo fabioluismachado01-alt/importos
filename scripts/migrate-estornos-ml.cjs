@@ -14,7 +14,7 @@
 
 const { Client } = require('pg')
 
-const DIRECT_URL = 'postgresql://postgres:FabioLuis%2302@db.awajdpidhzzgxfmssfef.supabase.co:5432/postgres'
+const DIRECT_URL = process.env.DIRECT_URL || 'postgresql://SEM-SENHA-NO-CODIGO'
 const WORKSPACE_ID = 'cmpx6dq5k000fvckk6d1aknfq'
 
 const DRY_RUN = !process.argv.includes('--execute')

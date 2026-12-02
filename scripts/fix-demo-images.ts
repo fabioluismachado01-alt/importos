@@ -3,7 +3,7 @@
  * Atualiza foto_url em ml_pedido e ml_estoque para URLs reais de imagens de produtos.
  * Afeta APENAS workspace nacao-import-demo.
  *
- * DATABASE_URL="postgresql://postgres:FabioLuis%2302@db.awajdpidhzzgxfmssfef.supabase.co:5432/postgres" npx tsx scripts/fix-demo-images.ts
+ * DATABASE_URL="$DIRECT_URL" npx tsx scripts/fix-demo-images.ts
  */
 
 import { PrismaClient } from '@prisma/client'

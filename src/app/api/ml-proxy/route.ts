@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { refreshMLToken } from '@/lib/ml-api'
 import { encryptToken, decryptToken } from '@/lib/crypto'
+import { caminhoMLPermitido } from '@/lib/ml-proxy-path'
 
 const ML_BASE = 'https://api.mercadolibre.com'
-const ALLOWED = /^\/(items|users|sites\/MLB\/(search|listing_prices)|products)/
 
 async function getToken(): Promise<string | null> {
   const conn = await prisma.ml_conexao.findFirst({
@@ -33,8 +33,9 @@ async function getToken(): Promise<string | null> {
 }
 
 export async function GET(req: NextRequest) {
-  const path = req.nextUrl.searchParams.get('path')
-  if (!path || !ALLOWED.test(path)) {
+  // Segurança: só caminhos públicos de catálogo/preço, já normalizados (sem /users, /orders nem '..').
+  const path = caminhoMLPermitido(req.nextUrl.searchParams.get('path'))
+  if (!path) {
     return NextResponse.json({ error: 'invalid path' }, { status: 400 })
   }
 
@@ -60,8 +61,8 @@ export async function GET(req: NextRequest) {
         'X-ML-Status': String(res.status),
       },
     })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 })
+  } catch {
+    return NextResponse.json({ error: 'erro ao consultar o Mercado Livre' }, { status: 502, headers: { 'Access-Control-Allow-Origin': '*' } })
   }
 }
 
