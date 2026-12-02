@@ -18,3 +18,36 @@ describe('S-01: /api/ml-proxy fechado', () => {
     expect(rota).not.toMatch(/export async function OPTIONS/)
   })
 })
+
+// Corpo de uma função exportada (até a próxima função exportada de topo).
+function corpo(fonte: string, nome: string): string {
+  const i = fonte.search(new RegExp(`export async function ${nome}\\b`))
+  if (i < 0) throw new Error(`função ${nome} não encontrada`)
+  const resto = fonte.slice(i + 1)
+  const j = resto.search(/\nexport (async )?function /)
+  return j < 0 ? resto : resto.slice(0, j)
+}
+
+describe('S-02: actions com sessão e filtro por workspace', () => {
+  const produtos = ler('src/actions/produtos.ts')
+  it('deleteProduto e saveProduto filtram por workspace', () => {
+    for (const nome of ['deleteProduto', 'saveProduto']) {
+      const c = corpo(produtos, nome)
+      expect(c).toMatch(/getAuthContext\(\)/)
+      expect(c).toMatch(/workspace_id: workspaceId/)
+      expect(c).not.toMatch(/produto_catalogo\.update\(\{ where: \{ id/)
+    }
+  })
+  it('atualizarCustoDesdeData confere o produto no workspace antes de gravar', () => {
+    const c = corpo(produtos, 'atualizarCustoDesdeData')
+    expect(c).toMatch(/findFirst\(\{ where: \{ id: produtoId, workspace_id: workspaceId \}/)
+  })
+  it('buscarTaxaML exige sessão e não lê/grava fora do workspace', () => {
+    const c = corpo(ler('src/actions/ml-fee.ts'), 'buscarTaxaML')
+    expect(c).toMatch(/getAuthContext\(\)/)
+    expect(c.match(/ml_item_id: mlbId/g)?.length).toBe(c.match(/workspace_id: workspaceId, ml_item_id: mlbId/g)?.length)
+  })
+  it('saveSocio só altera sócio do workspace', () => {
+    expect(corpo(ler('src/actions/config.ts'), 'saveSocio')).toMatch(/updateMany\(\{ where: \{ id: data\.id, workspace_id: workspaceId \}/)
+  })
+})

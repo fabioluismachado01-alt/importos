@@ -1,6 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
+import { getAuthContext } from '@/lib/auth'
 
 export interface MLFeeResult {
   comissao_perc: number
@@ -57,6 +58,8 @@ function parseMlbId(input: string): string | null {
 }
 
 export async function buscarTaxaML(input: string, price: number): Promise<MLFeeResult> {
+  // S-02: server action exige sessão; cache e gravação ficam no workspace do usuário
+  const { workspaceId } = await getAuthContext()
   const mlbId = parseMlbId(input)
   console.log('[ml-fee] input mlbId:', mlbId, 'price:', price)
   if (!mlbId || price <= 0) return FALLBACK
@@ -64,7 +67,7 @@ export async function buscarTaxaML(input: string, price: number): Promise<MLFeeR
   try {
     const cutoff = new Date(Date.now() - CACHE_MS)
     const cached = await prisma.produto_catalogo.findFirst({
-      where: { ml_item_id: mlbId, ml_fee_perc: { not: null }, ml_fee_checked: { gt: cutoff } },
+      where: { workspace_id: workspaceId, ml_item_id: mlbId, ml_fee_perc: { not: null }, ml_fee_checked: { gt: cutoff } },
       select: { ml_fee_perc: true, ml_category_id: true, ml_taxa_fixa: true },
     })
     if (cached?.ml_fee_perc != null) {
@@ -125,7 +128,7 @@ export async function buscarTaxaML(input: string, price: number): Promise<MLFeeR
     const taxa_fixa = fixedAmount && saleFeeAmount ? fixedAmount : 0
 
     await prisma.produto_catalogo.updateMany({
-      where: { ml_item_id: mlbId },
+      where: { workspace_id: workspaceId, ml_item_id: mlbId },
       data: { ml_category_id: categoryId, ml_fee_perc: comissao_perc, ml_taxa_fixa: taxa_fixa, ml_fee_checked: new Date() },
     })
 

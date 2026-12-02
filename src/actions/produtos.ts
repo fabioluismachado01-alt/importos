@@ -68,7 +68,9 @@ export async function saveProduto(data: {
   }
 
   if (data.id) {
-    await prisma.produto_catalogo.update({ where: { id: data.id }, data: payload })
+    // S-02: só altera produto do próprio workspace
+    const { count } = await prisma.produto_catalogo.updateMany({ where: { id: data.id, workspace_id: workspaceId }, data: payload })
+    if (count === 0) throw new Error('Produto não encontrado')
   } else {
     await prisma.produto_catalogo.create({
       data: { workspace_id: workspaceId, ...payload, ativo: true },
@@ -78,7 +80,10 @@ export async function saveProduto(data: {
 }
 
 export async function deleteProduto(id: string) {
-  await prisma.produto_catalogo.update({ where: { id }, data: { ativo: false } })
+  // S-02: exige sessão e só desativa produto do próprio workspace
+  const { workspaceId } = await getAuthContext()
+  const { count } = await prisma.produto_catalogo.updateMany({ where: { id, workspace_id: workspaceId }, data: { ativo: false } })
+  if (count === 0) throw new Error('Produto não encontrado')
   revalidatePath('/produtos')
 }
 
@@ -104,9 +109,13 @@ export async function atualizarCustoDesdeData(
 
   const dataInicioDate = new Date(dataInicio + 'T00:00:00.000Z')
 
+  // S-02: o produto precisa ser do workspace da sessão
+  const produto = await prisma.produto_catalogo.findFirst({ where: { id: produtoId, workspace_id: workspaceId }, select: { id: true } })
+  if (!produto) throw new Error('Produto não encontrado')
+
   const [, result] = await Promise.all([
     prisma.produto_catalogo.update({
-      where: { id: produtoId },
+      where: { id: produto.id },
       data: { custo_brl: novoCusto },
     }),
     prisma.ml_pedido.updateMany({

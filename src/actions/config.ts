@@ -279,7 +279,9 @@ export async function getSocios() {
 export async function saveSocio(data: { id?: string; nome: string; email?: string; percentual_participacao: number }) {
   const { workspaceId } = await getAuthContext()
   if (data.id) {
-    await prisma.socio_config.update({ where: { id: data.id }, data })
+    // S-02: só altera sócio do próprio workspace
+    const { count } = await prisma.socio_config.updateMany({ where: { id: data.id, workspace_id: workspaceId }, data })
+    if (count === 0) throw new Error('Sócio não encontrado')
   } else {
     const count = await prisma.socio_config.count({ where: { workspace_id: workspaceId } })
     await prisma.socio_config.create({ data: { workspace_id: workspaceId, ...data, ordem: count } })
