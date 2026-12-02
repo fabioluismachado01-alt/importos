@@ -1,4 +1,7 @@
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
+import { PrivacidadeProvider, BotaoPrivacidade } from '@/components/privacidade/Privacidade'
+import { COOKIE_PRIVACIDADE, lerNivel } from '@/lib/privacidade'
 import { getAuthUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { AppSidebar, BarraInferior, SidebarProvider } from '@/components/layout/AppSidebar'
@@ -25,9 +28,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await getAuthUser()
   if (!user) redirect('/login')
   const dono = await ehDono(user.id)
+  // V-15: o servidor já renderiza no nível de privacidade escolhido
+  const nivelPrivacidade = lerNivel((await cookies()).get(COOKIE_PRIVACIDADE)?.value)
 
   return (
     <SessaoClienteProvider nome={user.nome ?? ''}>
+    <PrivacidadeProvider nivelInicial={nivelPrivacidade}>
     <SidebarProvider>
       <NavigationProgress />
       <MarcaBemVindo />
@@ -40,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex h-dvh overflow-hidden bg-[#F6F3EC]">
         <AppSidebar dono={dono} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <AppTopbar user={user} />
+          <AppTopbar user={user} acoes={<BotaoPrivacidade />} />
           <main id="conteudo" tabIndex={-1} className="flex-1 overflow-y-auto p-3 outline-none md:p-6">
             {children}
           </main>
@@ -48,6 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
     </SidebarProvider>
+    </PrivacidadeProvider>
     </SessaoClienteProvider>
   )
 }
