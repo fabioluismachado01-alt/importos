@@ -58,3 +58,9 @@ Suspeitas de cálculo (suspeita, não alterada — os testes fixam o comportamen
 - Extra: `vitest.config.ts` → `.mts` (tirava um aviso de ESM).
 - Resultado final: `tsc` sem erros; vitest 176 testes / 23 arquivos verdes (também com `CI=true TZ=UTC`); `next build` com env fictícia ok (mesmo aviso antigo de `crypto` em Edge).
 - Pendente: item 13 vai para o B-08. O restante da lista "Pendente" acima continua valendo. Atenção no deploy: sem `NEXT_PUBLIC_APP_URL` em produção a conexão com o ML passa a dar erro.
+
+### Fechamento da Fase 1A (Revisor: APROVADO) — dois furos fechados antes do PR
+- **A:** SQL novo agora passa por uma **lista do que é permitido**, comando a comando (BEGIN/COMMIT, CREATE TABLE/INDEX IF NOT EXISTS, ALTER TABLE ENABLE RLS/ADD COLUMN IF NOT EXISTS, bloco DO só com ADD CONSTRAINT idempotente, INSERT INTO e COMMENT ON, sempre em tabela fin_/est_/vnd_/fis_/men_/aud_); o resto é recusado, além de E'...', CREATE EXTENSION, dblink, MERGE, SET, CREATE OR REPLACE, ALTER SEQUENCE/POLICY/FUNCTION/VIEW, EXECUTE e COPY. Os 6 legados (anteriores à Fase 1A) só passam pela checagem destrutiva.
+- **B:** `so-banco-local.cjs` lê também `prisma/.env` e recusa qualquer `.env*` dentro de `prisma/`.
+- **C:** o teste de escritas por id reconhece qualquer `<x>.<modelo>.<op>` (tx, db, this.prisma...).
+- Resultado: `tsc` sem erros; vitest 180 testes / 23 arquivos; `next build` com env fictícia ok.
