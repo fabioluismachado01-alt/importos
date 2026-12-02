@@ -3,12 +3,13 @@ import { prisma } from '@/lib/prisma'
 import { refreshMLToken } from '@/lib/ml-api'
 import { encryptToken, decryptToken } from '@/lib/crypto'
 import { caminhoMLPermitido } from '@/lib/ml-proxy-path'
+import { getAuthUser, getWorkspaceId } from '@/lib/auth'
 
 const ML_BASE = 'https://api.mercadolibre.com'
 
-async function getToken(): Promise<string | null> {
+async function getToken(workspaceId: string): Promise<string | null> {
   const conn = await prisma.ml_conexao.findFirst({
-    where: { ativo: true, NOT: { access_token: { startsWith: 'demo' } } },
+    where: { workspace_id: workspaceId, ativo: true, NOT: { access_token: { startsWith: 'demo' } } },
     orderBy: { expires_at: 'desc' },
   })
   if (!conn) return null
@@ -33,13 +34,23 @@ async function getToken(): Promise<string | null> {
 }
 
 export async function GET(req: NextRequest) {
+  // Segurança (S-01): exige sessão e usa só a conexão ML do workspace do usuário.
+  const user = await getAuthUser()
+  if (!user) {
+    return NextResponse.json({ error: 'não autenticado' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
+  }
+  let workspaceId: string
+  try { workspaceId = await getWorkspaceId(user.id) } catch {
+    return NextResponse.json({ error: 'workspace não encontrado' }, { status: 403, headers: { 'Cache-Control': 'no-store' } })
+  }
+
   // Segurança: só caminhos públicos de catálogo/preço, já normalizados (sem /users, /orders nem '..').
   const path = caminhoMLPermitido(req.nextUrl.searchParams.get('path'))
   if (!path) {
     return NextResponse.json({ error: 'invalid path' }, { status: 400 })
   }
 
-  const token = await getToken()
+  const token = await getToken(workspaceId)
   if (!token) {
     return NextResponse.json({ error: 'ML não conectado no ImportOS' }, { status: 503 })
   }
@@ -56,18 +67,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(data, {
       status: res.status,
       headers: {
-        'Access-Control-Allow-Origin': '*',
         'Cache-Control': 'no-store',
         'X-ML-Status': String(res.status),
       },
     })
   } catch {
-    return NextResponse.json({ error: 'erro ao consultar o Mercado Livre' }, { status: 502, headers: { 'Access-Control-Allow-Origin': '*' } })
+    return NextResponse.json({ error: 'erro ao consultar o Mercado Livre' }, { status: 502, headers: { 'Cache-Control': 'no-store' } })
   }
-}
-
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET' },
-  })
 }
