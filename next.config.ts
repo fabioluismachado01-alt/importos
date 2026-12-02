@@ -23,25 +23,22 @@ const securityHeaders = [
   },
 ]
 
+const emDesenvolvimento = process.env.NODE_ENV === 'development'
+const ORIGENS_TUNEL_DEV = ['*.trycloudflare.com']
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ['pdf-parse', 'xlsx', 'better-sqlite3', 'pdfjs-dist'],
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }]
   },
-  allowedDevOrigins: [
-    'barrier-helicopter-advantage-principles.trycloudflare.com',
-    'prison-techniques-fancy-mirrors.trycloudflare.com',
-    '*.trycloudflare.com',
-  ],
-  experimental: {
-    serverActions: {
-      allowedOrigins: [
-        'barrier-helicopter-advantage-principles.trycloudflare.com',
-        'prison-techniques-fancy-mirrors.trycloudflare.com',
-        '*.trycloudflare.com',
-      ],
-    },
-  },
+  // S-07 (R-12): origens extras do túnel de desenvolvimento só valem em `next dev`.
+  // Em produção, server actions só aceitam a própria origem.
+  ...(emDesenvolvimento
+    ? {
+        allowedDevOrigins: ORIGENS_TUNEL_DEV,
+        experimental: { serverActions: { allowedOrigins: ORIGENS_TUNEL_DEV } },
+      }
+    : {}),
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.mlstatic.com' },
