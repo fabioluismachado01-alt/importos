@@ -1187,5 +1187,19 @@ model men_aluno {
   aulas Int @default(0)
   criado_em DateTime @default(now())
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  historico men_aula[]
   @@index([workspace_id, fim, id])
+  @@unique([id, workspace_id])
+}
+
+model men_aula {
+  id String @id @default(cuid())
+  aluno_id String
+  workspace_id String
+  numero Int
+  data DateTime @db.Date
+  tema String @db.VarChar(120)
+  criado_em DateTime @default(now())
+  aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([aluno_id, workspace_id, numero])
 }

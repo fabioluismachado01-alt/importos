@@ -1,8 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
-import { lerCadastroMentoria,LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
+import { lerCadastroMentoria,lerAulaMentoria } from '@/lib/central/mentorias'
 import { donoMentorias,mentoriasHabilitadas } from '@/lib/central/mentorias-server'
 import { emCaixaSerial } from '@/lib/central/saldo-caixa-server'
 type Estado={ok:boolean;mensagem:string}
@@ -23,18 +22,26 @@ export async function cadastrarMentoria(_estado:Estado,form:FormData):Promise<Es
   return {ok:true,mensagem:'Aluno cadastrado.'}
  }catch{return {ok:false,mensagem:'Não foi possível confirmar o cadastro. Confira a lista antes de tentar novamente.'}}
 }
+
 export async function registrarAulaMentoria(_estado:Estado,form:FormData):Promise<Estado>{
  const {workspaceId,user}=await getAuthContext()
- if(!mentoriasHabilitadas()||!await donoMentorias(prisma,workspaceId,user.id))return bloqueado
- if(!(form instanceof FormData))return {ok:false,mensagem:'Dados da aula inválidos.'}
- const id=form.get('id'),total=form.get('aulas')
- if(typeof id!=='string'||!id||id.length>64||typeof total!=='string'||!/^\d$/.test(total)||Number(total)>=LIMITE_AULAS_MENTORIA)return {ok:false,mensagem:'Dados da aula inválidos.'}
+ if(!mentoriasHabilitadas())return bloqueado
+ const dados=form instanceof FormData?lerAulaMentoria(form):null
+ if(!dados)return {ok:false,mensagem:'Informe uma data válida até hoje e o tema da aula.'}
  try{
-  const r=await prisma.men_aluno.updateMany({
-   where:{id,workspace_id:workspaceId,modalidade:'MENTORIA',aulas:Number(total),workspace:{ativo:true,membros:{some:{user_id:user.id,role:'OWNER'}}}},
-   data:{aulas:{increment:1}},
+  const r=await emCaixaSerial(async tx=>{
+   if(!await donoMentorias(tx,workspaceId,user.id))return 'BLOQUEADO'
+   const alvo=await tx.men_aluno.updateMany({
+    where:{id:dados.id,workspace_id:workspaceId,modalidade:'MENTORIA',aulas:dados.aulas,inicio:{lte:dados.data}},
+    data:{aulas:{increment:1}},
+   })
+   if(alvo.count!==1)return 'INVALIDO'
+   await tx.men_aula.create({data:{aluno_id:dados.id,workspace_id:workspaceId,numero:dados.aulas+1,data:dados.data,tema:dados.tema}})
+   return 'GRAVADO'
   })
+  if(r==='BLOQUEADO')return bloqueado
+  if(r==='INVALIDO')return {ok:false,mensagem:'Confira a data de início da mentoria e se o contador mudou antes de registrar.'}
   revalidatePath('/mentorias')
-  return r.count===1?{ok:true,mensagem:'Aula registrada.'}:{ok:false,mensagem:'Confira se o contador mudou antes de registrar outra aula.'}
- }catch{return {ok:false,mensagem:'Não foi possível confirmar a aula. Confira o contador antes de tentar novamente.'}}
+  return {ok:true,mensagem:'Aula registrada.'}
+ }catch{return {ok:false,mensagem:'Não foi possível confirmar a aula. Confira o histórico antes de tentar novamente.'}}
 }

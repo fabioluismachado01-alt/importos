@@ -1,3 +1,5 @@
+import { Suspense } from 'react'
+import { RadarMentorias } from '@/components/dashboard/RadarMentorias'
 import Link from 'next/link'
 import {
   Tag, Ship, Sigma, FileText,
@@ -104,6 +106,7 @@ export default async function DashboardPage() {
 
       {/* ── ALERTAS DE CATÁLOGO ── */}
       <AlertasCatalogoBanner alertas={alertas} />
+      <Suspense fallback={null}><RadarMentorias /></Suspense>
 
       {/* ── HERO: cabeçalho + KPIs do mês ── */}
       <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md">

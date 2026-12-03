@@ -29,3 +29,11 @@ export function lerCadastroMentoria(form:FormData){
  const inicio=dataMentoria(v.data.inicio)
  return inicio?{...v.data,inicio,fim:fimMentoria(inicio,v.data.modalidade)}:null
 }
+
+export function lerAulaMentoria(form:FormData,hoje:Date=hojeMentoria()){
+ const v=z.object({id:z.string().min(1).max(64),aulas:z.string().regex(/^\d$/).transform(Number).refine(n=>n<LIMITE_AULAS_MENTORIA),data:z.string(),tema:z.string().trim().min(2).max(120)})
+  .safeParse({id:form.get('id'),aulas:form.get('aulas'),data:form.get('data'),tema:form.get('tema')})
+ if(!v.success)return null
+ const data=dataMentoria(v.data.data)
+ return data&&data<=hoje?{...v.data,data}:null
+}

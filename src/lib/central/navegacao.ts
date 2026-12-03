@@ -12,6 +12,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/vendas/magalu', label: 'Magalu' },
     { href: '/vendas/avulsas', label: 'Vendas avulsas', aliases: 'pdv balcão' },
     { href: '/marketplaces/pedidos', label: 'Pedidos' },
+    { href: '/marketplaces/pedidos/arquivo', label: 'Prévia de pedidos por arquivo', aliases: 'CSV importar XML nota fiscal' },
     { href: '/marketplaces/curva-abc', label: 'Curva ABC' },
     { href: '/ferramentas/precificacao', label: 'Calculadora de precificação' },
   ] },

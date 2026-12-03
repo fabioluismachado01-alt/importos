@@ -19,12 +19,22 @@ export function CadastroMentoria({hoje}:{hoje:string}){
   {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
  </form>
 }
-export function ContadorMentoria({id,aulas}:{id:string;aulas:number}){
+
+export function ContadorMentoria({id,aulas,inicio,hoje}:{id:string;aulas:number;inicio:string;hoje:string}){
  const [e,acao,pendente]=useActionState(registrarAulaMentoria,inicial)
- return <form action={acao} className="mt-2 space-y-1">
+ return <div className="mt-3 space-y-2">
   <p className="text-sm font-semibold text-marinho">{aulas} de {LIMITE_AULAS_MENTORIA} aulas realizadas</p>
-  <input type="hidden" name="id" value={id}/><input type="hidden" name="aulas" value={aulas}/>
-  {aulas<LIMITE_AULAS_MENTORIA&&<button className={botao} type="submit" disabled={pendente}>{pendente?'Registrando…':'Registrar próxima aula'}</button>}
-  {e.mensagem&&<p role={e.ok?'status':'alert'} className="text-sm">{e.mensagem}</p>}
- </form>
+  {aulas<LIMITE_AULAS_MENTORIA&&inicio<=hoje&&<details className="rounded-lg border border-slate-200 p-3">
+   <summary className="cursor-pointer text-sm font-semibold text-marinho">Registrar próxima aula</summary>
+   <form action={acao} className="mt-3 space-y-3">
+    <input type="hidden" name="id" value={id}/><input type="hidden" name="aulas" value={aulas}/>
+    <label className="block min-w-0 text-sm font-semibold">Data da aula<input className={campo} type="date" name="data" min={inicio} max={hoje} defaultValue={hoje} required/></label>
+    <label className="block min-w-0 text-sm font-semibold">Tema da aula<input className={campo} name="tema" minLength={2} maxLength={120} placeholder="Ex.: Revisão do cálculo de custos" required/></label>
+    <p className="text-xs text-slate-600">Informe só o tema. Não inclua informações pessoais ou sensíveis.</p>
+    <button className={botao} type="submit" disabled={pendente}>{pendente?'Registrando…':'Salvar aula'}</button>
+   </form>
+  </details>}
+  {aulas<LIMITE_AULAS_MENTORIA&&inicio>hoje&&<p className="text-xs text-slate-600">Disponível na data de início da mentoria.</p>}
+  {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
+ </div>
 }

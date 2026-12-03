@@ -15,7 +15,7 @@ export default async function Page(){
  const alunos=habilitado?await prisma.men_aluno.findMany({
   where:{workspace_id:workspaceId,workspace:{ativo:true,membros:{some:{user_id:user.id,role:'OWNER'}}}},
   orderBy:[{fim:'desc'},{id:'asc'}],take:100,
-  select:{id:true,nome:true,modalidade:true,inicio:true,fim:true,aulas:true},
+  select:{id:true,nome:true,modalidade:true,inicio:true,fim:true,aulas:true,historico:{orderBy:{numero:'asc'},select:{numero:true,data:true,tema:true}}},
  }):[]
  return <div className="space-y-5 pb-6">
   <header className="rounded-3xl border-t-2 border-ouro bg-marinho p-5 text-white sm:p-7">
@@ -40,7 +40,16 @@ export default async function Page(){
        <h3 className="break-words text-lg font-bold text-marinho">{a.nome}</h3>
        <p className="mt-1 text-sm">{exibir(a.inicio)} a {exibir(a.fim)}</p>
        <p className={dias>=0&&dias<=DIAS_ALERTA_MENTORIA?'mt-1 text-sm font-bold text-amber-800':'mt-1 text-sm text-slate-700'}>{estado}</p>
-       {a.modalidade==='MENTORIA'&&<ContadorMentoria id={a.id} aulas={a.aulas}/>}
+       {a.modalidade==='MENTORIA'&&<>
+        <ContadorMentoria id={a.id} aulas={a.aulas} inicio={a.inicio.toISOString().slice(0,10)} hoje={hoje.toISOString().slice(0,10)}/>
+        {a.aulas>a.historico.length&&<p className="mt-2 text-xs text-slate-600">Aulas já contabilizadas sem registro de data e tema: {a.aulas-a.historico.length}.</p>}
+        {a.historico.length>0&&<details className="mt-3 rounded-lg bg-[#F6F3EC] p-3">
+         <summary className="cursor-pointer text-sm font-semibold text-marinho">Histórico de aulas</summary>
+         <ol className="mt-2 divide-y divide-slate-200 text-sm">{a.historico.map(h=><li className="break-words py-2" key={h.numero}>
+          <p className="font-semibold text-marinho">Aula {h.numero} · {exibir(h.data)}</p><p>{h.tema}</p>
+         </li>)}</ol>
+        </details>}
+       </>}
       </li>
      })}</ul>
     </>}

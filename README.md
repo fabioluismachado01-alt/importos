@@ -78,3 +78,14 @@ em ambiente isolado após a migração aditiva `prisma/sql/2026-12-03_fase6_men_
 O primeiro cadastro guarda nome, modalidade, vigência e contador de aulas. O
 alerta de vencimento aparece na tela; não há avisos enviados nem ligação ao
 financeiro nesta versão.
+
+A página de pedidos por arquivo usa um CSV normalizado da Central e confere um
+pedido selecionado com o XML nacional de saída. Trata código, SKU e unidade
+estritamente; não presume vínculo, conversão, autorização ou status real.
+Leitura e comparação ficam no navegador e não gravam lançamentos.
+
+Para o histórico de aulas de Mentorias no ambiente isolado, aplique também
+`prisma/sql/2026-12-03_fase6_men_aulas.sql`. Uma aula grava data e tema junto do
+contador; o histórico existente antes dessa etapa permanece como contagem sem
+detalhes. O Radar é privado para OWNER e mostra os próximos sete dias e o último
+dia de acesso, sem enviar avisos nem remover ninguém de grupos.

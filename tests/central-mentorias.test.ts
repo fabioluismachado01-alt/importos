@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {dataMentoria,diasRestantesMentoria,fimMentoria,lerCadastroMentoria} from '../src/lib/central/mentorias'
+import {dataMentoria,diasRestantesMentoria,fimMentoria,lerAulaMentoria,lerCadastroMentoria} from '../src/lib/central/mentorias'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 describe('Mentorias: datas de acesso e cadastro',()=>{
  it('inclui o dia de início nos 45 dias da bolsa e sinaliza 7 dias antes',()=>{
@@ -19,5 +19,21 @@ describe('Mentorias: datas de acesso e cadastro',()=>{
   expect(lerCadastroMentoria(form)?.nome).toBe('Pessoa Fictícia')
   expect(iso(lerCadastroMentoria(form)!.fim)).toBe('2026-12-31')
   form.set('modalidade','ADMIN');expect(lerCadastroMentoria(form)).toBeNull()
+ })
+})
+
+describe('Histórico detalhado de aulas',()=>{
+ it('normaliza o tema e aceita o contador legado até a quinta aula',()=>{
+  const f=new FormData();f.set('id','aluno-teste');f.set('aulas','5');f.set('tema','  Revisão dos custos  ');f.set('data','2026-12-03')
+  const hoje=dataMentoria('2026-12-03')!
+  expect(lerAulaMentoria(f,hoje)).toMatchObject({id:'aluno-teste',aulas:5,tema:'Revisão dos custos',data:hoje})
+  f.set('aulas','6');expect(lerAulaMentoria(f,hoje)).toBeNull()
+ })
+ it('rejeita aula futura, data impossível e tema vazio',()=>{
+  const f=new FormData();f.set('id','aluno-teste');f.set('aulas','2');f.set('tema','Revisão');f.set('data','2026-12-04')
+  const hoje=dataMentoria('2026-12-03')!
+  expect(lerAulaMentoria(f,hoje)).toBeNull()
+  f.set('data','2026-11-31');expect(lerAulaMentoria(f,hoje)).toBeNull()
+  f.set('data','2026-12-03');f.set('tema','  ');expect(lerAulaMentoria(f,hoje)).toBeNull()
  })
 })
