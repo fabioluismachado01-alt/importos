@@ -110,11 +110,11 @@ export default async function DashboardPage() {
       {/* ── ALERTAS DE CATÁLOGO ── */}
       <AlertasCatalogoBanner alertas={alertas} />
       {/* ── HERO: cabeçalho + KPIs do mês ── */}
-      <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md">
+      <section className="cockpit p-4 sm:p-5" aria-label="Comando do mês">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-[9px] font-black text-ouro uppercase tracking-widest">
+              <p className="text-[11px] font-bold text-ouro uppercase tracking-[0.14em]">
                 {MESES[mesAtual - 1]} {ano} · Mês atual
               </p>
               {isProvisional && (
@@ -177,7 +177,7 @@ export default async function DashboardPage() {
             <p className="mt-1"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${dasStyle.selo}`}>{dasStyle.label}</span></p>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Integração 6: Radar de Mentorias e Caixa de 30 dias logo abaixo do painel de KPIs */}
       <Suspense fallback={null}><RadarMentorias /></Suspense>
