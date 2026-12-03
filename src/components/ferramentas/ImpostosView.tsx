@@ -1,5 +1,7 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -1039,21 +1041,10 @@ export function ImpostosView({ data }: { data: ImpostosPageData }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <Receipt className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-800">Simulador Tributário</h1>
-            <p className="text-xs text-slate-400">
+      <CabecalhoTela area="Fiscal" titulo="Simulador Tributário" descricao={<>
               Dados pré-preenchidos com {mesNome}/{data.anoRef}
               {data.faturamentoMesAtual > 0 && ` · Faturamento ${BRL(data.faturamentoMesAtual)}`}
-            </p>
-          </div>
-        </div>
-      </div>
+        </>} />
 
       {/* Tabs */}
       <div className="flex gap-1 bg-slate-100 rounded-2xl p-1">

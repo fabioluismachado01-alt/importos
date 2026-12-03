@@ -7,6 +7,7 @@
 //   a tela mostram o valor direto. Com prefers-reduced-motion não anima.
 // - Dinheiro em tela estreita (< 400 px) usa o formato compacto ("R$ 2,13 mi").
 import { useEffect, useState } from 'react'
+import { primeiraPinturaVisual } from '@/lib/central/movimento-visual'
 import { usePrivacidade } from '@/components/privacidade/Privacidade'
 import { MASCARA_VALOR, ocultaTudo, ocultaValor } from '@/lib/privacidade'
 
@@ -17,39 +18,29 @@ const INTEIRO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
 export const formatarBRL = (v: number) => BRL.format(v)
 export const formatarBRLCompacto = (v: number) => BRL_COMPACTO.format(v)
 
-const jaAnimados = new Set<string>()
 const DURACAO = 400
 
-function querAnimar(chave?: string) {
-  if (!chave || typeof window === 'undefined') return !!chave
-  return !jaAnimados.has(chave)
-}
-
-/** Valor exibido: conta até `alvo` na primeira carga; depois acompanha `alvo` sem animar. */
+/** A primeira pintura reduzida, o HTML do servidor e as revisitas exibem o valor final. */
 function useContagem(alvo: number, chave?: string) {
-  // progresso de 0 a 1 enquanto anima; null = mostra o valor final
-  const [progresso, setProgresso] = useState<number | null>(() => (querAnimar(chave) ? 0 : null))
-
+  const [quadroAtual, setQuadroAtual] = useState<{ alvo:number; progresso:number } | null>(null)
   useEffect(() => {
-    if (progresso === null || !chave) return
-    jaAnimados.add(chave)
-    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let quadro = 0
-    const inicio = performance.now()
-    const passo = (t: number) => {
-      const p = reduzido ? 1 : Math.min(1, (t - inicio) / DURACAO)
-      if (p >= 1) { setProgresso(null); return }
-      setProgresso(p)
-      quadro = requestAnimationFrame(passo)
-    }
-    quadro = requestAnimationFrame(passo)
+    if (!chave) return
+    let quadro = requestAnimationFrame(inicio => {
+      if (!primeiraPinturaVisual('numero:'+chave)) { setQuadroAtual(null); return }
+      const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)')
+      if (reduzir.matches) return
+      const passo = (t:number) => {
+        const p = Math.min(1, (t - inicio) / DURACAO)
+        if (reduzir.matches || p >= 1) { setQuadroAtual(null); return }
+        setQuadroAtual({ alvo, progresso:p })
+        quadro = requestAnimationFrame(passo)
+      }
+      passo(inicio)
+    })
     return () => cancelAnimationFrame(quadro)
-    // só na montagem: mudança de valor depois disso (filtro, refresh) não anima
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  if (progresso === null) return alvo
-  return alvo * (1 - Math.pow(1 - progresso, 3)) // ease-out: rápido no começo, assenta no valor
+  }, [alvo, chave])
+  if (!quadroAtual || alvo !== quadroAtual.alvo) return alvo
+  return alvo * (1 - Math.pow(1 - quadroAtual.progresso, 3))
 }
 
 interface DinheiroProps {

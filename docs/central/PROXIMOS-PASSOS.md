@@ -8,14 +8,18 @@
 - `central/fases-2-7-ajustes`: fiscal-entrada + correções do Revisor (datas informadas, SALDO_INICIAL, tolerância OFX, estorno, aulas de bolsista, ordem do SQL, sem dry-run Notaas). 303 testes.
 - `central/integracao`: **branch de trabalho atual** = 1B + fases-2-7-ajustes. Feitos: merge, integração 2-6 e visual a-e.
 
-## Falta em `central/integracao`
-1. Visual a (incompleto): cabeçalhos das telas de Estoque (exceto movimentações), Fiscal, Repasses, Pedidos por arquivo e Operações no padrão da 1B.
-2. Visual f: barra de status (sync ML, hora, dólar se houver fonte) + corrigir "Erro na sincronização" exibido em verde.
-3. Visual g: números contando (400 ms, só 1ª carga), barras com stagger 30 ms, skeleton shimmer; nada com prefers-reduced-motion.
-4. Visual h: `not-found.tsx` com a identidade; /mentorias "Em preparação" com a flag desligada.
-5. Visual i: topbar com no máximo 2 linhas.
-6. Visual j: Bem-vindo com saudação padrão do servidor.
-7. Rodar tsc, vitest e next build (env fictícia; GROQ_API_KEY fictícia); prints em banco local fictício (scripts/central/ensaio-sql-local.sh); Revisor independente; PR para a main.
+## Integração visual 1B (03/12/2026)
+- Visual a: cabeçalhos pendentes de Estoque, Fiscal, Repasses, Pedidos por arquivo e Operações no padrão oficial.
+- Visual f: estado da sincronização ML, relógio de Brasília e cotação somente quando válida; falha em vermelho e sucesso parcial em âmbar.
+- Visual g: contagem na primeira carga, barras desencontradas em 30 ms e esqueleto com brilho, respeitando redução de movimento.
+- Visual h: página 404 com a marca; Mentorias permanece “Em preparação” com a flag desligada.
+- Visual i: topo em até duas linhas. Visual j: o servidor já entrega saudação padrão no Bem-vindo.
+- TypeScript, 342 testes e build com dados fictícios passaram. Os 17 arquivos SQL foram ensaiados duas vezes em PostgreSQL descartável, sem diferença com o schema Prisma. A revisão independente não apontou bloqueios para PR.
+
+## Antes de liberar em produção
+- PR para a `main`, sem push direto. O PR #2 trata da base 1A; coordenar os dois para não repetir mudanças.
+- Validar o backup restaurável, as variáveis de sessão/URL e os 17 arquivos SQL, que não foram aplicados em produção nesta rodada. Conferir as funções na prévia antes de liberar a operação.
+- Não ativar integrações e flags pendentes com dados reais sem homologação; a Fase 8 (paralelo e conciliação com o Tiny) continua aberta.
 
 ## Pendências de arquitetura (próxima rodada)
 Plano de contas padrão Agilize; est_local; kits e sku_alias; ligação est_lote ↔ rateio_item; reabrir parcela baixada sem conta; B-08 (fixtures reais); R-14 e R-15.

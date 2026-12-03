@@ -1,8 +1,10 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
-import { MapPin, Calculator, TrendingUp, Info, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Calculator, TrendingUp, Info, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
 import {
   calcularDIFAL, UFS_ORDENADAS, TABELA_UF, estimarDIFALMensal,
   type UF, type ResultadoDIFAL,
@@ -361,18 +363,7 @@ export function DIFALView({ data }: { data: DIFALPageData }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
-          <MapPin className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-slate-800">DIFAL — Diferencial de Alíquota</h1>
-          <p className="text-xs text-slate-400">
-            Estimativa de exposição tributária em vendas interestaduais para consumidor final
-          </p>
-        </div>
-      </div>
+      <CabecalhoTela area="Fiscal" titulo="DIFAL — Diferencial de Alíquota" descricao="Estimativa de exposição tributária em vendas interestaduais para consumidor final" />
 
       {/* Tabs */}
       <div className="flex gap-1 bg-slate-100 rounded-2xl p-1">

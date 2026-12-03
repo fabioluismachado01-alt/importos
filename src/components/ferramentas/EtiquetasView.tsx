@@ -1,5 +1,7 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -253,17 +255,10 @@ export function EtiquetasView({
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800">Etiquetas</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            {totalEtiquetas > 0
-              ? `${itensSelecionados.length} produto(s) · ${totalEtiquetas} etiqueta(s) a imprimir`
-              : 'Selecione produtos do catálogo para gerar etiquetas'}
-          </p>
-        </div>
-        {totalEtiquetas > 0 && (
+      <CabecalhoTela area="Estoque" titulo="Etiquetas" descricao={totalEtiquetas > 0
+        ? `${itensSelecionados.length} produto(s) · ${totalEtiquetas} etiqueta(s) a imprimir`
+        : 'Selecione produtos do catálogo para gerar etiquetas'}
+        acoes={totalEtiquetas > 0 && (
           <div className="flex gap-2">
             <button
               onClick={handleImprimir}
@@ -278,8 +273,7 @@ export function EtiquetasView({
               <Download className="w-4 h-4" /> Salvar PDF
             </button>
           </div>
-        )}
-      </div>
+        )} />
 
       {/* Abas */}
       <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit">

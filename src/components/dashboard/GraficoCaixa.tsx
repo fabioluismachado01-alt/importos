@@ -1,3 +1,4 @@
+import { AnimacaoBarras } from '@/components/central/AnimacaoBarras'
 import type { projetarCaixa } from '@/lib/central/caixa-projecao'
 import { BarraPrivada } from '@/components/privacidade/Privacidade'
 import { Dinheiro } from '@/components/central/Numeros'
@@ -19,6 +20,7 @@ export function GraficoCaixa({ semanas }: { semanas: Semana[] }) {
         <span className="flex items-center gap-1.5"><i aria-hidden="true" className="size-2.5 rounded-sm bg-[#1F7A4D]" />A receber</span>
         <span className="flex items-center gap-1.5"><i aria-hidden="true" className="size-2.5 rounded-sm bg-[#B42318]" />A pagar</span>
       </p>}>
+      <AnimacaoBarras idAnimacao="caixa">
       <ul className="divide-y divide-[#EFE9DA]">
         {semanas.map((s, i) => (
           <li key={s.inicio} className="grid gap-2 py-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-center">
@@ -38,6 +40,7 @@ export function GraficoCaixa({ semanas }: { semanas: Semana[] }) {
           </li>
         ))}
       </ul>
+      </AnimacaoBarras>
     </Cartao>
   )
 }

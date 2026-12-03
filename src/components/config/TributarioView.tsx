@@ -1,5 +1,7 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useState, useTransition } from 'react'
 import { Save, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -121,6 +123,7 @@ export function TributarioView({ empresa, aliquotas, mesesFaturamento, ano, esti
 
   return (
     <div className="space-y-6 max-w-3xl">
+      <CabecalhoTela area="Fiscal" titulo="Configuração Tributária" descricao="Dados da empresa, regime e histórico de alíquotas." />
 
       {/* Dados da Empresa */}
       <Card className="border-0 shadow-sm">

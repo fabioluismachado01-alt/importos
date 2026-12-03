@@ -1,5 +1,7 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useState, useMemo } from 'react'
 import { usePersistedState } from '@/hooks/usePersistedState'
 import { cn } from '@/lib/utils'
@@ -200,17 +202,13 @@ export function RecompraView({ workspaceId = 'default' }: { workspaceId?: string
   return (
     <div className="space-y-6 pb-10">
 
-      {/* ── TÍTULO ── */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Ponto de Recompra</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Quando fazer o próximo pedido para nunca entrar em ruptura</p>
-        </div>
-        <button onClick={addProduto}
-          className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider shadow transition-all">
-          <Plus className="w-3.5 h-3.5" /> Adicionar Produto
-        </button>
-      </div>
+      <CabecalhoTela area="Estoque" titulo="Ponto de Recompra" descricao="Quando fazer o próximo pedido para nunca entrar em ruptura"
+        acoes={(
+          <button onClick={addProduto}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider shadow transition-all">
+            <Plus className="w-3.5 h-3.5" /> Adicionar Produto
+          </button>
+        )} />
 
       {/* ── BANNER DEMO ── */}
       {isDemoData && (

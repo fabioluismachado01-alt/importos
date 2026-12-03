@@ -23,7 +23,7 @@ const ROTA = 'M150 330 C 420 60, 980 60, 1290 300'
 function Splash() {
   const pathname = usePathname()
   const { primeiroNome } = useSessaoCliente()
-  const [texto, setTexto] = useState<string | null>(null)
+  const [texto, setTexto] = useState('Bem-vindo à Central')
   const tela = localizar(pathname).item?.label
 
   useEffect(() => {
@@ -72,7 +72,7 @@ function Splash() {
           className="ci-sobe min-h-[1.2em] text-balance text-[clamp(30px,5vw,52px)] font-extrabold leading-tight tracking-[-0.01em]"
           style={{ animationDelay: '60ms' }}
         >
-          {texto ?? ' '}
+          {texto}
         </h1>
         <p className="ci-sobe text-base text-[#B9C6D8] md:text-lg" style={{ animationDelay: '120ms' }}>
           Sua operação, do contêiner ao lucro.
@@ -100,17 +100,17 @@ function Splash() {
   )
 }
 
-/** Esqueleto das trocas de tela (sem animação de entrada; pulso some com movimento reduzido). */
+/** Esqueleto das trocas de tela (sem animação de entrada; brilho some com movimento reduzido). */
 function Esqueleto() {
   return (
     <div className="ci-esqueleto mx-auto w-full max-w-[1240px] space-y-5" aria-busy="true">
       <span role="status" className="sr-only">Carregando…</span>
-      <div className="h-8 w-64 rounded-lg bg-[#EFE9DA] motion-safe:animate-pulse" />
+      <div className="h-8 w-64 rounded-lg ci-shimmer" />
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="h-28 rounded-[14px] border border-[#E7E1D2] bg-white p-4">
-            <div className="h-3 w-24 rounded bg-[#EFE9DA] motion-safe:animate-pulse" />
-            <div className="mt-4 h-6 w-32 rounded bg-[#EFE9DA] motion-safe:animate-pulse" />
+            <div className="h-3 w-24 rounded ci-shimmer" />
+            <div className="mt-4 h-6 w-32 rounded ci-shimmer" />
           </div>
         ))}
       </div>

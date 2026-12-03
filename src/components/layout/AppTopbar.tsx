@@ -32,7 +32,7 @@ export function AppTopbar({ user, acoes }: AppTopbarProps) {
     : user.email.slice(0, 2).toUpperCase()
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#E7E1D2] bg-white px-3 md:px-6">
+    <header className="flex h-16 shrink-0 items-center gap-1.5 border-b border-[#E7E1D2] bg-white px-3 sm:gap-3 md:px-6">
       <button
         type="button"
         aria-label="Abrir menu"
@@ -47,13 +47,13 @@ export function AppTopbar({ user, acoes }: AppTopbarProps) {
           {area ? area.label : 'Central do Importador'}
         </p>
         {/* PageTitle escreve aqui; se ficar vazio, aparece o nome da tela do menu */}
-        <div id="topbar-breadcrumb" className="min-w-0 peer empty:hidden" />
+        <div id="topbar-breadcrumb" className="min-w-0 max-w-full peer empty:hidden" />
         <p className="hidden truncate text-sm font-semibold text-[#14202E] peer-empty:block">
           {item?.label ?? ''}
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
         {acoes}
 
         <div className="relative group">

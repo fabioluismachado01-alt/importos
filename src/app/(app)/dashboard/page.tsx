@@ -15,6 +15,7 @@ import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBan
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
 import { Valor, Numero, BarraPrivada } from '@/components/privacidade/Privacidade'
 import { Dinheiro } from '@/components/central/Numeros'
+import { AnimacaoBarras } from '@/components/central/AnimacaoBarras'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -136,7 +137,7 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-ouro/15 flex items-center justify-center" aria-hidden="true"><TrendingUp className="w-3.5 h-3.5 text-ouro" /></span>
               <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Receita bruta</p>
             </div>
-            <p className="kpi-valor num font-black text-white"><Dinheiro valor={receitaMes} /></p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={receitaMes} animar="comando:receita" /></p>
             <p className="text-xs text-[#8FA0B8] mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Dinheiro valor={receitaAno} compacto="sempre" /> no ano</>}</p>
           </div>
 
@@ -146,7 +147,7 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><BarChart3 className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
               <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro bruto</p>
             </div>
-            <p className={`kpi-valor num font-black ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Dinheiro valor={lucroMes} /></p>
+            <p className={`kpi-valor num font-black ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Dinheiro valor={lucroMes} animar="comando:bruto" /></p>
             {receitaMes > 0 && <p className="text-xs text-[#8FA0B8] mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
           </div>
 
@@ -156,7 +157,7 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center" aria-hidden="true"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
               <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro líquido</p>
             </div>
-            <p className={`kpi-valor num font-black ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Dinheiro valor={lucroLiq} /></p>
+            <p className={`kpi-valor num font-black ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Dinheiro valor={lucroLiq} animar="comando:liquido" /></p>
             {cmvMes > 0 && (() => {
               const roi = (lucroLiq / cmvMes) * 100
               return (
@@ -173,7 +174,7 @@ export default async function DashboardPage() {
               <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><DasIcon className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
               <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">DAS · Simples</p>
             </div>
-            <p className="kpi-valor num font-black text-white"><Dinheiro valor={dasMes} /></p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={dasMes} animar="comando:das" /></p>
             <p className="mt-1"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${dasStyle.selo}`}>{dasStyle.label}</span></p>
           </div>
         </div>
@@ -212,7 +213,7 @@ export default async function DashboardPage() {
               <p className="text-sm font-bold">Nenhum lançamento registrado em {ano}</p>
             </div>
           ) : (
-            <div className="flex items-end gap-2 h-36">
+            <AnimacaoBarras idAnimacao="receita-mensal" className="flex items-end gap-2 h-36">
               {Array.from({ length: 12 }, (_, i) => {
                 const m = meses.find(x => x.mes === i + 1)
                 const isCurrent = i + 1 === mesAtual
@@ -227,8 +228,9 @@ export default async function DashboardPage() {
                         <BarraPrivada
                           eixo="y"
                           pct={barH}
-                          className="w-full rounded-t-lg transition-all duration-300 group-hover:brightness-110"
+                          className="ci-cresce-y w-full rounded-t-lg motion-safe:transition-[filter] motion-safe:duration-300 group-hover:brightness-110"
                           style={{
+                            ['--i' as string]: i,
                             background: isCurrent
                               ? 'linear-gradient(180deg, #E0B93A 0%, #C9A227 100%)'
                               : 'linear-gradient(180deg, #1E3A64 0%, #0B1F3A 100%)',
@@ -245,7 +247,7 @@ export default async function DashboardPage() {
                   </Link>
                 )
               })}
-            </div>
+            </AnimacaoBarras>
           )}
 
           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-slate-100">

@@ -1,3 +1,4 @@
+import { AnimacaoBarras } from '@/components/central/AnimacaoBarras'
 import { ArrowRight } from 'lucide-react'
 import { Quantidade } from '@/components/central/Numeros'
 import { BotaoLink, CabecalhoTela, Cartao, GradeKpi, KpiCockpit, PainelCockpit } from '@/components/central/ui'
@@ -32,6 +33,7 @@ export function PainelEstoque({ dias, unidades, skus }: { dias: DiaEstoque[]; un
         <span className="flex items-center gap-1.5"><i aria-hidden="true" className="size-2.5 rounded-sm bg-[#0B1F3A]" />Saídas</span>
       </p>}>
       {entradas + saidas === 0 ? <p className="rounded-[12px] bg-[#F6F3EC] p-3 text-center text-sm text-[#3B4656]">Nenhuma movimentação nos últimos 7 dias. Registre uma entrada abaixo.</p> :
+        <AnimacaoBarras idAnimacao="estoque">
         <ul className="grid grid-cols-7 gap-1 rounded-[12px] bg-[#FBFAF6] px-2 py-3 sm:gap-3 sm:px-4">
           {dias.map((d, i) => <li key={d.data} className="min-w-0" aria-label={dataBr(d.data) + ': ' + formatar.format(d.entrada) + ' entradas e ' + formatar.format(d.saida) + ' saídas'}>
             <div className="flex h-24 items-end justify-center gap-1 border-b border-[#E7E1D2]">
@@ -40,7 +42,8 @@ export function PainelEstoque({ dias, unidades, skus }: { dias: DiaEstoque[]; un
             </div>
             <p className="num mt-1 text-center text-[11px] font-semibold text-[#3B4656]">{dataBr(d.data)}</p>
           </li>)}
-        </ul>}
+        </ul>
+        </AnimacaoBarras>}
     </Cartao>
   </div>
 }

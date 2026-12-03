@@ -96,3 +96,11 @@ Pendências da arquitetura (próxima rodada, não implementadas aqui):
 - `est_local` (estoque próprio × Full × outros locais).
 - Kits (`est_kit_item`) e `sku_alias` / mapa de SKU por canal (`est_sku_mapa`).
 - Ligação `est_lote` ↔ `rateio_item` (custo da importação no lote; teste de igualdade com o PEPS atual).
+
+
+## 03/12/2026 · Fechamento dos itens visuais da 1B — central/integracao
+- Base auditada: `279296f`, com a 1B oficial, os ajustes das fases 2–7 e o visual a–e do Claude. Nenhuma alteração em menu, privacidade, regras de negócio, variáveis de produção ou SQL.
+- Concluído o restante de a e os itens f–j. A barra de status distingue erro, resultado parcial e sucesso da sessão, sem vender um registro antigo como sucesso; o dólar some quando a fonte não devolve número válido.
+- A animação das barras marca somente as barras presentes no primeiro quadro, não as inseridas depois; a contagem, as barras e a animação do esqueleto respeitam a preferência de movimento reduzido.
+- Checagens em ambiente descartável: `tsc --noEmit` verde, Vitest **342/342 em 58 arquivos**, `next build` verde, e ensaio dos **17 SQLs** duas vezes com diferença vazia no Prisma. Revisão independente sem bloqueio para PR.
+- Produção não alterada. A janela de operação paralela com o Tiny, o backup externo verificado, a aplicação controlada das migrações e a homologação fiscal não são parte do fechamento visual.

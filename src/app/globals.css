@@ -292,8 +292,8 @@ html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
 @keyframes ci-cresce-y { from { transform: scaleY(0); } }
 @keyframes ci-cresce-x { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: no-preference) {
-  .ci-cresce-y { transform-origin: bottom; animation: ci-cresce-y 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
-  .ci-cresce-x { transform-origin: left; animation: ci-cresce-x 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .ci-cresce-y[data-animar-barra] { transform-origin: bottom; animation: ci-cresce-y 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .ci-cresce-x[data-animar-barra] { transform-origin: left; animation: ci-cresce-x 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 }
 
 /* Esqueleto com brilho passando (sem brilho com movimento reduzido). */
