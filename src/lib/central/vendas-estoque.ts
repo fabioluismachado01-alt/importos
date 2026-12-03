@@ -54,5 +54,23 @@ export function consumirNaData(lotes: LoteSimulado[], produtoId: string, data: s
   return true
 }
 
+/**
+ * Uma linha bloqueada (SKU sem cadastro, duplicado, sem saldo na data, item alterado) não trava o
+ * arquivo: as aptas são baixadas e as bloqueadas ficam listadas para ajuste.
+ */
+export function resumoPlanoVendas(linhas: { resultado: string }[]) {
+  const aptas = linhas.filter(l => l.resultado === 'APTA').length
+  const bloqueadas = linhas.filter(l => l.resultado === 'BLOQUEADA').length
+  const mensagem = !aptas
+    ? 'Nenhuma baixa pode ser confirmada com esta prévia.'
+    : 'Prévia pronta: ' + aptas + ' baixa(s) apta(s)' + (bloqueadas ? '; ' + bloqueadas + ' linha(s) bloqueada(s) ficam de fora.' : '.') + ' Nada foi gravado.'
+  return { aptas, bloqueadas, confirmavel: aptas > 0, mensagem }
+}
+
+export function mensagemBaixasGravadas(gravadas: number, bloqueadas: number) {
+  const base = gravadas === 0 ? 'Nenhuma nova baixa: os itens já foram registrados ou ignorados.' : gravadas === 1 ? '1 item baixado no estoque próprio.' : gravadas + ' itens baixados no estoque próprio.'
+  return bloqueadas ? base + ' ' + bloqueadas + ' linha(s) bloqueada(s) não foram baixadas; veja a lista.' : base
+}
+
 export type PreviaVenda = VendaEstoque & { resultado: 'APTA' | 'FULL' | 'STATUS' | 'JÁ REGISTRADA' | 'BLOQUEADA'; detalhe: string }
 export type ResultadoVendasEstoque = { ok: boolean; mensagem: string; linhas?: PreviaVenda[]; confirmavel?: boolean; csv?: string }

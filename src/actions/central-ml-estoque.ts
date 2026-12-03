@@ -6,6 +6,7 @@ import type { Prisma } from '@prisma/client'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia } from '@/lib/central/contas'
 import { classificarPedidoMl, dataPedidoMl, periodoMlEstoque, type ResultadoMlEstoque } from '@/lib/central/ml-estoque'
+import { mensagemBaixasGravadas, resumoPlanoVendas } from '@/lib/central/vendas-estoque'
 import { gravarPlanoVendas, planejarVendas } from '@/lib/central/vendas-estoque-server'
 import { emCaixaSerial } from '@/lib/central/saldo-caixa-server'
 
@@ -28,7 +29,7 @@ async function preparar(tx:Prisma.TransactionClient,workspace_id:string,p:Return
   const linhas=[...plano.map(c=>c.linha),...classificadas.flatMap(c=>c.ignorada?[c.ignorada]:[])]
   if(plano.filter(x=>x.linha.resultado==='APTA').length>40)throw new RangeError('Há mais de 40 itens aptos. Escolha um período menor para revisar e confirmar.')
   const assinatura=createHash('sha256').update(JSON.stringify({p:[p.de,p.ate],linhas,alvos:plano.map(x=>x.produtoId??null)})).digest('hex')
-  return {plano,linhas,assinatura,confirmavel:plano.some(x=>x.linha.resultado==='APTA')&&!plano.some(x=>x.linha.resultado==='BLOQUEADA')}
+  return {plano,linhas,assinatura,confirmavel:resumoPlanoVendas(plano.map(x=>x.linha)).confirmavel}
 }
 function falha(e:unknown):ResultadoMlEstoque{
   if(e instanceof RangeError)return {ok:false,mensagem:e.message}
@@ -49,12 +50,12 @@ export async function confirmarEstoqueMl(_:ResultadoMlEstoque,form:FormData):Pro
     const hoje=hojeBrasilia(), p=periodo(form,hoje)
     const assinatura=form.get('assinatura')
     if(typeof assinatura!=='string'||!/^[a-f0-9]{64}$/.test(assinatura))throw new RangeError('Gere a prévia antes de confirmar.')
-    const n=await emCaixaSerial(async tx=>{
+    const r=await emCaixaSerial(async tx=>{
       const novo=await preparar(tx,workspaceId,p)
       if(!novo.confirmavel||assinatura!==novo.assinatura)throw new RangeError('Os pedidos ou saldos mudaram. Gere outra prévia. Nada foi gravado.')
       return gravarPlanoVendas(tx,workspaceId,user.id,novo.plano)
     })
     revalidatePath('/estoque/movimentacoes')
-    return {ok:true,mensagem:n===1?'1 item baixado no estoque próprio.':n+' itens baixados no estoque próprio.'}
+    return {ok:true,mensagem:mensagemBaixasGravadas(r.gravadas,r.bloqueadas.length),linhas:r.bloqueadas}
   }catch(e){return falha(e)}
 }

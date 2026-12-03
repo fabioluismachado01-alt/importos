@@ -15,6 +15,9 @@ function Confirmar({previa}:{previa:ResultadoMlEstoque}){
   <input type="hidden" name="assinatura" value={previa.assinatura}/>
   <button type="submit" className={button} disabled={pendente||res.ok}>{pendente?'Registrando…':'Confirmar baixas no estoque próprio'}</button>
   {res.mensagem&&<p role={res.ok?'status':'alert'} className={res.ok?'text-sm text-emerald-800':'text-sm text-red-800'}>{res.mensagem}</p>}
+  {res.ok&&!!res.linhas?.length&&<ul className="w-full list-disc pl-5 text-xs text-red-800">
+   {res.linhas.map(l=><li key={JSON.stringify([l.pedido,l.item])}>Pedido {l.pedido} · item {l.item} · {l.sku||'sem SKU'}: {l.detalhe}</li>)}
+  </ul>}
  </form>
 }
 

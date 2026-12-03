@@ -52,7 +52,7 @@ export async function planejarVendas(tx: Prisma.TransactionClient, workspace_id:
 }
 
 export async function gravarPlanoVendas(tx: Prisma.TransactionClient, workspaceId: string, userId: string, plano: Planejada[]) {
-  if(plano.some(x=>x.linha.resultado==='BLOQUEADA'))throw new RangeError('O estoque ou o relatório mudou. Gere nova prévia. Nada foi gravado.')
+  // Linhas bloqueadas não travam as demais: grava as aptas e devolve as bloqueadas.
   const baixas=plano.filter(x=>x.linha.resultado==='APTA')
   for(const {linha:v,produtoId} of baixas){
     if(!produtoId)throw new RangeError('Produto não encontrado.')
@@ -61,5 +61,5 @@ export async function gravarPlanoVendas(tx: Prisma.TransactionClient, workspaceI
       chave:chave(v),tipo:'SAIDA',quantidade:v.quantidade,custoUn:null,observacao:referencia(v),
     },assinatura(v))
   }
-  return baixas.length
+  return {gravadas:baixas.length,bloqueadas:plano.filter(x=>x.linha.resultado==='BLOQUEADA').map(x=>x.linha)}
 }

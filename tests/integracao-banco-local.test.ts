@@ -42,9 +42,20 @@ describe.skipIf(!ativo)('Central · banco local de ensaio', () => {
     await expect(tx(t => gravarMovimentoEstoqueTx(t, escopo('2026-11-30'), mov('SALDO_INICIAL', 1, 100000), 'a2'))).rejects.toThrow(/já tem saldo inicial/)
     const plano = await tx(t => planejarVendas(t, ws, [venda]))
     expect(plano[0].linha.resultado).toBe('APTA')
-    expect(await tx(t => gravarPlanoVendas(t, ws, userId, plano))).toBe(1)
+    expect(await tx(t => gravarPlanoVendas(t, ws, userId, plano))).toEqual({ gravadas: 1, bloqueadas: [] })
     const saida = await db.est_movimento.findFirst({ where: { workspace_id: ws, tipo: 'SAIDA' } })
     expect(saida?.data.toISOString().slice(0, 10)).toBe('2026-12-01')
     expect(saida?.variacao).toBe(-2)
+  })
+
+  it('linha com SKU bloqueado não trava o arquivo: grava as aptas e lista as bloqueadas', async () => {
+    const base: VendaEstoque = { canal: 'SHOPEE', pedido: 'Q-' + sufixo, item: '1', sku: 'SKU-' + sufixo, quantidade: 1, data: '2026-12-02', logistica: 'PROPRIO', status: 'PAGO', apta: true }
+    const vendas = [base, { ...base, item: '2', sku: 'NAO-EXISTE' }, { ...base, item: '3', quantidade: 999 }]
+    const plano = await tx(t => planejarVendas(t, ws, vendas))
+    expect(plano.map(p => p.linha.resultado)).toEqual(['APTA', 'BLOQUEADA', 'BLOQUEADA'])
+    const r = await tx(t => gravarPlanoVendas(t, ws, userId, plano))
+    expect(r.gravadas).toBe(1)
+    expect(r.bloqueadas.map(b => b.item)).toEqual(['2', '3'])
+    expect(await db.est_movimento.count({ where: { workspace_id: ws, tipo: 'SAIDA' } })).toBe(2)
   })
 })
