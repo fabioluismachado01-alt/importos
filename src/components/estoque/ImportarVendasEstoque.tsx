@@ -20,7 +20,7 @@ export function ImportarVendasEstoque({modelo}:{modelo:string}) {
   const [csv,setCsv]=useState('')
   const [res,prever,pendente]=useActionState(preverVendasEstoque,inicial)
   const [erro,setErro]=useState('')
-  const fresca=res.csv===csv
+  const fresca=res.csv?.replace(/\r\n?/g,'\n')===csv.replace(/\r\n?/g,'\n')
   async function lerArquivo(file?:File) {
     if(!file)return
     if(file.size>100_000){setErro('Arquivo acima de 100 KB.');return}
@@ -52,7 +52,7 @@ export function ImportarVendasEstoque({modelo}:{modelo:string}) {
           <div><p className={l.resultado==='BLOQUEADA'?'font-bold text-red-800':'font-bold text-marinho'}>{l.resultado}</p><p className="text-xs text-slate-600">{l.detalhe}</p></div>
         </li>)}
       </ul>
-      {res.confirmavel&&<Confirmar key={res.csv} csv={csv}/>}
+      {res.confirmavel&&res.csv&&<Confirmar key={res.csv} csv={res.csv}/>}
     </section>}
   </div>
 }

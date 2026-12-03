@@ -69,7 +69,7 @@ export async function preverVendasEstoque(_: ResultadoVendasEstoque,form:FormDat
     const vendas=lerVendasEstoque(csv,hojeBrasilia())
     const linhas=(await emCaixaSerial(tx=>planejar(tx,workspaceId,vendas))).map(x=>x.linha)
     const confirmavel=linhas.some(v=>v.resultado==='APTA')&&!linhas.some(v=>v.resultado==='BLOQUEADA')
-    return {ok:true,linhas,csv,confirmavel,mensagem:confirmavel?'Prévia pronta. Nada foi gravado.':'Nenhuma baixa pode ser confirmada com esta prévia.'}
+    return {ok:true,linhas,csv:csv.replace(/\r\n?/g,'\n'),confirmavel,mensagem:confirmavel?'Prévia pronta. Nada foi gravado.':'Nenhuma baixa pode ser confirmada com esta prévia.'}
   } catch(e){return falha(e)}
 }
 
