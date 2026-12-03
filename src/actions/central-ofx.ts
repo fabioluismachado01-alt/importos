@@ -1,0 +1,62 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { getAuthContext } from '@/lib/auth'
+import { alertaTabelaFinanceira, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
+import { conferirParcelaOfx, lerVinculoOfx } from '@/lib/central/confirmar-ofx'
+import { calcularSaldoCaixa, emCaixaSerial, erroCaixa } from '@/lib/central/saldo-caixa-server'
+
+export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
+  const { workspaceId, user } = await getAuthContext()
+  try {
+    const linha = lerVinculoOfx(form, hojeBrasilia())
+    const repetida = await emCaixaSerial(async tx => {
+      const vinculada = await tx.fin_conciliacao_ofx.findUnique({
+        where: { workspace_id_conta_id_fitid: { workspace_id: workspaceId, conta_id: linha.conta_id, fitid: linha.fitid } },
+      })
+      if (vinculada) {
+        if (vinculada.parcela_id === linha.parcela_id && vinculada.centavos === linha.centavos &&
+            vinculada.data.getTime() === linha.data.getTime()) return true
+        throw new RangeError('Esta linha do extrato já está conciliada nesta conta.')
+      }
+      const [parcela, conta] = await Promise.all([
+        tx.fin_parcela.findFirst({
+          where: { id: linha.parcela_id, workspace_id: workspaceId, liquidada_em: null },
+          include: { conta: { select: { tipo: true, descricao: true } } },
+        }),
+        tx.fin_caixa.findFirst({ where: { id: linha.conta_id, workspace_id: workspaceId } }),
+      ])
+      if (!parcela) throw new RangeError('Parcela não encontrada ou já baixada. Nenhum lançamento foi feito.')
+      if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
+      if (linha.data < conta.aberta_em) throw new RangeError('A linha é anterior à abertura registrada nesta conta.')
+      const movimento = conferirParcelaOfx(linha, { ...parcela, tipo: parcela.conta.tipo })
+      if (movimento.centavos < BigInt(0) && await calcularSaldoCaixa(tx, conta) < parcela.valor_centavos) {
+        throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')
+      }
+      await tx.fin_conciliacao_ofx.create({
+        data: { ...linha, workspace_id: workspaceId, registrado_por: user.id },
+      })
+      await tx.fin_movimento_caixa.create({
+        data: {
+          ...movimento, workspace_id: workspaceId, conta_id: linha.conta_id, parcela_id: linha.parcela_id,
+          chave: 'baixa:' + linha.parcela_id, data: linha.data,
+          descricao: 'OFX · ' + parcela.conta.descricao, registrado_por: user.id,
+        },
+      })
+      const r = await tx.fin_parcela.updateMany({
+        where: { id: linha.parcela_id, workspace_id: workspaceId, liquidada_em: null },
+        data: { liquidada_em: linha.data },
+      })
+      if (r.count !== 1) throw new RangeError('A parcela já foi baixada. Nenhum lançamento foi feito.')
+      return false
+    })
+    revalidatePath('/financeiro/bancos')
+    revalidatePath('/financeiro/contas')
+    return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : 'Linha conciliada. Saldo e parcela atualizados na Central.' }
+  } catch (e) {
+    if (e instanceof RangeError) return { ok: false, mensagem: e.message }
+    if (erroCaixa(e, 'P2002')) return { ok: false, mensagem: 'O vínculo ou a baixa já existe. Nenhum lançamento duplicado foi feito.' }
+    if (alertaTabelaFinanceira(e)) return { ok: false, mensagem: 'Este ambiente ainda não está habilitado para gravar a conciliação.' }
+    return { ok: false, mensagem: 'Não foi possível conciliar. Confira o histórico antes de repetir.' }
+  }
+}
