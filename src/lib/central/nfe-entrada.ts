@@ -1,0 +1,126 @@
+const NS='http://www.portalfiscal.inf.br/nfe'
+const soDigitos=/^\d+$/
+const blocoChave=/^\d{6}[A-Z0-9]{12}\d{25}$/
+
+export function dvChaveNfe(base:string) {
+  if(!blocoChave.test(base))throw new RangeError('Formato da chave de acesso inválido.')
+  let soma=0
+  for(let i=base.length-1,peso=2;i>=0;i--,peso=peso===9?2:peso+1)soma+=(base.charCodeAt(i)-48)*peso
+  const dv=11-soma%11
+  return dv>=10?0:dv
+}
+
+export function validarChaveNfe(chave:string){
+  if(!/^\d{6}[A-Z0-9]{12}\d{26}$/.test(chave)||dvChaveNfe(chave.slice(0,-1))!==Number(chave.at(-1))){
+    throw new RangeError('A chave de acesso não passou na validação do dígito verificador.')
+  }
+  return chave
+}
+
+export function centavosXml(v:string){
+  const m=/^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(v.trim())
+  if(!m)throw new RangeError('Há um valor monetário inválido no XML.')
+  const n=Number(m[1])*100+Number((m[2]??'').padEnd(2,'0'))
+  if(!Number.isSafeInteger(n))throw new RangeError('Valor monetário fora do intervalo suportado.')
+  return n
+}
+
+function filho(e:Element,nome:string,obrig=true){
+  const encontrados=Array.from(e.children).filter(c=>c.localName===nome&&c.namespaceURI===NS)
+  if(encontrados.length>1||(!encontrados.length&&obrig))throw new RangeError('Estrutura XML inválida em '+nome+'.')
+  return encontrados[0]??null
+}
+function campo(e:Element,k:string,obrig=true){
+  const node=filho(e,k,obrig)
+  if(!node)return ''
+  const s=node.textContent?.trim()??''
+  if(node.children.length||(!s&&obrig)||s.length>1000)throw new RangeError('Campo inválido: '+k+'.')
+  return s
+}
+function numXml(e:Element,k:string,n:number){
+  const v=campo(e,k)
+  if(!soDigitos.test(v)||v.length>n)throw new RangeError('Campo numérico inválido: '+k+'.')
+  return v.padStart(n,'0')
+}
+function obterData(v:string){
+  const m=/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z))?$/.exec(v)
+  if(!m)throw new RangeError('Data de emissão inválida.')
+  const d=new Date(m[1]+'T00:00:00Z')
+  if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==m[1]||(v.includes('T')&&!Number.isFinite(Date.parse(v)))){
+    throw new RangeError('Data de emissão inválida.')
+  }
+  return m[1]
+}
+function doc(e:Element){
+ const cnpj=campo(e,'CNPJ',false),cpf=campo(e,'CPF',false)
+ if(cnpj&&cpf)throw new RangeError('O XML informa dois documentos para a mesma parte.')
+ if(cnpj){if(!/^[A-Z0-9]{12}\d{2}$/.test(cnpj))throw new RangeError('CNPJ inválido no XML.');return cnpj}
+ if(cpf&&/^\d{11}$/.test(cpf))return cpf
+ throw new RangeError('Documento do emitente ou destinatário não encontrado ou inválido.')
+}
+
+export type ItemNfeEntrada={
+ numero:number; codigo:string; nome:string; ncm:string; cfop:string; unidade:string; quantidade:string; totalCentavos:number; somaNoTotal:boolean
+}
+export type PreviaNfeEntrada={
+ chave:string; numero:string; serie:string; emissao:string; natureza:string; emitente:string; docEmitente:string;
+ destinatario:string; docDestinatario:string; ambiente:string; direcaoEmitente:string;
+ protocolo:{status:string;numero:string;declaraAutorizacao:boolean}|null;
+ itens:ItemNfeEntrada[]; totais:{produtos:number;nota:number;frete:number;seguro:number;desconto:number;outras:number;icms:number;ipi:number;pis:number;cofins:number};
+ diferencaProdutos:number
+}
+
+export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
+  if(!xml.trim()||xml.length>1_000_000)throw new RangeError('Use um XML de até 1 MB.')
+  if(/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))throw new RangeError('XML com declaração de entidades não é aceito.')
+  const d=new DOMParser().parseFromString(xml,'application/xml')
+  const root=d.documentElement
+  if(d.getElementsByTagName('parsererror').length||!root||root.namespaceURI!==NS)throw new RangeError('XML inválido ou não reconhecido como NF-e.')
+  const nfe=root.localName==='nfeProc'?filho(root,'NFe')!:root
+  if(nfe.localName!=='NFe')throw new RangeError('Use um XML de NF-e, não arquivo de evento, lote ou resumo.')
+  const inf=filho(nfe,'infNFe')!
+  if(inf.getAttribute('versao')!=='4.00')throw new RangeError('Esta prévia aceita o leiaute NF-e 4.00.')
+  const ide=filho(inf,'ide')!, emit=filho(inf,'emit')!, dest=filho(inf,'dest')!
+  if(campo(ide,'mod')!=='55')throw new RangeError('A prévia aceita NF-e modelo 55, não NFC-e.')
+  if(!['1','2'].includes(campo(ide,'idDest')))throw new RangeError('Esta tela de entrada aceita apenas NF-e de operação nacional.')
+  const id=inf.getAttribute('Id')??''
+  if(!id.startsWith('NFe'))throw new RangeError('O identificador da NF-e não foi encontrado.')
+  const chave=validarChaveNfe(id.slice(3))
+  const emissao=obterData(campo(ide,'dhEmi'))
+  const docEmitente=doc(emit),docDestinatario=doc(dest)
+  const serie=numXml(ide,'serie',3),numero=numXml(ide,'nNF',9)
+  const aoMontar=[numXml(ide,'cUF',2),emissao.slice(2,4)+emissao.slice(5,7),docEmitente.padStart(14,'0'),'55',serie,numero,
+    numXml(ide,'tpEmis',1),numXml(ide,'cNF',8),numXml(ide,'cDV',1)].join('')
+  if(aoMontar!==chave)throw new RangeError('A chave de acesso não corresponde aos campos da NF-e.')
+  const ambiente=campo(ide,'tpAmb'),direcaoEmitente=campo(ide,'tpNF')
+  if(!['1','2'].includes(ambiente)||!['0','1'].includes(direcaoEmitente))throw new RangeError('Ambiente ou direção inválidos no XML.')
+  const detalhes=Array.from(inf.children).filter(e=>e.localName==='det'&&e.namespaceURI===NS)
+  if(!detalhes.length||detalhes.length>1000)throw new RangeError('A NF-e precisa conter de 1 a 1.000 itens para esta prévia.')
+  const numeros=new Set<number>()
+  const itens=detalhes.map((d):ItemNfeEntrada=>{
+    const numero=Number(d.getAttribute('nItem'))
+    if(!Number.isInteger(numero)||numero<1||numero>1000||numeros.has(numero))throw new RangeError('Numeração de itens inválida ou repetida.')
+    numeros.add(numero)
+    const p=filho(d,'prod')!, quantidade=campo(p,'qCom'), ncm=campo(p,'NCM'),cfop=campo(p,'CFOP'),soma=campo(p,'indTot')
+    if(!/^\d{1,11}(?:\.\d{1,4})?$/.test(quantidade)||Number(quantidade)<=0||!/^\d{8}$|^00$/.test(ncm)||!/^\d{4}$/.test(cfop)||!['0','1'].includes(soma)){
+      throw new RangeError('Quantidade, NCM, CFOP ou indicador de total inválido no item '+numero+'.')
+    }
+    return {numero,codigo:campo(p,'cProd'),nome:campo(p,'xProd'),ncm,cfop,unidade:campo(p,'uCom'),quantidade,totalCentavos:centavosXml(campo(p,'vProd')),somaNoTotal:soma==='1'}
+  })
+  const t=filho(filho(inf,'total')!,'ICMSTot')!
+  const lerTotal=(k:string,obrig=false)=>{const v=campo(t,k,obrig);return v?centavosXml(v):0}
+  const totais={produtos:lerTotal('vProd',true),nota:lerTotal('vNF',true),frete:lerTotal('vFrete'),seguro:lerTotal('vSeg'),
+    desconto:lerTotal('vDesc'),outras:lerTotal('vOutro'),icms:lerTotal('vICMS'),ipi:lerTotal('vIPI'),pis:lerTotal('vPIS'),cofins:lerTotal('vCOFINS')}
+  const produtos=itens.reduce((s,i)=>i.somaNoTotal?s+i.totalCentavos:s,0)
+  if(!Number.isSafeInteger(produtos))throw new RangeError('Total de itens fora do intervalo suportado.')
+  const prot=root.localName==='nfeProc'?filho(root,'protNFe',false):null
+  let protocolo:PreviaNfeEntrada['protocolo']=null
+  if(prot){
+    const info=filho(prot,'infProt')!
+    if(campo(info,'chNFe')!==chave||campo(info,'tpAmb')!==ambiente)throw new RangeError('O protocolo não corresponde à chave ou ao ambiente desta nota.')
+    const status=campo(info,'cStat'),numero=campo(info,'nProt',false)
+    protocolo={status,numero,declaraAutorizacao:['100','150'].includes(status)&&/^\d+$/.test(numero)}
+  }
+  return {chave,numero,serie,emissao,natureza:campo(ide,'natOp'),emitente:campo(emit,'xNome'),docEmitente,
+    destinatario:campo(dest,'xNome',false),docDestinatario,ambiente,direcaoEmitente,protocolo,itens,totais,diferencaProdutos:produtos-totais.produtos}
+}

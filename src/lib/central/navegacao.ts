@@ -37,6 +37,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/ferramentas/documentacao', label: 'Documentação' },
   ] },
   { id: 'fiscal', label: 'Fiscal', destinos: [
+    { href: '/fiscal/entrada', label: 'Prévia do XML de entrada', aliases: 'NF-e nacional nota fiscal fornecedor' },
     { href: '/ferramentas/painel-tributario', label: 'Painel tributário' },
     { href: '/ferramentas/impostos', label: 'Simulador tributário' },
     { href: '/ferramentas/difal', label: 'DIFAL interestadual' },
