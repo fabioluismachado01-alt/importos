@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest'
-import { lerPedidosArquivo,modeloCsvPedidos } from '../src/lib/central/pedidos-arquivo'
+import { lerCabecalhosPedidos,lerPedidosArquivo,modeloCsvPedidos } from '../src/lib/central/pedidos-arquivo'
 import { conferirItensPedidoNota } from '../src/lib/central/pedidos-nota-conferencia'
 import type { PreviaNfeEntrada } from '../src/lib/central/nfe-entrada'
 const hoje='2026-12-03'
@@ -36,5 +36,26 @@ describe('Pedidos normalizados por CSV',()=>{
   expect(conferirItensPedidoNota(p,n)).toEqual([])
   expect(conferirItensPedidoNota({...p,pedido:'123',status:'CANCELADO'},n).join(' ')).toMatch(/número.*status/)
   expect(conferirItensPedidoNota(p,{...n,itens:[{...n.itens[0],unidade:'CX'}]}).join(' ')).toMatch(/conversão.*sem código/)
+ })
+})
+
+describe('Mapeamento explícito do CSV',()=>{
+ const texto='Referência,Código de estoque,Número,Identificador,Total,Entrega,Situação,Emissão\nignorar,00045,000123,01,2,PROPRIO,ENVIADO,2026-01-15'
+ const colunas={pedido:2,item:3,sku:1,quantidade:4,logistica:5,status:6,data:7}
+ const mapa={separador:',' as const,canalFixo:'SHOPEE' as const,colunas}
+ it('preserva zeros e não infere os valores dos campos',()=>{
+  expect(lerCabecalhosPedidos(texto,',')).toEqual(['Referência','Código de estoque','Número','Identificador','Total','Entrega','Situação','Emissão'])
+  expect(lerPedidosArquivo(texto,hoje,mapa).pedidos[0]).toMatchObject({canal:'SHOPEE',pedido:'000123',itens:[{item:'01',sku:'00045',quantidade:2}]})
+  expect(()=>lerPedidosArquivo(texto.replace('ENVIADO','Paid'),hoje,mapa)).toThrow(/linha 2/)
+ })
+ it('aceita canal em coluna com ponto e vírgula',()=>{
+  const s=texto.replaceAll(',',';').replace('ignorar','MAGALU')
+  expect(lerPedidosArquivo(s,hoje,{separador:';',colunas:{...colunas,canal:0}}).pedidos[0].canal).toBe('MAGALU')
+ })
+ it('rejeita mapeamento parcial e colunas compartilhadas ou ambíguas',()=>{
+  expect(()=>lerPedidosArquivo(texto,hoje,{...mapa,colunas:{...colunas,data:undefined}})).toThrow(/coluna.*data/)
+  expect(()=>lerPedidosArquivo(texto,hoje,{...mapa,colunas:{...colunas,sku:2}})).toThrow(/coluna diferente/)
+  expect(()=>lerPedidosArquivo(texto,hoje,{...mapa,colunas:{...colunas,canal:0}})).toThrow(/não ambos/)
+  expect(()=>lerCabecalhosPedidos(texto.replace('Código de estoque','Referência'),',')).toThrow(/repetidos/)
  })
 })

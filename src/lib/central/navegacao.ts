@@ -17,6 +17,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/ferramentas/precificacao', label: 'Calculadora de precificação' },
   ] },
   { id: 'financeiro', label: 'Financeiro', destinos: [
+    { href: '/financeiro/projecao', label: 'Caixa de 30 dias', aliases: 'previsão projeção fluxo saldo vencimentos' },
     { href: '/financeiro/contas', label: 'Contas a pagar e receber', aliases: 'parcelas vencimentos' },
     { href: '/financeiro/bancos', label: 'Bancos e investimentos', aliases: 'Bradesco Inter caixa transferências saldo' },
     { href: '/financeiro/ofx', label: 'Extrato OFX', aliases: 'banco conciliação' },
