@@ -34,6 +34,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
   ] },
   { id: 'importacao', label: 'Importação', destinos: [
     { href: '/central', label: 'Operações de importação' },
+    { href: '/central/operacoes', label: 'Painel de importações', aliases: 'cockpit cargas checklist marcos prazos' },
     { href: '/ferramentas/landed-cost', label: 'Simulador de custos', aliases: 'landed cost' },
     { href: '/ferramentas/rateio', label: 'Rateio de lote' },
     { href: '/ferramentas/fretes', label: 'Histórico de fretes' },

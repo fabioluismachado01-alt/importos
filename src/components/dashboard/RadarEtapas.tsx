@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, FileText, Ship, Wallet } from 'lucide-react'
 
 const atalhos = [
-  { href:'/central', titulo:'Importações', descricao:'Acesse o checklist e as ferramentas de importação.', Icon:Ship },
+  { href:'/central/operacoes', titulo:'Importações', descricao:'Veja etapas e próximos marcos por operação.', Icon:Ship },
   { href:'/fiscal/entrada', titulo:'Conferência fiscal', descricao:'Confira o XML e simule a entrada sem lançar.', Icon:FileText },
   { href:'/financeiro/fechamento', titulo:'Fechamento financeiro', descricao:'Baixe um rascunho mensal para conferência.', Icon:Wallet },
 ] as const

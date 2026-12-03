@@ -6,3 +6,4 @@ export async function donoMentorias(db:Prisma.TransactionClient,workspaceId:stri
   where:{workspace_id:workspaceId,user_id:userId,role:'OWNER',workspace:{ativo:true}},select:{id:true},
  }))
 }
+export const colunaAnotacoesMentoriaAusente=(erro:unknown)=>Boolean(erro&&typeof erro==='object'&&'code' in erro&&erro.code==='P2022')

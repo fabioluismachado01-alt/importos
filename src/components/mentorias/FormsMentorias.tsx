@@ -1,7 +1,7 @@
 'use client'
 import { useActionState } from 'react'
 import { cadastrarMentoria,registrarAulaMentoria } from '@/actions/mentorias'
-import { LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
+import { LIMITE_ANOTACOES_MENTORIA,LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
 const inicial={ok:false,mensagem:''}
 const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base font-normal'
 const botao='rounded-lg bg-marinho px-3 py-2 text-sm font-semibold text-white disabled:opacity-50'
@@ -20,7 +20,7 @@ export function CadastroMentoria({hoje}:{hoje:string}){
  </form>
 }
 
-export function ContadorMentoria({id,aulas,inicio,hoje}:{id:string;aulas:number;inicio:string;hoje:string}){
+export function ContadorMentoria({id,aulas,inicio,hoje,anotacoesDisponiveis}:{id:string;aulas:number;inicio:string;hoje:string;anotacoesDisponiveis:boolean}){
  const [e,acao,pendente]=useActionState(registrarAulaMentoria,inicial)
  return <div className="mt-3 space-y-2">
   <p className="text-sm font-semibold text-marinho">{aulas} de {LIMITE_AULAS_MENTORIA} aulas realizadas</p>
@@ -30,7 +30,10 @@ export function ContadorMentoria({id,aulas,inicio,hoje}:{id:string;aulas:number;
     <input type="hidden" name="id" value={id}/><input type="hidden" name="aulas" value={aulas}/>
     <label className="block min-w-0 text-sm font-semibold">Data da aula<input className={campo} type="date" name="data" min={inicio} max={hoje} defaultValue={hoje} required/></label>
     <label className="block min-w-0 text-sm font-semibold">Tema da aula<input className={campo} name="tema" minLength={2} maxLength={120} placeholder="Ex.: Revisão do cálculo de custos" required/></label>
-    <p className="text-xs text-slate-600">Informe só o tema. Não inclua informações pessoais ou sensíveis.</p>
+     {anotacoesDisponiveis?<label className="block min-w-0 text-sm font-semibold">Anotações (opcional)
+      <textarea className={campo} name="anotacoes" maxLength={LIMITE_ANOTACOES_MENTORIA} rows={3} placeholder="Ex.: Revisar o exercício na próxima aula"/>
+     </label>:<p className="text-xs text-slate-600">Anotações indisponíveis nesta versão do banco. Data e tema continuam disponíveis.</p>}
+    <p className="text-xs text-slate-600">Não inclua informações pessoais ou sensíveis.</p>
     <button className={botao} type="submit" disabled={pendente}>{pendente?'Registrando…':'Salvar aula'}</button>
    </form>
   </details>}

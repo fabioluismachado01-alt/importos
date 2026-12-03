@@ -37,3 +37,15 @@ describe('Histórico detalhado de aulas',()=>{
   f.set('data','2026-12-03');f.set('tema','  ');expect(lerAulaMentoria(f,hoje)).toBeNull()
  })
 })
+
+it('aceita anotação opcional em texto e preserva os limites no servidor',()=>{
+ const f=new FormData();f.set('id','aluno-teste');f.set('aulas','2');f.set('tema','Revisão');f.set('data','2026-12-03')
+ const hoje=dataMentoria('2026-12-03')!
+ expect(lerAulaMentoria(f,hoje)?.anotacoes).toBeNull()
+ f.set('anotacoes','  \n  ');expect(lerAulaMentoria(f,hoje)?.anotacoes).toBeNull()
+ f.set('anotacoes','  Linha 1\r\nLinha 2  ');expect(lerAulaMentoria(f,hoje)?.anotacoes).toBe('Linha 1\nLinha 2')
+ f.set('anotacoes','x'.repeat(500));expect(lerAulaMentoria(f,hoje)?.anotacoes?.length).toBe(500)
+ f.set('anotacoes','x'.repeat(501));expect(lerAulaMentoria(f,hoje)).toBeNull()
+ f.set('anotacoes','a\u0000b');expect(lerAulaMentoria(f,hoje)).toBeNull()
+ f.set('anotacoes',new Blob(['teste']),'nota.txt');expect(lerAulaMentoria(f,hoje)).toBeNull()
+})

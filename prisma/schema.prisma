@@ -1199,6 +1199,7 @@ model men_aula {
   numero Int
   data DateTime @db.Date
   tema String @db.VarChar(120)
+  anotacoes String? @db.VarChar(500)
   criado_em DateTime @default(now())
   aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   @@unique([aluno_id, workspace_id, numero])

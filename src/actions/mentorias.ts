@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
 import { lerCadastroMentoria,lerAulaMentoria } from '@/lib/central/mentorias'
-import { donoMentorias,mentoriasHabilitadas } from '@/lib/central/mentorias-server'
+import { colunaAnotacoesMentoriaAusente,donoMentorias,mentoriasHabilitadas } from '@/lib/central/mentorias-server'
 import { emCaixaSerial } from '@/lib/central/saldo-caixa-server'
 type Estado={ok:boolean;mensagem:string}
 const bloqueado={ok:false,mensagem:'Mentorias indisponível para este acesso.'}
@@ -27,7 +27,7 @@ export async function registrarAulaMentoria(_estado:Estado,form:FormData):Promis
  const {workspaceId,user}=await getAuthContext()
  if(!mentoriasHabilitadas())return bloqueado
  const dados=form instanceof FormData?lerAulaMentoria(form):null
- if(!dados)return {ok:false,mensagem:'Informe uma data válida até hoje e o tema da aula.'}
+ if(!dados)return {ok:false,mensagem:'Confira a data, o tema e o limite de 500 caracteres das anotações.'}
  try{
   const r=await emCaixaSerial(async tx=>{
    if(!await donoMentorias(tx,workspaceId,user.id))return 'BLOQUEADO'
@@ -36,12 +36,18 @@ export async function registrarAulaMentoria(_estado:Estado,form:FormData):Promis
     data:{aulas:{increment:1}},
    })
    if(alvo.count!==1)return 'INVALIDO'
-   await tx.men_aula.create({data:{aluno_id:dados.id,workspace_id:workspaceId,numero:dados.aulas+1,data:dados.data,tema:dados.tema}})
+   await tx.men_aula.create({
+    data:{aluno_id:dados.id,workspace_id:workspaceId,numero:dados.aulas+1,data:dados.data,tema:dados.tema,...(dados.anotacoes?{anotacoes:dados.anotacoes}:{})},
+    select:{id:true},
+   })
    return 'GRAVADO'
   })
   if(r==='BLOQUEADO')return bloqueado
   if(r==='INVALIDO')return {ok:false,mensagem:'Confira a data de início da mentoria e se o contador mudou antes de registrar.'}
   revalidatePath('/mentorias')
   return {ok:true,mensagem:'Aula registrada.'}
- }catch{return {ok:false,mensagem:'Não foi possível confirmar a aula. Confira o histórico antes de tentar novamente.'}}
+ }catch(erro){
+  if(colunaAnotacoesMentoriaAusente(erro))return {ok:false,mensagem:'Registro indisponível nesta versão do banco. Nenhuma aula foi lançada.'}
+  return {ok:false,mensagem:'Não foi possível confirmar a aula. Confira o histórico antes de tentar novamente.'}
+ }
 }

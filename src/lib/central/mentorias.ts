@@ -30,9 +30,11 @@ export function lerCadastroMentoria(form:FormData){
  return inicio?{...v.data,inicio,fim:fimMentoria(inicio,v.data.modalidade)}:null
 }
 
+export const LIMITE_ANOTACOES_MENTORIA=500
+
 export function lerAulaMentoria(form:FormData,hoje:Date=hojeMentoria()){
- const v=z.object({id:z.string().min(1).max(64),aulas:z.string().regex(/^\d$/).transform(Number).refine(n=>n<LIMITE_AULAS_MENTORIA),data:z.string(),tema:z.string().trim().min(2).max(120)})
-  .safeParse({id:form.get('id'),aulas:form.get('aulas'),data:form.get('data'),tema:form.get('tema')})
+ const v=z.object({id:z.string().min(1).max(64),aulas:z.string().regex(/^\d$/).transform(Number).refine(n=>n<LIMITE_AULAS_MENTORIA),data:z.string(),tema:z.string().trim().min(2).max(120),anotacoes:z.string().transform(v=>v.replace(/\r\n?/g,'\n').trim()).pipe(z.string().max(LIMITE_ANOTACOES_MENTORIA).refine(v=>!v.includes('\u0000'))).transform(v=>v||null)})
+  .safeParse({id:form.get('id'),aulas:form.get('aulas'),data:form.get('data'),tema:form.get('tema'),anotacoes:form.get('anotacoes')??''})
  if(!v.success)return null
  const data=dataMentoria(v.data.data)
  return data&&data<=hoje?{...v.data,data}:null
