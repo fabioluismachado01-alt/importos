@@ -18,14 +18,14 @@
 
 ## Antes de liberar em produção
 - PR para a `main`, sem push direto. O PR #2 trata da base 1A; coordenar os dois para não repetir mudanças.
-- Validar o backup restaurável, as variáveis de sessão/URL e os 17 arquivos SQL, que não foram aplicados em produção nesta rodada. Conferir as funções na prévia antes de liberar a operação.
+- Validar o backup restaurável, as variáveis de sessão/URL e os arquivos SQL da revisão que for publicada (17 na integração 1B; 22 no lote de 03/12 com kits). Nenhum foi aplicado em produção nesta rodada. Conferir as funções na prévia antes de liberar a operação.
 - Não ativar integrações e flags pendentes com dados reais sem homologação; a Fase 8 (paralelo e conciliação com o Tiny) continua aberta.
 
 ## Pendências de arquitetura (próxima rodada)
-Plano de contas padrão Agilize; est_local; kits e sku_alias; ligação est_lote ↔ rateio_item; reabrir parcela baixada sem conta; B-08 (fixtures reais); R-14 e R-15.
+Veja [Conferência do lote](CONFERENCIA-LOTE.md) para o cadastro do plano contábil, reabertura sem banco, locais e sugestões de SKU por canal. Confirmar códigos oficiais com a Agilize. Continuam pendentes saldos e movimentos por local, baixa automática por apelido, baixa de kits, ligação est_lote ↔ rateio_item, B-08 (fixtures reais anonimizadas) e R-14.
 
 ## Regras que valem para qualquer agente
-- Nenhum SQL em produção por agente. Os 17 arquivos de `prisma/sql` ainda **não** foram aplicados; o Fábio aplica, com backup do dia verificado.
+- Nenhum SQL em produção por agente. As migrações de `prisma/sql` deste upgrade **não** foram aplicadas em produção; o Fábio aplica, com backup do dia verificado.
 - Sem push na main; tudo por PR que o Fábio aprova.
 - Repo público: nada de segredo. Trocar a senha do banco e deixar o repo privado.
 - Nenhuma função existente removida; URLs antigas viram redirect 307 via rotas.ts.

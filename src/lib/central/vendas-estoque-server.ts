@@ -32,7 +32,7 @@ export async function planejarVendas(tx: Prisma.TransactionClient, workspace_id:
   const registros = new Map(gravados.map(g=>[g.chave,g.assinatura]))
   const skus = new Map<string,string[]>()
   for (const p of catalogo) if(p.sku_interno) skus.set(p.sku_interno,[...(skus.get(p.sku_interno)??[]),p.id])
-  return vendas.map(v=>{
+  return vendas.map<Planejada>(v=>{
     const resultado=(status:PreviaVenda['resultado'],detalhe:string,produtoId?:string)=>({linha:{...v,resultado:status,detalhe},produtoId})
     const anterior=registros.get(chave(v))
     if(anterior) {
@@ -42,7 +42,8 @@ export async function planejarVendas(tx: Prisma.TransactionClient, workspace_id:
     if(v.logistica==='FULL')return resultado('FULL','Ignorada: não afeta o estoque próprio.')
     if(!v.apta)return resultado('STATUS','Ignorada pelo status informado.')
     const candidatos=skus.get(v.sku)??[]
-    if(candidatos.length!==1)return resultado('BLOQUEADA',candidatos.length?'SKU duplicado no catálogo.':'SKU ativo não encontrado.')
+    if(candidatos.length>1)return resultado('BLOQUEADA','SKU duplicado no catálogo.')
+    if(candidatos.length===0)return {linha:{...v,resultado:'BLOQUEADA',detalhe:'SKU ativo não encontrado.',skuBloqueio:'AUSENTE'}}
     const id=candidatos[0]
     if(!consumirNaData(lotes,id,v.data,v.quantidade)){
       return resultado('BLOQUEADA','Sem saldo deste SKU na data da venda ('+v.data.split('-').reverse().join('/')+'), considerando as linhas anteriores. Lance o saldo inicial ou a entrada com data até a venda.')

@@ -1,4 +1,4 @@
-import { CabecalhoTela } from '@/components/central/ui'
+import { BotaoLink, CabecalhoTela } from '@/components/central/ui'
 import { getProdutos } from '@/actions/produtos'
 import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { ProdutosView } from '@/components/produtos/ProdutosView'
@@ -14,7 +14,7 @@ export default async function ProdutosPage() {
 
   return (
     <div className="space-y-6">
-      <CabecalhoTela area="Estoque" titulo="Produtos / SKUs" descricao="Catálogo de produtos importados com custos e precificação por canal" />
+      <CabecalhoTela area="Estoque" titulo="Produtos / SKUs" descricao="Catálogo de produtos importados com custos e precificação por canal" acoes={<><BotaoLink href="/estoque/locais">Locais de estoque</BotaoLink><BotaoLink href="/estoque/kits">Kits de produtos</BotaoLink></>} />
       <AlertasCatalogoBanner alertas={alertas} />
       <ProdutosView produtos={produtos} />
     </div>

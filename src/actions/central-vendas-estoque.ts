@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
+import { orientarApelidosNaPrevia } from '@/lib/central/est-sku-alias-server'
 import { alertaTabelaFinanceira, hojeBrasilia } from '@/lib/central/contas'
 import { gravarPlanoVendas, planejarVendas } from '@/lib/central/vendas-estoque-server'
 import { emCaixaSerial } from '@/lib/central/saldo-caixa-server'
@@ -20,7 +21,8 @@ export async function preverVendasEstoque(_: ResultadoVendasEstoque,form:FormDat
     const csv=form.get('csv')
     if(typeof csv!=='string')throw new RangeError('Informe um CSV.')
     const vendas=lerVendasEstoque(csv,hojeBrasilia())
-    const linhas=(await emCaixaSerial(tx=>planejarVendas(tx,workspaceId,vendas))).map(x=>x.linha)
+    const plano=(await emCaixaSerial(tx=>planejarVendas(tx,workspaceId,vendas))).map(x=>x.linha)
+    const linhas=await orientarApelidosNaPrevia(workspaceId,plano)
     const {confirmavel,mensagem}=resumoPlanoVendas(linhas)
     return {ok:true,linhas,csv:csv.replace(/\r\n?/g,'\n'),confirmavel,mensagem}
   } catch(e){return falha(e)}

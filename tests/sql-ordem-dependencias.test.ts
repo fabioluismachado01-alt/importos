@@ -34,7 +34,7 @@ export function dependenciasForaDeOrdem(arquivos: Array<[string, string]>) {
     }
     // FKs são conferidas ao fim do arquivo: dentro do mesmo arquivo a ordem dos comandos é a do Postgres.
     for (const [t, c] of fks) {
-      if (!criadas.has(t)) { if (c !== 'id') problemas.push(`${nome}: FK para ${t}(${c}) em tabela antiga sem chave conhecida`); continue }
+      if (!criadas.has(t)) { if (c !== 'id' && !chaves.get(t)?.has(c)) problemas.push(`${nome}: FK para ${t}(${c}) em tabela antiga sem chave conhecida`); continue }
       if (!chaves.get(t)?.has(c)) problemas.push(`${nome}: FK para ${t}(${c}) sem UNIQUE/PK criado antes`)
     }
   }
@@ -46,6 +46,12 @@ describe('prisma/sql: dependências respeitam a ordem de aplicação', () => {
     const arquivos = readdirSync(DIR).filter(n => n.endsWith('.sql')).sort()
       .map(n => [n, readFileSync(join(DIR, n), 'utf8')] as [string, string])
     expect(dependenciasForaDeOrdem(arquivos)).toEqual([])
+  })
+  it('reconhece índice único criado antes para uma chave composta em tabela existente', () => {
+    const a: [string, string] = ['1_indice.sql', 'CREATE UNIQUE INDEX IF NOT EXISTS produto_catalogo_id_workspace_id_key ON produto_catalogo (id, workspace_id);']
+    const b: [string, string] = ['2_filha.sql', 'CREATE TABLE est_kit_item (p text, w text, FOREIGN KEY (p, w) REFERENCES produto_catalogo(id, workspace_id));']
+    expect(dependenciasForaDeOrdem([a, b])).toEqual([])
+    expect(dependenciasForaDeOrdem([b, a])).toHaveLength(1)
   })
   it('acusa o caso do Revisor (UNIQUE criado no arquivo seguinte)', () => {
     const a: [string, string] = ['1_a.sql', 'BEGIN; CREATE TABLE IF NOT EXISTS fin_p (id text PRIMARY KEY, workspace_id text NOT NULL); COMMIT;']

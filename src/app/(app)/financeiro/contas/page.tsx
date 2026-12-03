@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { alertaTabelaFinanceira, dateSql, hojeBrasilia } from '@/lib/central/contas'
-import { BaixarParcela, FormContaCentral } from '@/components/financeiro/FormContaCentral'
+import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia } from '@/lib/central/contas'
+import { BaixarParcela, FormContaCentral, ReabrirParcelaSemConta } from '@/components/financeiro/FormContaCentral'
 import { Nome } from '@/components/privacidade/Privacidade'
 import { Dinheiro, Quantidade } from '@/components/central/Numeros'
 import { Aviso, BotaoLink, CabecalhoTela, Cartao, FOCO_CLARO, GradeKpi, KpiCockpit, PainelCockpit, Selo, TabelaERP } from '@/components/central/ui'
@@ -37,6 +37,27 @@ async function carregar(workspace_id: string) {
   ])
 }
 
+async function baixasReabriveis(workspace_id: string, ids: string[]) {
+  if (!ids.length) return new Map<string, number>()
+  try {
+    const parcelas = await prisma.fin_parcela.findMany({
+      where: {
+        id: { in: ids }, workspace_id, liquidada_em: { not: null },
+        movimentos: { none: { estorno_de_id: null, estorno: { is: null } } },
+        conciliacoes: { none: { fitid_ativo: { not: null } } },
+      },
+      select: { id: true, _count: { select: { reaberturas: true } } },
+    })
+    return new Map(parcelas.map(p => [p.id, p._count.reaberturas]))
+  } catch (erro) {
+    // A tela de contas continua funcionando antes da migração aditiva da trilha.
+    if (alertaTabelaFinanceira(erro) || (typeof erro === 'object' && erro !== null && 'code' in erro && erro.code === 'P2022')) {
+      return new Map<string, number>()
+    }
+    throw erro
+  }
+}
+
 export default async function ContasCentralPage() {
   const { workspaceId } = await getAuthContext()
   const hoje = hojeBrasilia()
@@ -51,10 +72,13 @@ export default async function ContasCentralPage() {
   }
 
   const [parcelas, pagar, receber] = resultado
-  const bancos = await bancosDoEspaco(workspaceId)
+  const visiveis = parcelas.slice(0, LIMITE)
+  const [bancos, reabriveis] = await Promise.all([
+    bancosDoEspaco(workspaceId),
+    baixasReabriveis(workspaceId, visiveis.filter(p => p.liquidada_em !== null).map(p => p.id)),
+  ])
   const totPagar = pagar._sum.valor_centavos ?? BigInt(0)
   const totReceber = receber._sum.valor_centavos ?? BigInt(0)
-  const visiveis = parcelas.slice(0, LIMITE)
   const hojeSql = dateSql(hoje)
   const vencidas = visiveis.filter(p => !p.liquidada_em && p.vencimento < hojeSql)
   const soma = (tipo: string, lista = visiveis) => lista.filter(p => !p.liquidada_em && p.conta.tipo === tipo).reduce((s, p) => s + p.valor_centavos, BigInt(0))
@@ -86,6 +110,7 @@ export default async function ContasCentralPage() {
               {visiveis.map(item => {
                 const tipo = item.conta.tipo === 'PAGAR' ? 'PAGAR' : 'RECEBER'
                 const atrasada = !item.liquidada_em && item.vencimento < hojeSql
+                const versaoReabertura = reabriveis.get(item.id)
                 return (
                   <tr key={item.id}>
                     <td className="num whitespace-nowrap">{dataBr(item.vencimento)}</td>
@@ -95,7 +120,15 @@ export default async function ContasCentralPage() {
                     <td className="n">{item.numero}</td>
                     <td className={'n ' + (tipo === 'PAGAR' ? 'text-[#B42318]' : 'text-[#1F7A4D]')}><Dinheiro centavos={String(tipo === 'PAGAR' ? -item.valor_centavos : item.valor_centavos)} compacto="nunca" /></td>
                     <td className="min-w-[9rem]">
-                      {item.liquidada_em ? <Selo tom="positivo">{tipo === 'PAGAR' ? 'Paga' : 'Recebida'} em {dataBr(item.liquidada_em)}</Selo> : (
+                      {item.liquidada_em ? (
+                        <>
+                          <Selo tom="positivo">{tipo === 'PAGAR' ? 'Paga' : 'Recebida'} em {dataBr(item.liquidada_em)}</Selo>
+                          {versaoReabertura !== undefined && <details>
+                            <summary className={'flex min-h-9 cursor-pointer list-none items-center text-xs font-semibold text-[#0B1F3A] underline ' + FOCO_CLARO}>Reabrir baixa sem conta</summary>
+                            <div className="mt-2 w-60"><ReabrirParcelaSemConta id={item.id} data={diaIso(item.liquidada_em)} versao={versaoReabertura} /></div>
+                          </details>}
+                        </>
+                      ) : (
                         <details>
                           <summary className={'flex min-h-9 cursor-pointer list-none items-center gap-2 ' + FOCO_CLARO}>
                             <Selo tom={atrasada ? 'negativo' : 'atencao'}>{atrasada ? 'Vencida' : 'Em aberto'}</Selo>

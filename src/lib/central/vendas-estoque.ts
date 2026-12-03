@@ -72,5 +72,5 @@ export function mensagemBaixasGravadas(gravadas: number, bloqueadas: number) {
   return bloqueadas ? base + ' ' + bloqueadas + ' linha(s) bloqueada(s) não foram baixadas; veja a lista.' : base
 }
 
-export type PreviaVenda = VendaEstoque & { resultado: 'APTA' | 'FULL' | 'STATUS' | 'JÁ REGISTRADA' | 'BLOQUEADA'; detalhe: string }
+export type PreviaVenda = VendaEstoque & { resultado: 'APTA' | 'FULL' | 'STATUS' | 'JÁ REGISTRADA' | 'BLOQUEADA'; detalhe: string; skuBloqueio?: 'AUSENTE'; skuSugerido?: string }
 export type ResultadoVendasEstoque = { ok: boolean; mensagem: string; linhas?: PreviaVenda[]; confirmavel?: boolean; csv?: string }

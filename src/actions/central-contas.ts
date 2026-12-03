@@ -95,3 +95,59 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
     return { ok: false, mensagem: 'Não foi possível dar baixa nesta parcela. Confira se ela continua em aberto.' }
   }
 }
+
+/** Desfaz só a marcação manual de baixa sem conta; trilha própria, sem estorno bancário. */
+export async function reabrirParcelaSemContaCentral(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
+  const { workspaceId, user } = await getAuthContext()
+  const id = form.get('parcela')
+  const liquidadaEm = form.get('liquidada_em')
+  const versaoBruta = form.get('versao')
+  const motivoBruto = form.get('motivo')
+  if (typeof id !== 'string' || !id.trim() || id.length > 64 ||
+      typeof liquidadaEm !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(liquidadaEm) ||
+      typeof versaoBruta !== 'string' || !/^\d{1,9}$/.test(versaoBruta)) {
+    return { ok: false, mensagem: 'Parcela inválida. Atualize a lista e tente de novo.' }
+  }
+  const motivo = typeof motivoBruto === 'string' ? motivoBruto.trim() : ''
+  if (motivo.length < 3 || motivo.length > 120 || /[\u0000-\u001f\u007f]/.test(motivo)) {
+    return { ok: false, mensagem: 'Informe um motivo de 3 a 120 caracteres, sem quebra de linha.' }
+  }
+  try {
+    await emCaixaSerial(async tx => {
+      const parcela = await tx.fin_parcela.findFirst({
+        where: { id, workspace_id: workspaceId },
+        select: { liquidada_em: true, _count: { select: { reaberturas: true } } },
+      })
+      if (!parcela?.liquidada_em || diaIso(parcela.liquidada_em) !== liquidadaEm ||
+          parcela._count.reaberturas !== Number(versaoBruta)) {
+        throw new RangeError('A baixa não está mais disponível para reabertura. Atualize a lista.')
+      }
+      const atualizada = await tx.fin_parcela.updateMany({
+        where: {
+          id, workspace_id: workspaceId, liquidada_em: parcela.liquidada_em,
+          movimentos: { none: { estorno_de_id: null, estorno: { is: null } } },
+          conciliacoes: { none: { fitid_ativo: { not: null } } },
+        },
+        data: { liquidada_em: null },
+      })
+      if (atualizada.count !== 1) {
+        throw new RangeError('Não é possível reabrir aqui uma baixa com movimento bancário ou conciliação ativa.')
+      }
+      await tx.fin_parcela_reabertura.create({
+        data: {
+          parcela_id: id, workspace_id: workspaceId, versao: parcela._count.reaberturas + 1,
+          liquidada_em_antes: parcela.liquidada_em, motivo, registrado_por: user.id,
+        },
+      })
+    })
+    revalidatePath(ROTA)
+    revalidatePath('/financeiro/projecao')
+    revalidatePath('/financeiro/ofx')
+    revalidarCentral()
+    return { ok: true, mensagem: 'Parcela reaberta. Nenhum saldo bancário foi alterado.' }
+  } catch (erro) {
+    if (erro instanceof RangeError) return { ok: false, mensagem: erro.message }
+    if (alertaTabelaFinanceira(erro)) return { ok: false, mensagem: 'A reabertura ainda não está habilitada no banco deste ambiente.' }
+    return { ok: false, mensagem: 'Não foi possível reabrir esta parcela. Atualize a lista antes de tentar novamente.' }
+  }
+}
