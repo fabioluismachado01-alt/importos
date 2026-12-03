@@ -7,6 +7,15 @@ import { BaixarParcela, FormContaCentral } from '@/components/financeiro/FormCon
 export const metadata = { title: 'Contas a pagar e receber' }
 const LIMITE = 150
 
+async function bancosDoEspaco(workspace_id: string) {
+  try {
+    return await prisma.fin_caixa.findMany({ where: { workspace_id }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } })
+  } catch (erro) {
+    if (alertaTabelaFinanceira(erro)) return []
+    throw erro
+  }
+}
+
 function dataBr(data: Date) {
   return data.toISOString().slice(0, 10).split('-').reverse().join('/')
 }
@@ -30,7 +39,7 @@ export default async function ContasCentralPage() {
   const hoje = hojeBrasilia()
   const cabecalho = <header><p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Financeiro</p>
     <h1 className="mt-1 text-2xl font-bold text-marinho sm:text-3xl">Contas a pagar e receber</h1>
-    <p className="mt-1 text-sm text-slate-700">Controle parcelas e vencimentos. Dar baixa aqui não movimenta o banco.</p></header>
+    <p className="mt-1 text-sm text-slate-700">Controle parcelas e vencimentos. A baixa pode atualizar o saldo interno, mas não movimenta dinheiro no banco.</p></header>
 
   let resultado: Awaited<ReturnType<typeof carregar>>
   try { resultado = await carregar(workspaceId) } catch (erro) {
@@ -41,6 +50,7 @@ export default async function ContasCentralPage() {
   }
 
   const [parcelas, pagar, receber] = resultado
+  const bancos = await bancosDoEspaco(workspaceId)
   return (
     <div className="space-y-5 pb-6">
       {cabecalho}
@@ -71,7 +81,7 @@ export default async function ContasCentralPage() {
                     <p className="font-mono text-sm font-bold text-marinho">{fmtCentavos(item.valor_centavos)}</p>
                     <p className={'text-xs ' + (atrasada ? 'font-bold text-red-800' : 'text-slate-600')}>{atrasada ? 'Vencida em ' : 'Vence em '}{dataBr(item.vencimento)}</p>
                   </div>
-                  {item.liquidada_em ? <p className="text-xs font-bold text-emerald-800">Baixada em {dataBr(item.liquidada_em)}</p> : <BaixarParcela id={item.id} tipo={tipo} />}
+                  {item.liquidada_em ? <p className="text-xs font-bold text-emerald-800">Baixada em {dataBr(item.liquidada_em)}</p> : <BaixarParcela id={item.id} tipo={tipo} bancos={bancos} />}
                 </li>
               )
             })}

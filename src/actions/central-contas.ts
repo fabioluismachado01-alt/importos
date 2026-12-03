@@ -6,6 +6,9 @@ import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, hojeBrasilia, lerConta, type ResultadoConta } from '@/lib/central/contas'
 
+import { movimentoDeBaixa } from '@/lib/central/movimentos-caixa'
+import { calcularSaldoCaixa, emCaixaSerial } from '@/lib/central/saldo-caixa-server'
+
 const ROTA = '/financeiro/contas'
 
 export async function criarContaCentral(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
@@ -39,19 +42,47 @@ export async function criarContaCentral(_: ResultadoConta, form: FormData): Prom
 }
 
 export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
-  const { workspaceId } = await getAuthContext()
+  const { workspaceId, user } = await getAuthContext()
   const id = form.get('parcela')
+  const contaId = form.get('conta_bancaria') ?? ''
   if (typeof id !== 'string' || !id || id.length > 64) return { ok: false, mensagem: 'Parcela inválida.' }
+  if (typeof contaId !== 'string' || contaId.length > 64) return { ok: false, mensagem: 'Conta bancária inválida.' }
   try {
-    const r = await prisma.fin_parcela.updateMany({
-      where: { id, workspace_id: workspaceId, liquidada_em: null },
-      data: { liquidada_em: dateSql(hojeBrasilia()) },
+    await emCaixaSerial(async tx => {
+      const data = dateSql(hojeBrasilia())
+      if (contaId) {
+        const [parcela, conta] = await Promise.all([
+          tx.fin_parcela.findFirst({
+            where: { id, workspace_id: workspaceId, liquidada_em: null },
+            include: { conta: { select: { tipo: true, descricao: true } } },
+          }),
+          tx.fin_caixa.findFirst({ where: { id: contaId, workspace_id: workspaceId } }),
+        ])
+        if (!parcela) throw new RangeError('Parcela não encontrada ou já baixada.')
+        if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
+        const movimento = movimentoDeBaixa(parcela.conta.tipo, parcela.valor_centavos)
+        if (movimento.centavos < BigInt(0) && (await calcularSaldoCaixa(tx, conta)) < parcela.valor_centavos) {
+          throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')
+        }
+        await tx.fin_movimento_caixa.create({
+          data: {
+            ...movimento, workspace_id: workspaceId, conta_id: contaId, parcela_id: id,
+            chave: 'baixa:' + id, data, descricao: parcela.conta.descricao, registrado_por: user.id,
+          },
+        })
+      }
+      const r = await tx.fin_parcela.updateMany({
+        where: { id, workspace_id: workspaceId, liquidada_em: null }, data: { liquidada_em: data },
+      })
+      if (r.count !== 1) throw new RangeError('Parcela não encontrada ou já baixada.')
     })
-    if (r.count !== 1) return { ok: false, mensagem: 'Parcela não encontrada ou já baixada.' }
     revalidatePath(ROTA)
-    return { ok: true, mensagem: 'Baixa registrada apenas na Central.' }
+    revalidatePath('/financeiro/ofx')
+    if (contaId) revalidatePath('/financeiro/bancos')
+    return { ok: true, mensagem: contaId ? 'Baixa e saldo atualizados na Central.' : 'Baixa registrada sem vincular conta bancária.' }
   } catch (erro) {
-    if (alertaTabelaFinanceira(erro)) return { ok: false, mensagem: 'O ambiente ainda não está habilitado para gravar contas.' }
-    return { ok: false, mensagem: 'Não foi possível dar baixa nesta parcela.' }
+    if (erro instanceof RangeError) return { ok: false, mensagem: erro.message }
+    if (alertaTabelaFinanceira(erro)) return { ok: false, mensagem: 'O ambiente ainda não está habilitado para gravar esta baixa.' }
+    return { ok: false, mensagem: 'Não foi possível dar baixa nesta parcela. Confira se ela continua em aberto.' }
   }
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { criarCaixaCentral, transferirCaixaCentral } from '@/actions/central-caixa'
+import { criarCaixaCentral, registrarRendimentoCentral, transferirCaixaCentral } from '@/actions/central-caixa'
 import type { ResultadoConta } from '@/lib/central/contas'
 
 const inicial: ResultadoConta = { ok: false, mensagem: '' }
@@ -44,6 +44,25 @@ export function FormTransferenciaCaixa({ contas, chave }: { contas: { id: string
         <label className="text-sm font-semibold">Descrição opcional<input name="descricao" maxLength={120} className={campo} /></label>
       </div>
       <button className={botão} disabled={pendente}>{pendente ? 'Registrando…' : 'Registrar transferência'}</button>
+      <Retorno estado={estado} />
+    </>}
+  </form>
+}
+
+
+export function FormRendimentoCaixa({ contas, chave }: { contas: { id: string; nome: string }[]; chave: string }) {
+  const [estado, acao, pendente] = useActionState(registrarRendimentoCentral, inicial)
+  return <form action={acao} className={tela}>
+    <h2 className="text-lg font-bold text-marinho">Rendimento de investimento</h2>
+    <p className="text-sm text-slate-700">Informe o valor já creditado pelo banco. A Central não busca rendimentos automaticamente.</p>
+    {contas.length === 0 ? <p className="text-sm text-slate-600">Cadastre uma conta de investimento para lançar rendimentos.</p> : <>
+      <input name="chave" type="hidden" value={estado.proximaChave ?? chave} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-sm font-semibold">Investimento<select name="conta_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
+        <label className="text-sm font-semibold">Valor do rendimento (R$)<input name="valor" inputMode="decimal" required maxLength={24} placeholder="0,00" className={campo} /></label>
+        <label className="text-sm font-semibold">Descrição opcional<input name="descricao" maxLength={120} className={campo} /></label>
+      </div>
+      <button className={botão} disabled={pendente}>{pendente ? 'Registrando…' : 'Registrar rendimento'}</button>
       <Retorno estado={estado} />
     </>}
   </form>

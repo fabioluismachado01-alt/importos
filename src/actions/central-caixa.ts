@@ -5,11 +5,11 @@ import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
-import { lerCaixa, lerTransferencia, saldoBanco } from '@/lib/central/caixa'
+import { lerCaixa, lerTransferencia } from '@/lib/central/caixa'
+import { lerRendimento } from '@/lib/central/movimentos-caixa'
+import { calcularSaldoCaixa, emCaixaSerial, erroCaixa as erroBanco } from '@/lib/central/saldo-caixa-server'
 
 const ROTA = '/financeiro/bancos'
-const erroBanco = (erro: unknown, code: string) =>
-  typeof erro === 'object' && erro !== null && 'code' in erro && erro.code === code
 
 export async function criarCaixaCentral(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
   const { workspaceId } = await getAuthContext()
@@ -48,11 +48,7 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
           })
           const origem = contas.find(c => c.id === dados.origem_id)
           if (!origem || contas.length !== 2) throw new RangeError('Uma das contas não está disponível neste espaço.')
-          const [entradas, saidas] = await Promise.all([
-            tx.fin_transferencia.aggregate({ where: { workspace_id: workspaceId, destino_id: origem.id }, _sum: { centavos: true } }),
-            tx.fin_transferencia.aggregate({ where: { workspace_id: workspaceId, origem_id: origem.id }, _sum: { centavos: true } }),
-          ])
-          if (saldoBanco(origem.inicial_centavos, entradas._sum.centavos, saidas._sum.centavos) < dados.centavos) {
+          if (await calcularSaldoCaixa(tx, origem) < dados.centavos) {
             throw new RangeError('Saldo registrado insuficiente na conta de origem.')
           }
           await tx.fin_transferencia.create({ data: { ...dados, workspace_id: workspaceId, data: dateSql(hojeBrasilia()) } })
@@ -70,4 +66,39 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
     if (alertaTabelaFinanceira(e)) return { ok: false, mensagem: 'Banco deste ambiente ainda não habilitado para transferências.' }
   }
   return { ok: false, mensagem: 'Não foi possível registrar a transferência. Confira o histórico antes de repetir.' }
+}
+
+
+export async function registrarRendimentoCentral(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
+  const { workspaceId, user } = await getAuthContext()
+  try {
+    const dados = lerRendimento(form)
+    const repetido = await emCaixaSerial(async tx => {
+      const registrado = await tx.fin_movimento_caixa.findUnique({
+        where: { workspace_id_chave: { workspace_id: workspaceId, chave: dados.chave } },
+      })
+      if (registrado) {
+        if (registrado.tipo !== 'RENDIMENTO' || registrado.conta_id !== dados.conta_id ||
+            registrado.centavos !== dados.centavos || registrado.descricao !== dados.descricao) {
+          throw new RangeError('Este formulário já foi usado. Atualize a página.')
+        }
+        return true
+      }
+      const conta = await tx.fin_caixa.findFirst({ where: { id: dados.conta_id, workspace_id: workspaceId, tipo: 'INVESTIMENTO' } })
+      if (!conta) throw new RangeError('Selecione uma conta de investimento deste espaço.')
+      await tx.fin_movimento_caixa.create({
+        data: {
+          ...dados, workspace_id: workspaceId, registrado_por: user.id,
+          tipo: 'RENDIMENTO', data: dateSql(hojeBrasilia()),
+        },
+      })
+      return false
+    })
+    revalidatePath(ROTA)
+    return { ok: true, mensagem: repetido ? 'Rendimento já registrado.' : 'Rendimento registrado na Central.', proximaChave: randomUUID() }
+  } catch (e) {
+    if (e instanceof RangeError) return { ok: false, mensagem: e.message }
+    if (alertaTabelaFinanceira(e)) return { ok: false, mensagem: 'Este ambiente ainda não está habilitado para registrar rendimentos.' }
+    return { ok: false, mensagem: 'Não foi possível registrar o rendimento. Confira o histórico antes de repetir.' }
+  }
 }

@@ -47,11 +47,17 @@ export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string 
   )
 }
 
-export function BaixarParcela({ id, tipo }: { id: string; tipo: 'PAGAR' | 'RECEBER' }) {
+export function BaixarParcela({ id, tipo, bancos }: { id: string; tipo: 'PAGAR' | 'RECEBER'; bancos: { id: string; nome: string }[] }) {
   const [estado, acao, carregando] = useActionState(liquidarParcelaCentral, inicial)
   return (
     <form action={acao}>
       <input name="parcela" value={id} type="hidden" />
+      {bancos.length > 0 && <label className="mb-2 block text-xs text-slate-700">Conta bancária (opcional)
+        <select name="conta_bancaria" className={campo} defaultValue="">
+          <option value="">Não alterar saldo</option>
+          {bancos.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
+        </select>
+      </label>}
       <button type="submit" disabled={carregando} className="min-h-11 rounded-lg border border-slate-400 px-2 text-sm font-semibold text-marinho hover:bg-slate-50 disabled:opacity-50">
         {carregando ? 'Salvando…' : tipo === 'PAGAR' ? 'Marcar paga' : 'Marcar recebida'}
       </button>

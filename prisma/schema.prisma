@@ -1001,6 +1001,9 @@ model fin_parcela {
 
   conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
 
+  movimento fin_movimento_caixa?
+
+  @@unique([id, workspace_id])
   @@unique([conta_id, numero])
   @@index([workspace_id, liquidada_em, vencimento])
 }
@@ -1018,6 +1021,7 @@ model fin_caixa {
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
   origens fin_transferencia[] @relation("FinOrigem")
   destinos fin_transferencia[] @relation("FinDestino")
+  movimentos fin_movimento_caixa[]
 
   @@unique([id, workspace_id])
   @@unique([workspace_id, nome])
@@ -1040,4 +1044,25 @@ model fin_transferencia {
   @@unique([workspace_id, chave])
   @@index([workspace_id, origem_id])
   @@index([workspace_id, destino_id])
+}
+
+model fin_movimento_caixa {
+  id           String   @id @default(cuid())
+  workspace_id String
+  conta_id     String
+  parcela_id   String?
+  chave        String
+  tipo         String
+  data         DateTime @db.Date
+  centavos     BigInt
+  descricao    String
+  registrado_por String
+  created_at   DateTime @default(now())
+
+  conta fin_caixa @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  parcela fin_parcela? @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspace_id, chave])
+  @@unique([parcela_id, workspace_id])
+  @@index([workspace_id, conta_id])
 }
