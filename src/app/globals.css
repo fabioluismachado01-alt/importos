@@ -306,3 +306,16 @@ html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
     animation: ci-shimmer 1.3s linear infinite;
   }
 }
+
+/* Visual b: número igual em todo o app. Telas antigas que já marcam número com
+   font-mono, ou alinham a coluna à direita, passam a usar dígitos tabulares
+   (mesma largura), sem mexer em componente por componente. */
+.font-mono,
+td.text-right, th.text-right,
+td[align="right"], th[align="right"],
+.recharts-cartesian-axis-tick-value,
+.recharts-tooltip-item-value {
+  font-variant-numeric: tabular-nums;
+}
+.font-mono { font-feature-settings: "tnum" 1; letter-spacing: -0.01em; }
+td.text-right { font-family: var(--font-mono); }
