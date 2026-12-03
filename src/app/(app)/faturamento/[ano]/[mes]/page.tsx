@@ -13,7 +13,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { ano, mes } = await params
-  return { title: `${getMesNome(Number(mes))} ${ano} — ImportOS` }
+  return { title: `${getMesNome(Number(mes))} ${ano}` }
 }
 
 export default async function FaturamentoMesPage({ params }: Props) {

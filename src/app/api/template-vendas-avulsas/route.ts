@@ -31,7 +31,7 @@ export async function GET() {
 
   // ── Aba de instruções ──────────────────────────────────────────────────────
   const instrucoes = [
-    ['INSTRUÇÕES — Vendas Avulsas ImportOS'],
+    ['INSTRUÇÕES — Vendas Avulsas · Central do Importador'],
     [''],
     ['Como preencher:'],
     ['• Data         → formato DD/MM/AAAA'],

@@ -1,5 +1,7 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import {
@@ -163,21 +165,14 @@ export function PainelTributarioView({ data }: { data: PainelTributarioData }) {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800">Painel Tributário</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Referência: <strong>{data.mesRefNome}/{data.anoRef}</strong> · Regime: <strong>{regimeLabel}</strong>
-          </p>
-        </div>
-        {guiasUrgentes.length > 0 && (
+      <CabecalhoTela area="Fiscal" titulo="Painel Tributário"
+        descricao={<>Referência: <strong>{data.mesRefNome}/{data.anoRef}</strong> · Regime: <strong>{regimeLabel}</strong></>}
+        acoes={guiasUrgentes.length > 0 && (
           <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-sm text-red-700">
             <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
             <span><strong>{guiasUrgentes.length} guia(s)</strong> vencendo em breve</span>
           </div>
-        )}
-      </div>
+        )} />
 
       {/* Cards de resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

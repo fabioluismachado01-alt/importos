@@ -115,7 +115,7 @@ export async function createWorkspaceAction(data: {
 
   // Verifica se já tem workspace
   const existing = await prisma.workspace_membro.findFirst({ where: { user_id: userId } })
-  if (existing) redirect('/dashboard')
+  if (existing) redirect('/comando')
 
   const slug = slugify(data.nomeEmpresa) + '-' + Date.now().toString(36)
 
@@ -141,5 +141,5 @@ export async function createWorkspaceAction(data: {
     },
   })
 
-  redirect('/dashboard')
+  redirect('/comando')
 }

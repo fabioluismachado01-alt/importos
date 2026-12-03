@@ -1,0 +1,37 @@
+# Backup diário do banco do ImportOS / Central do Importador.
+# Requisitos (feitos pelo Fábio): repositório PRIVADO e os segredos
+#   DIRECT_URL        — conexão direta do Supabase (porta 5432)
+#   BACKUP_PASSPHRASE — senha usada para criptografar o arquivo
+# O arquivo sai criptografado (GPG AES256) e fica 30 dias nos artefatos do GitHub Actions.
+name: backup-diario
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 03:17 em Brasília
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar cliente PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: Gerar e criptografar o backup
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DIRECT_URL" && test -n "$BACKUP_PASSPHRASE"
+          ARQ="central-$(date -u +%Y-%m-%d).dump"
+          /usr/lib/postgresql/17/bin/pg_dump "$DIRECT_URL" --format=custom --no-owner --no-privileges --schema=public -f "$ARQ"
+          test -s "$ARQ"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$ARQ.gpg" "$ARQ"
+          rm "$ARQ"
+          echo "ARQ=$ARQ.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: ${{ env.ARQ }}
+          retention-days: 30

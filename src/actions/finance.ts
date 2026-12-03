@@ -2,22 +2,19 @@
 
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { getAuthContext } from '@/lib/auth'
+import { getAuthContext, exigirWorkspaceDaSessao } from '@/lib/auth'
 import {
-  calcularKPIs, calcularDASVencimento, getDiasNoMes,
-  type LancamentoRaw, type FinanceConfig,
+  calcularDASVencimento, getDiasNoMes,
+  type FinanceConfig,
 } from '@/engines/finance'
 import { estimarAliquotasFuturas } from '@/actions/aliquotas'
+import { montarConfigBase, calcularGravacaoMes } from '@/engines/recalculo-mes'
 import { custoTotalLinha } from '@/lib/ml-calculos'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // =============================================
 // HELPERS
 // =============================================
-
-// Normaliza alíquota para decimal (0.06 = 6%) independente de como foi salva
-function toDecimalAliq(v: number): number {
-  return v > 1 ? v / 100 : v
-}
 
 async function getConfig(workspaceId: string, ano: number): Promise<FinanceConfig> {
   const empresa = await prisma.empresa.findUnique({
@@ -27,19 +24,16 @@ async function getConfig(workspaceId: string, ano: number): Promise<FinanceConfi
   const finConfig = await prisma.finance_config.findUnique({
     where: { workspace_id_ano: { workspace_id: workspaceId, ano } },
   })
-  return {
-    aliquota_simples: toDecimalAliq(empresa?.aliquota_simples ?? 6),
-    percentual_dlr_socio: finConfig?.percentual_dlr_socio ?? 0.5,
-    percentual_reinvestimento: finConfig?.percentual_reinvestimento ?? 0.5,
-    formula_previdencia: finConfig?.formula_previdencia ?? 'PRO_LABORE*0.20+LUCRO_BRUTO*0.11',
-    dias_no_mes: 30,
-    meta_mes: 0,
-    // dlr_modo e dlr_valor_fixo NÃO existem em finance_config (são per-mês em faturamento_mes)
-    // Deixamos undefined para que calcularKPIs use o padrão: percentual_dlr_socio
-  }
+  return montarConfigBase(empresa, finConfig)
 }
 
 export async function recalcularMes(faturamentoId: string, workspaceId: string, ano: number, mes: number) {
+  // B-03: exportada de 'use server' = chamável por POST. Exige sessão do mesmo workspace
+  // e que o mês seja desse workspace. O cálculo abaixo não mudou.
+  await exigirWorkspaceDaSessao(workspaceId)
+  const doWorkspace = await prisma.faturamento_mes.findFirst({ where: { id: faturamentoId, workspace_id: workspaceId }, select: { id: true } })
+  if (!doWorkspace) throw new Error('Mês não encontrado')
+
   const lancamentos = await prisma.lancamento.findMany({
     where: { faturamento_id: faturamentoId, status: 'CONFIRMADO' },
     select: { tipo: true, categoria: true, canal: true, valor: true, data: true, descricao: true },
@@ -55,96 +49,11 @@ export async function recalcularMes(faturamentoId: string, workspaceId: string, 
   })
 
   const config = await getConfig(workspaceId, ano)
-  if (fat) {
-    config.aliquota_simples = toDecimalAliq(fat.aliquota_simples)
-    config.meta_mes = fat.meta_mes
-    config.dias_no_mes = fat.dias_no_mes
-    // Override por mês: propaga modo, percentual custom e valor fixo do mês para o engine
-    config.dlr_modo = (fat.dlr_modo as 'PERCENTUAL' | 'FIXO') ?? 'PERCENTUAL'
-    config.dlr_percentual_custom = fat.dlr_percentual_custom
-    config.dlr_valor_fixo = fat.dlr_valor_fixo
-    // DAS real: só substitui a estimativa no cálculo do lucro depois de pago
-    config.das_valor_real = fat.das_status === 'PAGO' ? fat.das_valor_real : null
-  }
-
-  // ── Parse total_pedidos das descrições dos lançamentos de receita ──────
-  // Cada importação de marketplace salva: "X pedidos" na descrição da receita.
-  // Isso garante que ticket_medio = receita_total / total_pedidos (correto).
-  const PEDIDOS_REGEX = /(\d+)\s+pedidos?/i
-  let total_pedidos = 0
-  lancamentos.forEach(l => {
-    if (l.tipo === 'RECEITA' && l.canal) {
-      const m = l.descricao.match(PEDIDOS_REGEX)
-      if (m) total_pedidos += parseInt(m[1])
-    }
-  })
-  if (total_pedidos > 0) config.total_pedidos = total_pedidos
-
-  const raw: LancamentoRaw[] = lancamentos.map((l) => ({
-    tipo: l.tipo,
-    categoria: l.categoria,
-    canal: l.canal,
-    valor: l.valor,
-    data: l.data,
-  }))
-
-  const kpis = calcularKPIs(raw, config, new Date().getDate())
-  const vencimento = calcularDASVencimento(ano, mes)
+  const data = calcularGravacaoMes(lancamentos, fat, config, ano, mes)
 
   await prisma.faturamento_mes.update({
     where: { id: faturamentoId },
-    data: {
-      receita_total: kpis.receita_total,
-      receita_ml: kpis.receita_ml,
-      receita_magalu: kpis.receita_magalu,
-      receita_casas_bahia: kpis.receita_casas_bahia,
-      receita_amazon: kpis.receita_amazon,
-      receita_shopee: kpis.receita_shopee,
-      receita_tiktok: kpis.receita_tiktok,
-      receita_presencial: kpis.receita_presencial,
-      receita_outros: kpis.receita_outros,
-      desp_armazenagem: kpis.desp_armazenagem,
-      desp_ads_ml: kpis.desp_ads_ml,
-      desp_ads_outros: kpis.desp_ads_outros,
-      desp_custo_produtos: kpis.desp_custo_produtos,
-      desp_tarifas: kpis.desp_tarifas,
-      desp_frete: kpis.desp_frete,
-      desp_fatura_ml: kpis.desp_fatura_ml,
-      desp_outras_taxas: kpis.desp_outras_taxas,
-      desp_outras: kpis.desp_outras,
-      das_valor_calc: kpis.das_valor_calc,
-      das_vencimento: vencimento,
-      desp_pro_labore: kpis.desp_pro_labore,
-      desp_inss: kpis.desp_inss,
-      desp_contabilidade: kpis.desp_contabilidade,
-      desp_erp: kpis.desp_erp,
-      desp_emprestimo: kpis.desp_emprestimo,
-      desp_aluguel: kpis.desp_aluguel,
-      desp_pagina_ml: kpis.desp_pagina_ml,
-      desp_previdencia_privada: kpis.desp_previdencia_privada,
-      desp_fixas_outras: kpis.desp_fixas_outras,
-      ticket_medio: kpis.ticket_medio,
-      lucro_bruto: kpis.lucro_bruto,
-      lucro_liquido: kpis.lucro_liquido,
-      margem_contribuicao: kpis.margem_contribuicao,
-      break_even: kpis.break_even,
-      roas_atual: kpis.roas_atual,
-      dlr_socio: kpis.dlr_socio,
-      reinvestimento: kpis.reinvestimento,
-      // dias_com_venda: calculado abaixo.
-      // Canais consolidados (ML, Shopee, Magalu, TikTok, Avulsas) salvam 1 lançamento
-      // com data 01/mês — se há receita deles, cobrem o mês inteiro → dias_no_mes.
-      // Amazon salva o count real de dias. Usamos o maior entre os dois.
-      dias_com_venda: (() => {
-        const temConsolidado = lancamentos.some(l =>
-          l.tipo === 'RECEITA' &&
-          /\[ML\]|\[Shopee\]|\[Magalu\]|\[TikTok\]|\[Avulsas\]|ML Import/.test(l.descricao)
-        )
-        const diasAmazon = fat?.dias_com_venda ?? 0
-        if (temConsolidado) return fat?.dias_no_mes ?? 30
-        return diasAmazon > 1 ? diasAmazon : (fat?.dias_no_mes ?? 30)
-      })(),
-    },
+    data,
   })
 }
 
@@ -221,6 +130,7 @@ export async function configurarMes(
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -311,6 +221,7 @@ export async function replicarDespesasFixas(ano: number, mes: number) {
   await _replicarFixasParaMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -345,6 +256,7 @@ export async function configurarRetiradaMes(
   await recalcularMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -403,6 +315,7 @@ export async function addLancamento(
   await recalcularMes(fat.id, workspaceId, ano, mes)
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function removeLancamento(lancamentoId: string) {
@@ -420,6 +333,7 @@ export async function removeLancamento(lancamentoId: string) {
 
   revalidatePath(`/faturamento/${lanc.faturamento.ano}/${lanc.faturamento.mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function editarLancamento(
@@ -447,6 +361,7 @@ export async function editarLancamento(
 
   await recalcularMes(lanc.faturamento.id, workspaceId, lanc.faturamento.ano, lanc.faturamento.mes)
   revalidatePath(`/faturamento/${lanc.faturamento.ano}/${lanc.faturamento.mes}`)
+  revalidarCentral()
 }
 
 // =============================================
@@ -474,8 +389,9 @@ export async function upsertDespesaFixaTemplate(data: {
   const { workspaceId } = await getAuthContext()
 
   if (data.id) {
-    await prisma.despesa_fixa_template.update({
-      where: { id: data.id },
+    // Revisor 2: só altera template do próprio workspace
+    const { count } = await prisma.despesa_fixa_template.updateMany({
+      where: { id: data.id, workspace_id: workspaceId },
       data: {
         nome: data.nome,
         valor_padrao: data.valor_padrao,
@@ -484,6 +400,7 @@ export async function upsertDespesaFixaTemplate(data: {
         ativo: data.ativo,
       },
     })
+    if (count === 0) throw new Error('Template não encontrado')
   } else {
     const count = await prisma.despesa_fixa_template.count({ where: { workspace_id: workspaceId } })
     await prisma.despesa_fixa_template.create({
@@ -502,6 +419,7 @@ export async function upsertDespesaFixaTemplate(data: {
 
   revalidatePath('/faturamento')
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 export async function deleteDespesaFixaTemplate(id: string) {
@@ -510,6 +428,7 @@ export async function deleteDespesaFixaTemplate(id: string) {
   if (!t) throw new Error('Template não encontrado')
   await prisma.despesa_fixa_template.delete({ where: { id } })
   revalidatePath('/config')
+  revalidarCentral()
 }
 
 // =============================================
@@ -590,12 +509,14 @@ export async function reajustarDespesaFixa(params: {
 
       await recalcularMes(fat.id, workspaceId, fat.ano, fat.mes)
       revalidatePath(`/faturamento/${fat.ano}/${fat.mes}`)
+      revalidarCentral()
       mesesAtualizados++
     }
   }
 
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 
   return { ok: true, mesesAtualizados }
 }
@@ -625,6 +546,7 @@ export async function registrarPagamentoDAS(ano: number, mes: number, valorPago:
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/config')
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 /**
@@ -644,6 +566,7 @@ export async function cancelarPagamentoDAS(ano: number, mes: number) {
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -674,6 +597,7 @@ export async function fecharMes(ano: number, mes: number) {
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/config/tributario')
+  revalidarCentral()
 }
 
 // =============================================
@@ -690,6 +614,7 @@ export async function reabrirMes(ano: number, mes: number) {
 
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 // =============================================
@@ -751,6 +676,7 @@ export async function updateFinanceConfig(ano: number, data: {
     create: { workspace_id: workspaceId, ano, ...data },
   })
   revalidatePath('/faturamento')
+  revalidarCentral()
 }
 
 export async function getHistoricoAnual(anos?: number[]) {
@@ -774,6 +700,7 @@ export async function upsertHistoricoMensal(
     })
   }
   revalidatePath('/faturamento/crescimento')
+  revalidarCentral()
 }
 
 // Seed com dados históricos reais 2023-2025 (idempotente — não sobrescreve se já existir com fonte SISTEMA)
@@ -832,6 +759,7 @@ export async function seedHistorico2023a2025() {
   }
 
   revalidatePath('/faturamento/crescimento')
+  revalidarCentral()
   return { ok: true, total: historico.length }
 }
 

@@ -3,7 +3,7 @@ import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { getPainelTributarioData } from '@/actions/painel-tributario'
 import { PainelExecutivoView } from '@/components/faturamento/PainelExecutivoView'
 
-export const metadata = { title: 'Painel Executivo — ImportOS' }
+export const metadata = { title: 'Painel Executivo' }
 
 export default async function ExecutivoPage() {
   const ano = new Date().getFullYear()

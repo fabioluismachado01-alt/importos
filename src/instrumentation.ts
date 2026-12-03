@@ -23,7 +23,7 @@ export async function register() {
     }
     isRunning = true
     try {
-      const { runAutoSyncInterno } = await import('@/actions/ml')
+      const { runAutoSyncInterno } = await import('@/lib/ml-server')
       await Promise.race([
         runAutoSyncInterno(),
         new Promise<void>((_, reject) =>

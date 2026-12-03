@@ -78,6 +78,11 @@ model workspace {
   ml_pedidos               ml_pedido[]
   ml_estoques              ml_estoque[]
   fretes_historico         frete_historico[]
+  fin_contas               fin_conta[]
+  fin_caixas               fin_caixa[]
+  est_movimentos           est_movimento[]
+  fis_entradas             fis_entrada_registro[]
+  men_alunos               men_aluno[]
 }
 
 model workspace_membro {
@@ -672,6 +677,9 @@ model produto_catalogo {
   rateio_itens    rateio_item[]
   calculadoras    calculadora_marketplace[]
 
+  est_movimentos est_movimento[]
+  est_lotes est_lote[]
+
   @@index([workspace_id])
 }
 
@@ -966,4 +974,288 @@ model comentario {
   simulacao   simulacao?               @relation(fields: [simulacao_id], references: [id])
   rateio      rateio?                  @relation(fields: [rateio_id], references: [id])
   calculadora calculadora_marketplace? @relation(fields: [calculadora_id], references: [id])
+}
+
+// Central · contas a pagar e receber. Valores persistidos em centavos.
+model fin_conta {
+  id           String   @id @default(cuid())
+  workspace_id String
+  chave        String
+  tipo         String
+  descricao    String
+  contraparte  String?
+  categoria    String?
+  emissao      DateTime @db.Date
+  created_at   DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parcelas fin_parcela[]
+  origemMentoria men_venda?
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, chave])
+}
+
+model fin_parcela {
+  id             String    @id @default(cuid())
+  conta_id       String
+  workspace_id   String
+  numero         Int
+  vencimento     DateTime  @db.Date
+  valor_centavos BigInt
+  liquidada_em   DateTime? @db.Date
+  created_at     DateTime  @default(now())
+
+  conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  movimentos   fin_movimento_caixa[]
+  conciliacoes fin_conciliacao_ofx[]
+
+  @@unique([id, workspace_id])
+  @@unique([conta_id, numero])
+  @@index([workspace_id, liquidada_em, vencimento])
+}
+
+model fin_caixa {
+  id               String   @id @default(cuid())
+  workspace_id     String
+  nome             String
+  banco            String
+  tipo             String
+  aberta_em        DateTime @db.Date
+  inicial_centavos BigInt
+  ofx_conta_hash   String?
+  conta_final      String?  @db.VarChar(4)
+  created_at       DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origens fin_transferencia[] @relation("FinOrigem")
+  destinos fin_transferencia[] @relation("FinDestino")
+  movimentos fin_movimento_caixa[]
+  conciliacoes fin_conciliacao_ofx[]
+  arquivos_ofx fin_ofx_arquivo[]
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, nome])
+}
+
+model fin_transferencia {
+  id           String   @id @default(cuid())
+  workspace_id String
+  chave        String
+  origem_id    String
+  destino_id   String
+  data         DateTime @db.Date
+  centavos     BigInt
+  descricao    String?
+  estorno_de_id String?
+  created_at   DateTime @default(now())
+
+  origem fin_caixa @relation("FinOrigem", fields: [origem_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  destino fin_caixa @relation("FinDestino", fields: [destino_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno_de fin_transferencia? @relation("FinTransfEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    fin_transferencia? @relation("FinTransfEstorno")
+
+  @@unique([id, workspace_id])
+  @@unique([estorno_de_id, workspace_id])
+  @@unique([workspace_id, chave])
+  @@index([workspace_id, origem_id])
+  @@index([workspace_id, destino_id])
+}
+
+model fin_movimento_caixa {
+  id           String   @id @default(cuid())
+  workspace_id String
+  conta_id     String
+  parcela_id   String?
+  chave        String
+  tipo         String
+  data         DateTime @db.Date
+  centavos     BigInt
+  /// Diferença aprovada na conciliação: pago/recebido a mais (juros/multa) ou a menos (desconto).
+  juros_centavos    BigInt @default(0)
+  desconto_centavos BigInt @default(0)
+  descricao    String
+  estorno_de_id String?
+  registrado_por String
+  created_at   DateTime @default(now())
+
+  conta fin_caixa @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  parcela fin_parcela? @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno_de fin_movimento_caixa? @relation("FinMovEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    fin_movimento_caixa? @relation("FinMovEstorno")
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, chave])
+  @@unique([estorno_de_id, workspace_id])
+  @@index([workspace_id, conta_id])
+  @@index([parcela_id, workspace_id])
+}
+
+model fin_conciliacao_ofx {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  conta_id       String
+  parcela_id     String
+  fitid          String
+  fitid_ativo    String?
+  data           DateTime @db.Date
+  centavos       BigInt
+  registrado_por String
+  arquivo_id     String?
+  created_at     DateTime @default(now())
+
+  conta fin_caixa @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  parcela fin_parcela @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  arquivo fin_ofx_arquivo? @relation(fields: [arquivo_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspace_id, conta_id, fitid_ativo])
+  @@index([workspace_id, conta_id, fitid])
+  @@index([parcela_id, workspace_id])
+}
+
+// Arquivo OFX já usado numa conta (dedupe por sha256). Não guarda o conteúdo.
+model fin_ofx_arquivo {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  conta_id       String
+  arquivo_sha256 String
+  arquivo_nome   String   @db.VarChar(255)
+  qtd_linhas     Int
+  registrado_por String
+  created_at     DateTime @default(now())
+
+  conta        fin_caixa             @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  conciliacoes fin_conciliacao_ofx[]
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, conta_id, arquivo_sha256])
+}
+
+model est_movimento {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  produto_id     String
+  chave          String
+  assinatura     String
+  tipo           String
+  data           DateTime @db.Date
+  saldo_anterior Int
+  variacao       Int
+  saldo_posterior Int
+  observacao     String
+  estorno_de_id  String?
+  registrado_por String
+  created_at     DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  produto produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  lote est_lote?
+  baixas est_baixa_lote[]
+  estorno_de est_movimento? @relation("EstMovEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    est_movimento? @relation("EstMovEstorno")
+
+  @@unique([id, workspace_id])
+  @@unique([estorno_de_id, workspace_id])
+  @@unique([workspace_id, chave])
+  @@index([workspace_id, produto_id, data])
+}
+
+model est_lote {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  produto_id     String
+  movimento_id   String
+  data_entrada   DateTime @db.Date
+  inicial        Int
+  saldo          Int
+  custo_un_10000 BigInt
+  created_at     DateTime @default(now())
+
+  produto produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  movimento est_movimento @relation(fields: [movimento_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  baixas est_baixa_lote[]
+
+  @@unique([id, workspace_id])
+  @@unique([movimento_id, workspace_id])
+  @@index([workspace_id, produto_id, saldo])
+}
+
+model est_baixa_lote {
+  id             String @id @default(cuid())
+  workspace_id   String
+  movimento_id   String
+  lote_id        String
+  quantidade     Int
+  custo_un_10000 BigInt
+
+  movimento est_movimento @relation(fields: [movimento_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  lote est_lote @relation(fields: [lote_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([movimento_id, lote_id])
+}
+
+
+// Registro interno de conferência. Não é escrituração nem lançamento.
+model fis_entrada_registro {
+  id               String   @id @default(cuid())
+  workspace_id     String
+  ambiente         String
+  chave            String
+  xml_sha256       String
+  numero           String
+  serie            String
+  emissao          DateTime @db.Date
+  emitente         String
+  quantidade_itens Int
+  total_centavos   BigInt
+  versao_snapshot  Int      @default(1)
+  snapshot         Json
+  registrado_por   String
+  created_at       DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspace_id, ambiente, chave], map: "fis_entrada_registro_workspace_ambiente_chave_key")
+  @@index([workspace_id, created_at(sort: Desc)], map: "fis_entrada_registro_workspace_created_idx")
+}
+
+model men_aluno {
+  id String @id @default(cuid())
+  workspace_id String
+  nome String @db.VarChar(120)
+  modalidade String @db.VarChar(20)
+  inicio DateTime @db.Date
+  fim DateTime @db.Date
+  criado_em DateTime @default(now())
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  historico men_aula[]
+  venda men_venda?
+  @@index([workspace_id, fim, id])
+  @@unique([id, workspace_id])
+}
+
+model men_aula {
+  id String @id @default(cuid())
+  aluno_id String
+  workspace_id String
+  numero Int
+  data DateTime @db.Date
+  tema String @db.VarChar(120)
+  anotacoes String? @db.VarChar(500)
+  criado_em DateTime @default(now())
+  aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([aluno_id, workspace_id, numero])
+}
+
+
+model men_venda {
+  aluno_id String
+  workspace_id String
+  conta_id String
+  criado_em DateTime @default(now())
+  aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  @@id([aluno_id, workspace_id])
+  @@unique([conta_id, workspace_id])
 }

@@ -1,14 +1,18 @@
 'use client'
 
 import { useState, useTransition, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { Search, RefreshCw, Download, Pencil, Check, X, TrendingUp, TrendingDown, Eye, EyeOff, ShoppingBag, CheckCircle2, Calculator, ShoppingCart, Receipt, XCircle, Undo2, Wallet, Percent, Truck, Landmark, Package, Boxes } from 'lucide-react'
 import { CalculadoraVenda, type DadosCalculadora } from './CalculadoraVenda'
 import { sincronizarMLPedidos, editarCustoPedido, salvarCustoLogistica } from '@/actions/ml'
 import type { MLPedidoRow, AdsMes, AdsDiaRow, AdsItemRow, AliquotaMes } from '@/actions/ml'
 import { custoTotalLinha, metricasAds, devolucaoConcluida, perdaDevolucao, resumoAReceber } from '@/lib/ml-calculos'
+import { classificarSyncML } from '@/lib/central/status-sync-ml'
+import { sinalizarSyncML } from '@/components/layout/AppStatusBar'
 import { PageTitle } from '@/components/layout/PageTitle'
+import { usePrivacidade } from '@/components/privacidade/Privacidade'
+import { ROTULO_NIVEL } from '@/lib/privacidade'
 
 function ProdImg({ fotoUrl, titulo, className }: { fotoUrl: string | null; titulo: string; className: string }) {
   const [err, setErr] = useState(false)
@@ -75,7 +79,6 @@ function Delta({ atual, anterior }: { atual: number; anterior: number }) {
 type Periodo = 'hoje' | 'ontem' | '7d' | '30d' | 'mes' | '1ano' | 'personalizado'
 type DashTab = 'faturamento' | 'lucro' | 'vendas' | 'canceladas' | 'logistica' | 'curvaABC'
 type AbcTab = 'faturamento' | 'lucro'
-type Vis = 0 | 1 | 2 | 3
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (v: number) => `${v.toFixed(1)}%`
@@ -163,8 +166,11 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
     return aliquotaSimples / 100
   }
   const router = useRouter()
-  const [busca, setBusca] = useState('')
-  const [periodo, setPeriodo] = useState<Periodo>('hoje')
+  const searchParams = useSearchParams()
+  // V-19: vindo da paleta Ctrl+K (?busca=SKU), abre filtrado e no período de 1 ano
+  const buscaInicial = searchParams.get('busca') ?? ''
+  const [busca, setBusca] = useState(buscaInicial)
+  const [periodo, setPeriodo] = useState<Periodo>(buscaInicial ? '1ano' : 'hoje')
   const [customInicio, setCustomInicio] = useState('')
   const [customFim, setCustomFim] = useState('')
   const [contaFiltro, setContaFiltro] = useState<string>('todas')
@@ -172,9 +178,15 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
   const [custoTemp, setCustoTemp] = useState('')
   const [custosLocais, setCustosLocais] = useState<Record<string, { custo: number; lucro: number; margem: number }>>({})
   const [isPending, startTransition] = useTransition()
-  const [syncMsg, setSyncMsg] = useState('')
+  const [syncMsg, setSyncMsg] = useState<{tipo:'sucesso'|'parcial'|'erro';texto:string}|null>(null)
   const [syncVisivel, setSyncVisivel] = useState(false)
-  const [vis, setVis] = useState<Vis>(0)
+  useEffect(() => {
+    if (syncMsg?.tipo !== 'sucesso') return
+    const timer = window.setTimeout(() => setSyncMsg(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [syncMsg])
+  // V-16: o nível vem do modo privacidade global (mesmos 4 níveis e mesmo botão)
+  const { nivel: vis, ciclar: ciclarPrivacidade } = usePrivacidade()
   const mascaraNome  = (s: string) => vis >= 1 ? '••••••••••' : s
   const mascaraValor = (s: string) => vis >= 2 ? '—' : s
   const [dashTab, setDashTab] = useState<DashTab>('faturamento')
@@ -468,19 +480,26 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
   })()
 
   function handleSync(silencioso = false) {
-    if (!silencioso) { setSyncMsg(''); setSyncVisivel(true) }
+    if (conexoes.length===0) return
+    if (!silencioso) setSyncVisivel(true)
+    setSyncMsg(null)
+    sinalizarSyncML('sincronizando')
     startTransition(async () => {
       try {
-        let total = 0
+        let total = 0, erros = 0
         for (const conn of conexoes) {
           const r = await sincronizarMLPedidos(conn.id, { dias: periodoParaDias(periodo) })
           total += r.sincronizados
+          erros += r.erros
         }
-        setSyncMsg(`✓ ${total} pedidos atualizados`)
+        const tipo=classificarSyncML(total,erros)
+        setSyncMsg({tipo,texto:tipo==='erro'?'Erro na sincronização':erros>0 ? `${total} pedidos atualizados; ${erros} itens com erro.` : `${total} pedidos atualizados`})
+        sinalizarSyncML(tipo)
         router.refresh()
-        setTimeout(() => setSyncMsg(''), 4000)
-      } catch { setSyncMsg('Erro na sincronização') }
-      finally { setSyncVisivel(false) }
+      } catch {
+        setSyncMsg({tipo:'erro',texto:'Erro na sincronização'})
+        sinalizarSyncML('erro')
+      } finally { setSyncVisivel(false) }
     })
   }
 
@@ -673,14 +692,14 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
       {/* ── BANNER DE SINCRONIZAÇÃO ── */}
       {isPending && syncVisivel && (
         <div className="flex items-center gap-2.5 px-4 py-2.5 bg-blue-50 border border-blue-100 rounded-xl">
-          <RefreshCw className="w-3.5 h-3.5 text-blue-600 animate-spin shrink-0" />
+          <RefreshCw className="w-3.5 h-3.5 text-blue-600 motion-safe:animate-spin shrink-0" />
           <span className="text-xs font-bold text-blue-700">Sincronizando pedidos com o Mercado Livre...</span>
         </div>
       )}
       {syncMsg && !isPending && (
-        <div className="flex items-center gap-2.5 px-4 py-2.5 bg-emerald-50 border border-emerald-100 rounded-xl">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="text-xs font-bold text-emerald-700">{syncMsg}</span>
+        <div role={syncMsg.tipo==='erro'?'alert':'status'} className={'flex items-center gap-2.5 rounded-xl border px-4 py-2.5 '+(syncMsg.tipo==='erro'?'bg-red-50 border-red-100 text-red-800':syncMsg.tipo==='parcial'?'bg-amber-50 border-amber-200 text-amber-900':'bg-emerald-50 border-emerald-100 text-emerald-800')}>
+          {syncMsg.tipo==='sucesso'?<CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true"/>:<XCircle className="size-3.5 shrink-0" aria-hidden="true"/>}
+          <span className="text-xs font-bold">{syncMsg.texto}</span>
         </div>
       )}
 
@@ -698,7 +717,8 @@ export function MLPedidosView({ pedidos, conexoes, aliquotaSimples, adsMensais, 
             <Delta atual={totalFat} anterior={antFat} />
           </div>
           <div className="flex items-center gap-1 mt-0.5">
-            <button onClick={() => setVis(v => ((v + 1) % 4) as Vis)}
+            <button type="button" onClick={ciclarPrivacidade}
+              aria-label={`Modo privacidade: ${ROTULO_NIVEL[vis]}. Trocar`}
               className={`p-2 rounded-xl transition-colors ${vis === 0 ? 'text-slate-300 hover:text-white' : 'text-amber-400 bg-amber-400/10'}`}>
               {vis === 0 ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
             </button>

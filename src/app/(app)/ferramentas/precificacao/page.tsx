@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Precificação — ImportOS',
+  title: 'Precificação',
   description: 'Compare margens e ROAS em todos os canais simultaneamente.',
 }
 

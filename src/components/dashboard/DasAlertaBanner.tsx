@@ -1,4 +1,5 @@
 import { AlertTriangle, AlertCircle, Calendar } from 'lucide-react'
+import { Valor } from '@/components/privacidade/Privacidade'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
@@ -56,7 +57,7 @@ export function DasAlertaBanner({ alerta }: Props) {
       </div>
       {valor > 0 && (
         <div className={`shrink-0 text-right`}>
-          <p className={`text-xs font-black font-mono ${text}`}>{brl(valor)}</p>
+          <p className={`text-xs font-black font-mono ${text}`}><Valor>{brl(valor)}</Valor></p>
           <div className="flex items-center gap-1 justify-end mt-0.5">
             <Calendar className={`w-2.5 h-2.5 ${text} opacity-60`} />
             <p className={`text-[9px] font-bold ${text} opacity-60`}>{dataVencFormatada}</p>

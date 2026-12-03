@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 interface AvulsasPayload {
   periodo: { ano: number; mes: number }
@@ -71,6 +72,7 @@ export async function salvarAnaliseAvulsas(dados: AvulsasPayload): Promise<{ ok:
     await recalcularMes(fat.id, workspaceId, ano, mes)
     revalidatePath('/vendas/avulsas')
     revalidatePath('/financeiro')
+    revalidarCentral()
 
     return { ok: true }
   } catch (err) {

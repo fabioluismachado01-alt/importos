@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { upsertFreteDoRateio } from './fretes'
 import { recalcularMes } from './finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -51,6 +52,16 @@ export interface SalvarRateioInput {
 
 export async function salvarRateio(input: SalvarRateioInput) {
   const { workspaceId, user } = await getAuthContext()
+
+  // Revisor 4: todo produto vinculado precisa ser do workspace da sessão
+  const produtoIds = [...new Set(input.itens.map(i => i.produto_id).filter((x): x is string => !!x))]
+  if (produtoIds.length > 0) {
+    const doWorkspace = await prisma.produto_catalogo.findMany({
+      where: { id: { in: produtoIds }, workspace_id: workspaceId },
+      select: { id: true },
+    })
+    if (doWorkspace.length !== produtoIds.length) throw new Error('Produto não encontrado')
+  }
 
   // Calcular peso total e CBM a partir dos itens
   const pesoTotal = input.itens.reduce((acc, i) => acc + (i.peso * i.qty), 0)
@@ -117,6 +128,7 @@ export async function salvarRateio(input: SalvarRateioInput) {
   revalidatePath('/ferramentas/rateio')
   revalidatePath('/ferramentas/impostos')
   revalidatePath('/ferramentas/fretes')
+  revalidarCentral()
   return { ok: true, id: rateio.id }
 }
 
@@ -293,8 +305,9 @@ export async function aplicarCustosRateio(id: string, vigenciaData?: Date) {
   const vigencia = vigenciaData ?? rateio.custo_vigencia_data ?? new Date()
 
   for (const item of itensComProduto) {
-    await prisma.produto_catalogo.update({
-      where: { id: item.produto_id! },
+    // Revisor 4: só grava custo em produto do próprio workspace
+    await prisma.produto_catalogo.updateMany({
+      where: { id: item.produto_id!, workspace_id: workspaceId },
       data: { custo_brl: item.custo_unit_brl! },
     })
   }
@@ -319,6 +332,7 @@ export async function aplicarCustosRateio(id: string, vigenciaData?: Date) {
   revalidatePath('/produtos')
   revalidatePath('/faturamento/dre')
   revalidatePath('/faturamento')
+  revalidarCentral()
   return { ok: true, count: itensComProduto.length }
 }
 
@@ -331,4 +345,5 @@ export async function deletarRateio(id: string) {
   await prisma.rateio.delete({ where: { id } })
   revalidatePath('/ferramentas/rateio')
   revalidatePath('/ferramentas/impostos')
+  revalidarCentral()
 }

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { AmazonAnaliseView } from '@/components/vendas/AmazonAnaliseView'
 
-export const metadata = { title: 'Análise Amazon — ImportOS' }
+export const metadata = { title: 'Análise Amazon' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

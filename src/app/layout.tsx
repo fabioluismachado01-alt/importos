@@ -16,15 +16,24 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "ImportOS",
-    template: "%s — ImportOS",
+    default: "Central do Importador",
+    template: "%s · Central do Importador",
   },
-  description: "Controle total da sua operação de importação.",
+  description: "Sua operação, do contêiner ao lucro.",
+  applicationName: "Central do Importador",
   manifest: "/manifest.json",
+  // V-13: logotipo B (a rota), arquivos em public/brand/ (MARCA.md, seção 1)
+  icons: {
+    icon: [
+      { url: "/brand/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "ImportOS",
+    title: "Central",
   },
   other: {
     "mobile-web-app-capable": "yes",
@@ -39,13 +48,15 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
-        <link rel="icon" type="image/svg+xml" href="/logo-icon.svg" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-        <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
-        <meta name="theme-color" content="#0A7E96" />
+        <meta name="theme-color" content="#0B1F3A" />
+        {/* V-14: antes da pintura, diz se a tela Bem-vindo já apareceu nesta sessão */}
+        <script dangerouslySetInnerHTML={{
+          __html: `try{if(sessionStorage.getItem('ci_bemvindo'))document.documentElement.dataset.bemvindo='visto'}catch(e){}`
+        }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {children}

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { MagaluAnaliseView } from '@/components/vendas/MagaluAnaliseView'
 
-export const metadata = { title: 'Análise Magalu — ImportOS' }
+export const metadata = { title: 'Análise Magalu' }
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
                'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro']

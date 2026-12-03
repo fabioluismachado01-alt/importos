@@ -3,7 +3,7 @@ import { getDIFALData } from '@/actions/difal'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'DIFAL — ImportOS',
+  title: 'DIFAL',
   description: 'Estimativa de DIFAL em vendas interestaduais para consumidor final.',
 }
 

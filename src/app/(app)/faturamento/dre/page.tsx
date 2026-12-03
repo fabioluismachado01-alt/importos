@@ -1,7 +1,7 @@
 import { getDREAnual, getFinanceConfig, getHistoricoAnual } from '@/actions/finance'
 import { DREAnualView } from '@/components/faturamento/DREAnualView'
 
-export const metadata = { title: 'DRE Anual — ImportOS' }
+export const metadata = { title: 'DRE Anual' }
 
 export default async function DREPage() {
   const anoAtual = new Date().getFullYear()

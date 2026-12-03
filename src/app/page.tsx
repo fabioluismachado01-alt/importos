@@ -1,4 +1,19 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+// Site público: continua com a marca ImportOS até o Fábio decidir o destino de
+// importos.com.br (MARCA.md, seção 8). O título não usa o template da Central.
+export const metadata: Metadata = {
+  title: { absolute: "ImportOS" },
+  description: "Controle total da sua operação de importação.",
+  icons: {
+    icon: [
+      { url: "/logo-icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: [{ url: "/icon-192.png", sizes: "192x192" }],
+  },
+};
 
 const features = [
   {

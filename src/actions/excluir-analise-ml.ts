@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 export async function excluirAnaliseMl(ano: number, mes: number): Promise<{ ok: boolean; error?: string }> {
   try {
@@ -23,6 +24,7 @@ export async function excluirAnaliseMl(ano: number, mes: number): Promise<{ ok: 
     await recalcularMes(fat.id, workspaceId, ano, mes)
     revalidatePath('/vendas/ml')
     revalidatePath('/financeiro')
+    revalidarCentral()
 
     return { ok: true }
   } catch (err) {

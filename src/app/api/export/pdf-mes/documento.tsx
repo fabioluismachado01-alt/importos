@@ -10,7 +10,7 @@ const S = StyleSheet.create({
   pageA4:     { padding: 0, fontFamily: 'Helvetica', fontSize: 9, color: '#1e293b', backgroundColor: '#ffffff' },
   // Capa
   capa:       { backgroundColor: '#0f172a', flex: 1, padding: 50, justifyContent: 'space-between' },
-  capaLogo:   { fontSize: 32, fontFamily: 'Helvetica-Bold', color: '#10b981', marginBottom: 4 },
+  capaLogo:   { fontSize: 24, fontFamily: 'Helvetica-Bold', color: '#10b981', marginBottom: 4 },
   capaSub:    { fontSize: 12, color: '#94a3b8', marginBottom: 40 },
   capaMes:    { fontSize: 48, fontFamily: 'Helvetica-Bold', color: '#ffffff', marginBottom: 8 },
   capaAno:    { fontSize: 20, color: '#64748b' },
@@ -141,13 +141,13 @@ export function PDFDocumento({ fat, canaisData, outrosLancamentos, mesNome, ano,
   const rankTextColors = ['#ffffff','#ffffff','#ffffff','#64748b','#64748b']
 
   return (
-    <Document title={`DRE ${mesNome} ${ano} — ImportOS`}>
+    <Document title={`DRE ${mesNome} ${ano} · Central do Importador`}>
 
       {/* ── PÁGINA 1: CAPA ── */}
       <Page size="A4" style={S.pageA4}>
         <View style={S.capa}>
           <View>
-            <Text style={S.capaLogo}>ImportOS</Text>
+            <Text style={S.capaLogo}>Central do Importador</Text>
             <Text style={S.capaSub}>Demonstrativo de Resultado Executivo</Text>
             <Text style={S.capaMes}>{mesNome}</Text>
             <Text style={S.capaAno}>{ano}</Text>
@@ -251,7 +251,7 @@ export function PDFDocumento({ fat, canaisData, outrosLancamentos, mesNome, ano,
 
         </View>
         <View style={S.footer} fixed>
-          <Text style={S.footerText}>ImportOS · Relatório Executivo</Text>
+          <Text style={S.footerText}>Central do Importador · Relatório Executivo</Text>
           <Text style={S.footerText}>{mesNome}/{ano} · Página 2</Text>
         </View>
       </Page>
@@ -300,7 +300,7 @@ export function PDFDocumento({ fat, canaisData, outrosLancamentos, mesNome, ano,
 
         </View>
         <View style={S.footer} fixed>
-          <Text style={S.footerText}>ImportOS · DRE Completa</Text>
+          <Text style={S.footerText}>Central do Importador · DRE Completa</Text>
           <Text style={S.footerText}>{mesNome}/{ano} · Página 3</Text>
         </View>
       </Page>
@@ -367,7 +367,7 @@ export function PDFDocumento({ fat, canaisData, outrosLancamentos, mesNome, ano,
 
           </View>
           <View style={S.footer} fixed>
-            <Text style={S.footerText}>ImportOS · Análise por Canal</Text>
+            <Text style={S.footerText}>Central do Importador · Análise por Canal</Text>
             <Text style={S.footerText}>{mesNome}/{ano} · Página 4</Text>
           </View>
         </Page>

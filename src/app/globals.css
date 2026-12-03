@@ -61,41 +61,43 @@
 }
 
 :root {
-  /* ImportOS Brand — Deep Teal */
-  --background: oklch(0.984 0.003 247);       /* #F8FAFC */
-  --foreground: oklch(0.129 0.021 248);        /* #0F172A */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.021 248);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.021 248);
-  --primary: oklch(0.538 0.13 209);            /* #0A7E96 Deep Teal */
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.94 0.007 248);          /* #E2E8F0 Silver */
-  --secondary-foreground: oklch(0.3 0.02 248);
-  --muted: oklch(0.96 0.005 248);
-  --muted-foreground: oklch(0.52 0.015 248);   /* #64748B */
-  --accent: oklch(0.94 0.007 248);
-  --accent-foreground: oklch(0.3 0.02 248);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.898 0.008 248);            /* #E2E8F0 */
-  --input: oklch(0.898 0.008 248);
-  --ring: oklch(0.538 0.13 209);               /* teal ring */
-  /* Chart — Teal gradient palette */
-  --chart-1: oklch(0.538 0.13 209);            /* #0A7E96 */
-  --chart-2: oklch(0.65 0.13 198);             /* teal-400 */
-  --chart-3: oklch(0.75 0.11 192);             /* cyan-400 */
-  --chart-4: oklch(0.42 0.11 215);             /* #005B70 */
-  --chart-5: oklch(0.82 0.08 188);             /* light cyan */
-  --radius: 0.75rem;                           /* 12px — slightly more rounded */
-  /* Sidebar — Dark Navy */
-  --sidebar: oklch(0.143 0.035 245);           /* #0B1829 */
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.538 0.13 209);    /* teal active */
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.19 0.03 245);      /* hover */
-  --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(0.21 0.03 245);      /* subtle divider */
-  --sidebar-ring: oklch(0.538 0.13 209);
+  /* Central do Importador: marinho, cinza, branco e ouro (MARCA.md, seção 2).
+     Substitui o teal do ImportOS (DECISOES.md, 02/12/2026). */
+  --background: #F6F3EC;                       /* areia */
+  --foreground: #14202E;                       /* tinta */
+  --card: #FFFFFF;
+  --card-foreground: #14202E;
+  --popover: #FFFFFF;
+  --popover-foreground: #14202E;
+  --primary: #0B1F3A;                          /* marinho */
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1ECDF;
+  --secondary-foreground: #14202E;
+  --muted: #FBFAF6;
+  --muted-foreground: #5B6472;                 /* cinza texto, 5,4:1 na areia */
+  --accent: #F7EFD6;                           /* ouro claro */
+  --accent-foreground: #14202E;
+  --destructive: #B42318;
+  --border: #E7E1D2;                           /* divisória decorativa */
+  --input: #8A8270;                            /* borda de campo, 3,8:1 */
+  --ring: #0B1F3A;                             /* foco marinho sobre claro */
+  --chart-1: #0B1F3A;
+  --chart-2: #9E7E17;
+  --chart-3: #1D4E89;
+  --chart-4: #6B87AD;
+  --chart-5: #C9A227;
+  --radius: 0.875rem;                          /* 14px, raio dos cartões */
+  --sidebar: #0B1F3A;
+  --sidebar-foreground: #C9D3E0;
+  --sidebar-primary: #C9A227;                  /* item ativo em ouro */
+  --sidebar-primary-foreground: #0B1F3A;
+  --sidebar-accent: #132B4D;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #132B4D;
+  --sidebar-ring: #C9A227;                     /* foco ouro sobre marinho */
+  /* Movimento (skill animate): ease-out forte para UI, curva de gaveta */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dark {
@@ -142,4 +144,186 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Movimento reduzido: rede de segurança para animações antigas do app. */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* V-14 · Tela Bem-vindo (src/components/layout/BemVindo.tsx).
+   Abertura do app: tela cheia. Trocas de tela depois disso: só o esqueleto. */
+html[data-bemvindo="visto"] .ci-bemvindo { display: none; }
+html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
+
+@keyframes ci-rota { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ci-navio { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes ci-porto { 0%, 100% { opacity: .45; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
+@keyframes ci-sobe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ci-varredura { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+.ci-rota { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ci-rota 1.4s var(--ease-out) forwards; }
+.ci-navio { offset-rotate: 0deg; animation: ci-navio 1.4s var(--ease-out) forwards; }
+.ci-porto { transform-box: fill-box; transform-origin: center; animation: ci-porto 2s ease-in-out infinite; }
+.ci-sobe { animation: ci-sobe 400ms var(--ease-out) both; }
+.ci-varredura { animation: ci-varredura 1.2s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sem rota animada, sem navio, sem pulso: a tela aparece pronta. */
+  .ci-rota { stroke-dashoffset: 0; animation: none; }
+  .ci-navio { display: none; }
+  .ci-porto, .ci-sobe { animation: none; opacity: 1; transform: none; }
+  .ci-varredura { animation: none; width: 100%; opacity: .5; }
+}
+
+/* Modo privacidade: barra de gráfico achatada e listrada (não entrega o valor). */
+.barra-privada {
+  background: repeating-linear-gradient(135deg, #D9D3C4 0 6px, #EEE9DD 6px 12px) !important;
+  box-shadow: none !important;
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Integração · sistema visual da 1B para as telas novas (src/components/central/ui.tsx)
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Números: sempre JetBrains Mono com dígitos de mesma largura. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  letter-spacing: -0.01em;
+}
+
+/* Painel cockpit (Comando, Financeiro): marinho, pontilhado sutil do Bem-vindo,
+   linha dourada fina no topo. Sem vidro fosco. */
+.cockpit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #0B1F3A 0%, #102846 100%);
+  color: #fff;
+}
+.cockpit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, #8FA0B8 1.1px, transparent 1.3px);
+  background-size: 22px 22px;
+  opacity: .15;
+  pointer-events: none;
+}
+.cockpit::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #C9A227 18%, #E0B93A 50%, #C9A227 82%, transparent);
+  pointer-events: none;
+}
+
+/* KPI dentro do cockpit: brilho interno leve, cartão de 14px. */
+.kpi-cockpit {
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / .1);
+  background: #132B4D;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 0 24px rgb(143 160 184 / .07);
+}
+.kpi-cockpit[data-destaque] { border-color: rgb(201 162 39 / .45); }
+.kpi-valor {
+  font-size: clamp(1.05rem, 0.7rem + 1.6vw, 1.6rem);
+  line-height: 1.15;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Tabela padrão ERP: linhas de 36–40 px, cabeçalho fixo marinho, zebra areia leve,
+   totais em mono no rodapé, números à direita. */
+.tabela-erp-wrap {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #E7E1D2;
+  border-radius: 14px;
+  background: #fff;
+}
+.tabela-erp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: #14202E; }
+.tabela-erp thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 38px;
+  padding: 0 12px;
+  background: #0B1F3A;
+  color: #DCE3EC;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.tabela-erp tbody td { height: 38px; padding: 6px 12px; border-top: 1px solid #EFE9DA; vertical-align: middle; }
+.tabela-erp tbody tr:nth-child(even) td { background: #FBFAF6; }
+.tabela-erp tbody tr:hover td { background: #F7EFD6; }
+.tabela-erp tfoot td {
+  height: 40px;
+  padding: 0 12px;
+  border-top: 2px solid #0B1F3A;
+  background: #F6F3EC;
+  font-weight: 700;
+}
+.tabela-erp .n, .tabela-erp th.n {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tabela-erp td.n { font-weight: 600; }
+
+/* Barras crescendo (só na primeira pintura, 30 ms entre uma e outra). */
+@keyframes ci-cresce-y { from { transform: scaleY(0); } }
+@keyframes ci-cresce-x { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ci-cresce-y[data-animar-barra] { transform-origin: bottom; animation: ci-cresce-y 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .ci-cresce-x[data-animar-barra] { transform-origin: left; animation: ci-cresce-x 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+
+/* Esqueleto com brilho passando (sem brilho com movimento reduzido). */
+@keyframes ci-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.ci-shimmer { background: #EFE9DA; }
+@media (prefers-reduced-motion: no-preference) {
+  .ci-shimmer {
+    background: linear-gradient(90deg, #EFE9DA 0%, #EFE9DA 35%, #F8F4EA 50%, #EFE9DA 65%, #EFE9DA 100%);
+    background-size: 200% 100%;
+    animation: ci-shimmer 1.3s linear infinite;
+  }
+}
+
+/* Visual b: número igual em todo o app. Telas antigas que já marcam número com
+   font-mono, ou alinham a coluna à direita, passam a usar dígitos tabulares
+   (mesma largura), sem mexer em componente por componente. */
+.font-mono,
+td.text-right, th.text-right,
+td[align="right"], th[align="right"],
+.recharts-cartesian-axis-tick-value,
+.recharts-tooltip-item-value {
+  font-variant-numeric: tabular-nums;
+}
+.font-mono { font-feature-settings: "tnum" 1; letter-spacing: -0.01em; }
+td.text-right { font-family: var(--font-mono); }
+
+/* Visual c: valor de KPI não estoura no celular. Os cartões antigos com número
+   grande em mono encolhem com a tela em vez de vazar do cartão. */
+.font-mono.text-2xl, .font-mono.text-3xl {
+  font-size: clamp(1.05rem, 0.7rem + 1.6vw, 1.5rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }

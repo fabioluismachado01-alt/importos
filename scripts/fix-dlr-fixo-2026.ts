@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 /**
  * Reseta meses de 2026 que têm dlr_modo='FIXO' para modo PERCENTUAL.
  * Recalcula dlr_socio e reinvestimento usando o percentual global do finance_config.

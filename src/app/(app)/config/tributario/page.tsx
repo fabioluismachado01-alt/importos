@@ -4,7 +4,7 @@ import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { TributarioView } from '@/components/config/TributarioView'
 
-export const metadata = { title: 'Configuração Tributária — ImportOS' }
+export const metadata = { title: 'Configuração Tributária' }
 
 export default async function TributarioPage() {
   const ano = new Date().getFullYear()

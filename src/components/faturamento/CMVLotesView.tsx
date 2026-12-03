@@ -1,8 +1,10 @@
 'use client'
 
+import { CabecalhoTela } from '@/components/central/ui'
+
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Boxes, ChevronDown, ChevronRight, Layers, PackageCheck, Scale, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, Boxes, ChevronDown, ChevronRight, PackageCheck, Scale, CheckCircle2 } from 'lucide-react'
 import { alocarPEPS, consumoNaoRegistrado, chaveMes } from '@/lib/cmv-lotes'
 import { aplicarCustoPEPS } from '@/actions/cmv'
 import type { PainelCMV, SkuCMV } from '@/actions/cmv'
@@ -79,18 +81,10 @@ export function CMVLotesView({ painel }: { painel: PainelCMV }) {
 
   return (
     <div className="space-y-4">
+      <CabecalhoTela area="Estoque" titulo="CMV por lote de importação"
+        descricao="Hoje o custo do lote novo vale para todas as vendas a partir da data de vigência, mesmo enquanto o lote anterior ainda está saindo. Aqui cada unidade vendida consome o lote mais antigo com saldo (PEPS). Informe o estoque de hoje de cada SKU (todas as origens: Full, depósito, Amazon) para calibrar o que saiu sem pedido na Central." />
       <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md text-white">
-        <div className="flex items-center gap-2 mb-1">
-          <Layers className="w-4 h-4 text-ouro" />
-          <h1 className="text-lg font-black tracking-tight">CMV por lote de importação</h1>
-        </div>
-        <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
-          Hoje o custo do lote novo vale para todas as vendas a partir da data de vigência, mesmo enquanto o lote
-          anterior ainda está saindo. Aqui cada unidade vendida consome o lote mais antigo com saldo (PEPS).
-          Informe o estoque de hoje de cada SKU (todas as origens: Full, depósito, Amazon) para calibrar o que saiu
-          sem pedido no ImportOS.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white/5 rounded-xl p-3">
             <p className="text-[9px] font-black uppercase tracking-widest text-slate-300">CMV gravado hoje</p>
             <p className="text-xl font-black">{brl(totGravado)}</p>
@@ -160,7 +154,7 @@ export function CMVLotesView({ painel }: { painel: PainelCMV }) {
       </div>
       <p className="text-[11px] text-slate-400 leading-relaxed">
         Só entram vendas do Mercado Livre (pedidos via API). Vendas antes do primeiro lote ficam com o custo gravado.
-        Sem o estoque de hoje, o cálculo supõe que todo o estoque importado só saiu pelas vendas que o ImportOS conhece.
+        Sem o estoque de hoje, o cálculo supõe que todo o estoque importado só saiu pelas vendas que a Central conhece.
       </p>
     </div>
   )

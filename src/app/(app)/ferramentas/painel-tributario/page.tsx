@@ -3,7 +3,7 @@ import { getPainelTributarioData } from '@/actions/painel-tributario'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Painel Tributário — ImportOS',
+  title: 'Painel Tributário',
   description: 'DAS estimado do mês, histórico de carga tributária e vencimentos.',
 }
 

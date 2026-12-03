@@ -2,7 +2,7 @@
 
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getTokenValido } from '@/actions/ml'
+import { getTokenValido } from '@/lib/ml-server'
 
 const ML_API = 'https://api.mercadolibre.com'
 

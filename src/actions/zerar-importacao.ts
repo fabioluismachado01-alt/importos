@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getAuthContext } from '@/lib/auth'
 import { recalcularMes } from '@/actions/finance'
+import { revalidarCentral } from '@/lib/revalidar-central'
 
 // Mapeamento: marketplace → padrões de descrição reconhecidos
 const PADROES: Record<string, string[]> = {
@@ -103,6 +104,7 @@ export async function zerarImportacaoMarketplace(
   revalidatePath(`/faturamento/${ano}/${mes}`)
   revalidatePath('/faturamento')
   revalidatePath('/dashboard')
+  revalidarCentral()
 
   return { ok: true, deletados: antes, marketplace, mes, ano }
 }

@@ -5,7 +5,7 @@ import { listarRateios } from '@/actions/rateio'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Rateio de Lote — ImportOS',
+  title: 'Rateio de Lote',
   description: 'Calcule o custo real por unidade e simule margens de venda em cada produto do lote.',
 }
 

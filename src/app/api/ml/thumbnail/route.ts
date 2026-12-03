@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getTokenValido } from '@/actions/ml'
+import { getTokenValido } from '@/lib/ml-server'
 
 export async function GET(req: NextRequest) {
   const ids = req.nextUrl.searchParams.get('ids')

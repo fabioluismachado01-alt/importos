@@ -3,7 +3,7 @@ import { getAuthContext } from '@/lib/auth'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Ponto de Recompra — ImportOS',
+  title: 'Ponto de Recompra',
   description: 'Calcule quando fazer o próximo pedido para nunca entrar em ruptura de estoque.',
 }
 

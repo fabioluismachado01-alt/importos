@@ -1,3 +1,5 @@
+// S-05 (R-03): trava contra execução acidental em produção.
+if (!process.env.CONFIRMO_PRODUCAO) { console.error('[trava] Este script ESCREVE no banco de DATABASE_URL/DIRECT_URL. Para rodar de propósito: CONFIRMO_PRODUCAO=1. Agentes nunca rodam com a URL de produção.'); process.exit(1) }
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
 const prisma = new PrismaClient()
@@ -23,7 +25,9 @@ async function main() {
     }
   }
 
-  const hash = await bcrypt.hash('importos2026', 12)
+  const SENHA = process.env.SEED_ADMIN_PASSWORD
+  if (!SENHA || SENHA.length < 12) throw new Error('Defina SEED_ADMIN_PASSWORD (mín. 12 caracteres) para criar o usuário admin')
+  const hash = await bcrypt.hash(SENHA, 12)
   const user = await prisma.user.create({
     data: { email: 'admin@importos.local', password: hash, nome: 'Fabio Machado', role: 'SUPERADMIN' }
   })
@@ -78,7 +82,7 @@ async function main() {
   console.log('\n✅ Seed concluido!')
   console.log('   URL: http://localhost:3001')
   console.log('   Login: admin@importos.local')
-  console.log('   Senha: importos2026\n')
+  console.log('   Senha: a definida em SEED_ADMIN_PASSWORD\n')
 }
 
 main()

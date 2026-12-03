@@ -1,5 +1,7 @@
 'use client'
 
+import { classificarSyncML } from '@/lib/central/status-sync-ml'
+import { sinalizarSyncML } from '@/components/layout/AppStatusBar'
 import { useState, useTransition } from 'react'
 import { ShoppingBag, Plus, Trash2, RefreshCw, ExternalLink, CheckCircle2, AlertCircle, ImageIcon, Zap, Clock } from 'lucide-react'
 import { getMLConnectUrl, desconectarML, sincronizarMLPedidos, backfillFotosPedidos, configurarAutoSync } from '@/actions/ml'
@@ -31,7 +33,7 @@ interface Props {
 
 export function MarketplacesView({ conexoes, mensagem }: Props) {
   const [isPending, startTransition] = useTransition()
-  const [syncStatus, setSyncStatus] = useState<Record<string, 'idle' | 'syncing' | 'done' | 'error'>>({})
+  const [syncStatus, setSyncStatus] = useState<Record<string, 'idle' | 'syncing' | 'done' | 'partial' | 'error'>>({})
   const [syncMsg, setSyncMsg] = useState<Record<string, string>>({})
   const [backfillStatus, setBackfillStatus] = useState<'idle' | 'running' | 'done'>('idle')
   const [autoSyncState, setAutoSyncState] = useState<Record<string, { ativo: boolean; intervalo: number }>>(
@@ -47,14 +49,19 @@ export function MarketplacesView({ conexoes, mensagem }: Props) {
 
   function handleSync(conexaoId: string) {
     setSyncStatus(s => ({ ...s, [conexaoId]: 'syncing' }))
+    setSyncMsg(m=>({...m,[conexaoId]:''}));sinalizarSyncML('sincronizando')
     startTransition(async () => {
       try {
         const result = await sincronizarMLPedidos(conexaoId, { dias: 30 })
-        setSyncStatus(s => ({ ...s, [conexaoId]: 'done' }))
-        setSyncMsg(m => ({ ...m, [conexaoId]: `${result.sincronizados} pedidos sincronizados` }))
+        const tipo=classificarSyncML(result.sincronizados,result.erros)
+        const status=tipo==='sucesso'?'done':tipo==='parcial'?'partial':'error'
+        setSyncStatus(s=>({...s,[conexaoId]:status}))
+        setSyncMsg(m=>({...m,[conexaoId]:status==='error'?'Erro na sincronização':status==='partial'?`${result.sincronizados} pedidos sincronizados; ${result.erros} itens com erro.`:`${result.sincronizados} pedidos sincronizados`}))
+        sinalizarSyncML(tipo)
       } catch {
         setSyncStatus(s => ({ ...s, [conexaoId]: 'error' }))
         setSyncMsg(m => ({ ...m, [conexaoId]: 'Erro na sincronização' }))
+        sinalizarSyncML('erro')
       }
     })
   }
@@ -224,8 +231,8 @@ export function MarketplacesView({ conexoes, mensagem }: Props) {
               </div>
 
               {syncMsg[conn.id] && (
-                <div className={`px-4 py-2 flex items-center gap-1.5 text-xs font-medium border-t border-slate-100 ${
-                  status === 'done' ? 'text-emerald-600 bg-emerald-50' : 'text-red-600 bg-red-50'
+                <div role={status==='error'?'alert':'status'} className={`px-4 py-2 flex items-center gap-1.5 text-xs font-medium border-t border-slate-100 ${
+                  status === 'done' ? 'text-emerald-800 bg-emerald-50' : status==='partial' ? 'text-amber-900 bg-amber-50' : 'text-red-800 bg-red-50'
                 }`}>
                   {status === 'done' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
                   {syncMsg[conn.id]}

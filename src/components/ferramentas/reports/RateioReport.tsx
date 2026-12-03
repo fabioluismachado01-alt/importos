@@ -171,7 +171,7 @@ export function RateioReport({ items, results, params, mode, totalInvestido, tot
 
       {/* FOOTER */}
       <div style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '10px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ fontSize: '7px', color: '#94a3b8', fontWeight: 700 }}>ImportOS — Sistema de Gestão para Importadores · Confidencial</div>
+        <div style={{ fontSize: '7px', color: '#94a3b8', fontWeight: 700 }}>Central do Importador · Namave · Confidencial</div>
         <div style={{ fontSize: '7px', color: '#94a3b8' }}>Relatório de Rateio de Lote · {date}</div>
       </div>
     </div>

@@ -1,3 +1,6 @@
+import { Suspense } from 'react'
+import { RadarEtapas } from '@/components/dashboard/RadarEtapas'
+import { RadarMentorias } from '@/components/dashboard/RadarMentorias'
 import Link from 'next/link'
 import {
   Tag, Ship, Sigma, FileText,
@@ -10,8 +13,11 @@ import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
+import { Valor, Numero, BarraPrivada } from '@/components/privacidade/Privacidade'
+import { Dinheiro } from '@/components/central/Numeros'
+import { AnimacaoBarras } from '@/components/central/AnimacaoBarras'
 
-export const metadata = { title: 'Dashboard — ImportOS' }
+export const metadata = { title: 'Dashboard' }
 
 function brl(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -20,10 +26,10 @@ function brl(v: number) {
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
 const FERRAMENTAS = [
-  { href: '/ferramentas/precificacao', label: 'Calculadora de Precificação', desc: 'Margens e ROAS nos 5 canais',         Icon: Tag,      accent: '#10b981' },
-  { href: '/ferramentas/landed-cost',  label: 'Simulador de Custos', desc: 'Custo de desembarque por modalidade', Icon: Ship,     accent: '#3b82f6' },
-  { href: '/ferramentas/rateio',       label: 'Rateio de Lote', desc: 'Custo real por unidade do lote',      Icon: Sigma,    accent: '#f59e0b' },
-  { href: '/ferramentas/documentacao', label: 'Documentação',   desc: 'PI, CI, PL e Shipping Mark',          Icon: FileText, accent: '#8b5cf6' },
+  { href: '/ferramentas/precificacao', label: 'Calculadora de Precificação', desc: 'Margens e ROAS nos 5 canais',         Icon: Tag,      accent: '#C9A227' },
+  { href: '/ferramentas/landed-cost',  label: 'Simulador de Custos', desc: 'Custo de desembarque por modalidade', Icon: Ship,     accent: '#C9A227' },
+  { href: '/ferramentas/rateio',       label: 'Rateio de Lote', desc: 'Custo real por unidade do lote',      Icon: Sigma,    accent: '#C9A227' },
+  { href: '/ferramentas/documentacao', label: 'Documentação',   desc: 'PI, CI, PL e Shipping Mark',          Icon: FileText, accent: '#C9A227' },
 ]
 
 export default async function DashboardPage() {
@@ -89,9 +95,9 @@ export default async function DashboardPage() {
   }
 
   const dasConfig = {
-    PENDENTE: { label: 'Pendente',  Icon: Clock,         color: 'text-amber-600',  bg: 'bg-amber-50',  border: 'border-amber-200' },
-    PAGO:     { label: 'Pago',      Icon: CheckCircle2,  color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-    VENCIDO:  { label: 'Vencido',   Icon: AlertCircle,   color: 'text-red-600',    bg: 'bg-red-50',    border: 'border-red-200' },
+    PENDENTE: { label: 'Pendente',  Icon: Clock,         selo: 'bg-[#FFF2DC] text-[#9A5B00]' },
+    PAGO:     { label: 'Pago',      Icon: CheckCircle2,  selo: 'bg-[#E7F4EC] text-[#1F7A4D]' },
+    VENCIDO:  { label: 'Vencido',   Icon: AlertCircle,   selo: 'bg-[#FDECEA] text-[#B42318]' },
   }
   const dasStyle = dasConfig[dasStatus as keyof typeof dasConfig] ?? dasConfig.PENDENTE
   const DasIcon  = dasStyle.Icon
@@ -104,76 +110,88 @@ export default async function DashboardPage() {
 
       {/* ── ALERTAS DE CATÁLOGO ── */}
       <AlertasCatalogoBanner alertas={alertas} />
-
       {/* ── HERO: cabeçalho + KPIs do mês ── */}
-      <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md">
+      <section className="cockpit p-4 sm:p-5" aria-label="Comando do mês">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
           <div>
             <div className="flex items-center gap-2">
-              <p className="text-[9px] font-black text-ouro uppercase tracking-widest">
+              <p className="text-[11px] font-bold text-ouro uppercase tracking-[0.14em]">
                 {MESES[mesAtual - 1]} {ano} · Mês atual
               </p>
               {isProvisional && (
                 <span className="text-[8px] font-black bg-white/10 text-slate-200 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Provisório · API ML · {provisional?.pedidos} pedidos
+                  Provisório · API ML · <Numero>{provisional?.pedidos}</Numero> pedidos
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-black text-white tracking-tight mt-1">Dashboard</h1>
+            <h1 className="text-2xl font-black text-white tracking-tight mt-1">Comando</h1>
             <p className="text-xs text-slate-300 mt-0.5">Visão geral da operação — {ano}</p>
           </div>
           <DashboardUsd />
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 [&>*]:min-w-0">
           {/* Receita */}
-          <div className="rounded-xl p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-900/20">
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><TrendingUp className="w-3.5 h-3.5 text-white" /></span>
-              <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Receita bruta</p>
+              <span className="w-7 h-7 rounded-lg bg-ouro/15 flex items-center justify-center" aria-hidden="true"><TrendingUp className="w-3.5 h-3.5 text-ouro" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Receita bruta</p>
             </div>
-            <p className="text-2xl font-black text-white font-mono tracking-tight">{brl(receitaMes)}</p>
-            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : `${brl(receitaAno)} no ano`}</p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={receitaMes} animar="comando:receita" /></p>
+            <p className="text-xs text-[#8FA0B8] mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Dinheiro valor={receitaAno} compacto="sempre" /> no ano</>}</p>
           </div>
 
           {/* Lucro Bruto */}
-          <div className="rounded-xl p-4 bg-white/5 border border-white/10">
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-sky-400/15 flex items-center justify-center"><BarChart3 className="w-3.5 h-3.5 text-sky-300" /></span>
-              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro bruto</p>
+              <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><BarChart3 className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro bruto</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}>{brl(lucroMes)}</p>
-            {receitaMes > 0 && <p className="text-[10px] text-slate-400 mt-0.5">{((lucroMes / receitaMes) * 100).toFixed(1)}% da receita</p>}
+            <p className={`kpi-valor num font-black ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Dinheiro valor={lucroMes} animar="comando:bruto" /></p>
+            {receitaMes > 0 && <p className="text-xs text-[#8FA0B8] mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
           </div>
 
           {/* Lucro Líquido */}
-          <div className="rounded-xl p-4 bg-white/5 border border-ouro/40">
+          <div className="kpi-cockpit p-3 sm:p-4" data-destaque="">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
-              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro líquido</p>
+              <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center" aria-hidden="true"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro líquido</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}>{brl(lucroLiq)}</p>
+            <p className={`kpi-valor num font-black ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Dinheiro valor={lucroLiq} animar="comando:liquido" /></p>
             {cmvMes > 0 && (() => {
               const roi = (lucroLiq / cmvMes) * 100
               return (
-                <p className={`text-[10px] mt-0.5 font-bold ${roi >= 30 ? 'text-emerald-400' : roi >= 10 ? 'text-amber-300' : 'text-red-400'}`}>
-                  ROI {roi.toFixed(1)}% sobre o CMV
+                <p className={`text-xs mt-0.5 font-semibold ${roi >= 0 ? 'text-[#7FD8A8]' : 'text-[#FF9C8F]'}`}>
+                  ROI <Numero>{roi.toFixed(1)}%</Numero> sobre o CMV
                 </p>
               )
             })()}
           </div>
 
           {/* DAS */}
-          <div className={`rounded-xl p-4 border shadow-sm ${dasStyle.bg} ${dasStyle.border}`}>
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-white/70 flex items-center justify-center"><DasIcon className={`w-3.5 h-3.5 ${dasStyle.color}`} /></span>
-              <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">DAS · Simples</p>
+              <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><DasIcon className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">DAS · Simples</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${dasStyle.color}`}>{brl(dasMes)}</p>
-            <p className={`text-[10px] font-black mt-0.5 uppercase ${dasStyle.color}`}>{dasStyle.label}</p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={dasMes} animar="comando:das" /></p>
+            <p className="mt-1"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${dasStyle.selo}`}>{dasStyle.label}</span></p>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Integração 6: Radar de Mentorias e Caixa de 30 dias logo abaixo do painel de KPIs */}
+      <Suspense fallback={null}><RadarMentorias /></Suspense>
+      <Link href="/financeiro/projecao" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E7E1D2] bg-white p-4 text-marinho transition-colors duration-150 hover:border-ouro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F3A] sm:p-5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Comando financeiro</p>
+          <h2 className="font-bold">Caixa de 30 dias</h2>
+          <p className="text-sm text-slate-700">Veja se os próximos recebimentos cobrem os vencimentos.</p>
+        </div>
+        <span className="flex items-center gap-1 text-sm font-bold">Ver projeção <ArrowRight size={16} aria-hidden /></span>
+      </Link>
+
+      <RadarEtapas />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -182,7 +200,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Receita Mensal {ano}</p>
-              <p className="text-lg font-black text-slate-900 font-mono mt-0.5">{brl(receitaAno)} <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
+              <p className="num mt-0.5 text-[clamp(1rem,0.8rem+1vw,1.125rem)] font-black text-slate-900"><Dinheiro valor={receitaAno} /> <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
             </div>
             <Link href="/faturamento"
               className="flex items-center gap-1 text-[9px] font-black text-ouro-escuro hover:text-marinho uppercase tracking-wider transition-colors">
@@ -195,7 +213,7 @@ export default async function DashboardPage() {
               <p className="text-sm font-bold">Nenhum lançamento registrado em {ano}</p>
             </div>
           ) : (
-            <div className="flex items-end gap-2 h-36">
+            <AnimacaoBarras idAnimacao="receita-mensal" className="flex items-end gap-2 h-36">
               {Array.from({ length: 12 }, (_, i) => {
                 const m = meses.find(x => x.mes === i + 1)
                 const isCurrent = i + 1 === mesAtual
@@ -207,10 +225,12 @@ export default async function DashboardPage() {
                     className="flex-1 flex flex-col items-center gap-1.5 group cursor-pointer">
                     <div className="w-full flex flex-col items-center justify-end h-28">
                       {receita > 0 ? (
-                        <div
-                          className="w-full rounded-t-lg transition-all duration-300 group-hover:brightness-110"
+                        <BarraPrivada
+                          eixo="y"
+                          pct={barH}
+                          className="ci-cresce-y w-full rounded-t-lg motion-safe:transition-[filter] motion-safe:duration-300 group-hover:brightness-110"
                           style={{
-                            height: `${barH}%`,
+                            ['--i' as string]: i,
                             background: isCurrent
                               ? 'linear-gradient(180deg, #E0B93A 0%, #C9A227 100%)'
                               : 'linear-gradient(180deg, #1E3A64 0%, #0B1F3A 100%)',
@@ -227,7 +247,7 @@ export default async function DashboardPage() {
                   </Link>
                 )
               })}
-            </div>
+            </AnimacaoBarras>
           )}
 
           <div className="flex items-center gap-4 mt-3 pt-3 border-t border-slate-100">
@@ -241,7 +261,7 @@ export default async function DashboardPage() {
             </div>
             <div className="ml-auto">
               <span className="text-[8px] font-black text-slate-400">Lucro Bruto Acumulado: </span>
-              <span className={`text-[9px] font-black font-mono ${lucroAno >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>{brl(lucroAno)}</span>
+              <span className={`text-[9px] font-black font-mono ${lucroAno >= 0 ? 'text-emerald-600' : 'text-red-600'}`}><Valor>{brl(lucroAno)}</Valor></span>
             </div>
           </div>
         </div>
@@ -251,15 +271,15 @@ export default async function DashboardPage() {
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Acesso Rápido</p>
 
           {[
-            { href: '/marketplaces/pedidos', label: 'Vendas',           desc: 'ML, Shopee e demais canais',      Icon: ShoppingBag, color: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
-            { href: '/faturamento',          label: 'Faturamento',       desc: 'Receitas, DAS e despesas',        Icon: DollarSign,  color: 'bg-gradient-to-br from-marinho-2 to-marinho' },
-            { href: '/vendas',               label: 'Análise de Vendas', desc: 'Importar relatórios dos canais',  Icon: BarChart3,   color: 'bg-gradient-to-br from-violet-400 to-violet-600' },
-            { href: '/produtos',             label: 'Produtos / SKUs',   desc: 'Catálogo com custos e margens',   Icon: Package,     color: 'bg-gradient-to-br from-ouro to-ouro-escuro' },
+            { href: '/marketplaces/pedidos', label: 'Vendas',           desc: 'ML, Shopee e demais canais',      Icon: ShoppingBag, color: 'bg-marinho' },
+            { href: '/faturamento',          label: 'Faturamento',       desc: 'Receitas, DAS e despesas',        Icon: DollarSign,  color: 'bg-marinho' },
+            { href: '/vendas',               label: 'Análise de Vendas', desc: 'Importar relatórios dos canais',  Icon: BarChart3,   color: 'bg-marinho' },
+            { href: '/produtos',             label: 'Produtos / SKUs',   desc: 'Catálogo com custos e margens',   Icon: Package,     color: 'bg-marinho' },
           ].map(({ href, label, desc, Icon, color }) => (
             <Link key={href} href={href}
               className="flex items-center gap-3 bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 hover:shadow-md hover:-translate-y-0.5 transition-all group">
               <div className={`w-8 h-8 ${color} rounded-lg flex items-center justify-center shrink-0`}>
-                <Icon className="w-4 h-4 text-white" />
+                <Icon className="w-4 h-4 text-ouro" aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-black text-slate-800">{label}</p>
@@ -280,8 +300,8 @@ export default async function DashboardPage() {
               className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
               <div className="h-1" style={{ backgroundColor: accent }} />
               <div className="p-4 flex-1 flex flex-col">
-                <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: `${accent}18` }}>
-                  <Icon className="w-4 h-4" style={{ color: accent }} />
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: '#F7EFD6' }}>
+                  <Icon className="w-4 h-4 text-[#0B1F3A]" aria-hidden="true" />
                 </div>
                 <p className="font-black text-slate-900 text-sm">{label}</p>
                 <p className="text-[10px] text-slate-400 mt-0.5 flex-1 leading-relaxed">{desc}</p>

@@ -2,7 +2,7 @@ import { getSocios } from '@/actions/config'
 import { getDREAnual } from '@/actions/finance'
 import { SociosView } from '@/components/config/SociosView'
 
-export const metadata = { title: 'Retirada dos Sócios — ImportOS' }
+export const metadata = { title: 'Retirada dos Sócios' }
 
 export default async function SociosPage() {
   const ano = new Date().getFullYear()
