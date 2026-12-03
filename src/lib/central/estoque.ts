@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const tipos = ['ENTRADA', 'SAIDA', 'INVENTARIO'] as const
+const tipos = ['ENTRADA', 'SAIDA', 'INVENTARIO', 'SALDO_INICIAL'] as const
 export type TipoEstoque = typeof tipos[number]
 
 export function lerMovimentoEstoque(form: FormData) {
@@ -25,7 +25,8 @@ export function lerMovimentoEstoque(form: FormData) {
 }
 
 export function calcularVariacaoEstoque(tipo: TipoEstoque, quantidade: number, saldo: number) {
-  const variacao = tipo === 'INVENTARIO' ? quantidade - saldo : tipo === 'ENTRADA' ? quantidade : -quantidade
+  // SALDO_INICIAL é uma entrada com data informada (abertura do estoque / migração do Tiny).
+  const variacao = tipo === 'INVENTARIO' ? quantidade - saldo : tipo === 'ENTRADA' || tipo === 'SALDO_INICIAL' ? quantidade : -quantidade
   if (!Number.isSafeInteger(saldo) || saldo < 0 || !Number.isSafeInteger(quantidade) || quantidade < 0 || saldo + variacao > 1_000_000_000) {
     throw new RangeError('Saldo ou quantidade inválida.')
   }

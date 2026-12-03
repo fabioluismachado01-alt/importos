@@ -16,6 +16,14 @@ describe('Central · estoque próprio e custo por lote', () => {
     expect(calcularVariacaoEstoque('INVENTARIO',12,8)).toEqual({variacao:4,saldoPosterior:12})
     expect(() => calcularVariacaoEstoque('SAIDA',9,8)).toThrow(/insuficiente/)
   })
+  it('saldo inicial é entrada com custo obrigatório (abertura do estoque)', () => {
+    const f = new FormData()
+    for (const [k,v] of Object.entries({chave:'d899ac0d-126e-4e52-b241-71eca2ccdefc',produto_id:'p1',tipo:'SALDO_INICIAL',quantidade:'7',custo:'3,5',observacao:'Saldo Tiny 30/11'})) f.set(k,v)
+    expect(lerMovimentoEstoque(f)).toMatchObject({tipo:'SALDO_INICIAL',quantidade:7,custoUn:BigInt(35000)})
+    expect(calcularVariacaoEstoque('SALDO_INICIAL',7,2)).toEqual({variacao:7,saldoPosterior:9})
+    f.set('quantidade','0')
+    expect(() => lerMovimentoEstoque(f)).toThrow(/maior que zero/)
+  })
   it('baixa o saldo mais antigo primeiro, usando o custo de cada lote', () => {
     const lotes=[{id:'antigo',saldo:5,custo_un_10000:BigInt(123456)},{id:'novo',saldo:5,custo_un_10000:BigInt(140000)}]
     expect(consumirLotesEmOrdem(lotes,7)).toEqual([{loteId:'antigo',quantidade:5,custoUnitario:BigInt(123456)},{loteId:'novo',quantidade:2,custoUnitario:BigInt(140000)}])

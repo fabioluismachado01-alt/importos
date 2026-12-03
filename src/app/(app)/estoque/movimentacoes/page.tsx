@@ -8,7 +8,7 @@ import { FormMovimentoEstoque } from '@/components/estoque/FormMovimentoEstoque'
 import { PainelEstoque, type DiaEstoque } from '@/components/estoque/PainelEstoque'
 
 export const metadata = { title: 'Movimentações e inventário' }
-const tipoRotulo: Record<string, string> = { ENTRADA: 'Entrada', SAIDA: 'Saída', INVENTARIO: 'Inventário' }
+const tipoRotulo: Record<string, string> = { ENTRADA: 'Entrada', SAIDA: 'Saída', INVENTARIO: 'Inventário', SALDO_INICIAL: 'Saldo inicial' }
 const dataBr = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/')
 
 function gerarDias(): DiaEstoque[] {

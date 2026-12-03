@@ -12,6 +12,12 @@ export async function gravarMovimentoEstoqueTx(tx: Prisma.TransactionClient, esc
   const { variacao, saldoPosterior } = calcularVariacaoEstoque(d.tipo, d.quantidade, anterior)
   if (variacao > 0 && d.custoUn === null) throw new RangeError('Informe o custo unitário das unidades que entrarão no estoque.')
   const data = escopo.data
+  if (d.tipo === 'SALDO_INICIAL') {
+    const ja = await tx.est_movimento.findFirst({
+      where: { workspace_id: escopo.workspaceId, produto_id: escopo.produtoId, tipo: 'SALDO_INICIAL' }, select: { id: true },
+    })
+    if (ja) throw new RangeError('Este produto já tem saldo inicial. Para corrigir, estorne o lançamento anterior.')
+  }
   const mov = await tx.est_movimento.create({
     data: {
       workspace_id: escopo.workspaceId, produto_id: escopo.produtoId, chave: d.chave, assinatura,

@@ -23,15 +23,16 @@ export function FormMovimentoEstoque({ chave, produtos, hoje }: { chave: string;
         </label>
         <label className="text-sm font-semibold">Tipo
           <select name="tipo" value={tipo} onChange={e => setTipo(e.target.value as TipoEstoque)} className={campo}>
-            <option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option><option value="INVENTARIO">Contagem de inventário</option>
+            <option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option><option value="INVENTARIO">Contagem de inventário</option><option value="SALDO_INICIAL">Saldo inicial (abertura)</option>
           </select>
         </label>
         <label className="text-sm font-semibold">{tipo === 'INVENTARIO' ? 'Quantidade contada' : 'Unidades do movimento'}
           <input name="quantidade" className={campo} type="number" min={tipo === 'INVENTARIO' ? 0 : 1} max={1000000} step={1} required />
         </label>
         {tipo !== 'SAIDA' && <label className="text-sm font-semibold">Custo unitário das unidades novas (R$)
-          <input name="custo" className={campo} maxLength={25} inputMode="decimal" placeholder="Ex.: 12,3456" required={tipo === 'ENTRADA'} />
+          <input name="custo" className={campo} maxLength={25} inputMode="decimal" placeholder="Ex.: 12,3456" required={tipo === 'ENTRADA' || tipo === 'SALDO_INICIAL'} />
           {tipo === 'INVENTARIO' && <span className="text-xs text-slate-600">Obrigatório se a contagem aumentar o saldo.</span>}
+          {tipo === 'SALDO_INICIAL' && <span className="text-xs text-slate-600">Use a data do saldo (ex.: último dia do mês anterior) para baixar as vendas do mês corrente.</span>}
         </label>}
         <label className="text-sm font-semibold">Data do movimento
           <input name="data" type="date" className={campo} defaultValue={hoje} max={hoje} required />

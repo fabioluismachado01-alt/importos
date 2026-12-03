@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS est_movimento (
   produto_id text NOT NULL REFERENCES produto_catalogo(id) ON DELETE RESTRICT ON UPDATE CASCADE,
   chave text NOT NULL,
   assinatura text NOT NULL,
-  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVENTARIO')),
+  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVENTARIO', 'SALDO_INICIAL')),
   data date NOT NULL,
   saldo_anterior integer NOT NULL CHECK (saldo_anterior >= 0),
   variacao integer NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS est_movimento (
   UNIQUE (id, workspace_id),
   UNIQUE (workspace_id, chave),
   CHECK (saldo_posterior = saldo_anterior + variacao),
-  CHECK ((tipo = 'ENTRADA' AND variacao > 0) OR (tipo = 'SAIDA' AND variacao < 0) OR tipo = 'INVENTARIO')
+  CHECK ((tipo IN ('ENTRADA', 'SALDO_INICIAL') AND variacao > 0) OR (tipo = 'SAIDA' AND variacao < 0) OR tipo = 'INVENTARIO')
 );
 
 CREATE TABLE IF NOT EXISTS est_lote (
