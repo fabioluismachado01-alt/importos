@@ -1064,6 +1064,9 @@ model fin_movimento_caixa {
   tipo         String
   data         DateTime @db.Date
   centavos     BigInt
+  /// Diferença aprovada na conciliação: pago/recebido a mais (juros/multa) ou a menos (desconto).
+  juros_centavos    BigInt @default(0)
+  desconto_centavos BigInt @default(0)
   descricao    String
   registrado_por String
   created_at   DateTime @default(now())

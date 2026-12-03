@@ -30,11 +30,12 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
       if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
       if (linha.data < conta.aberta_em) throw new RangeError('A linha é anterior à abertura registrada nesta conta.')
       const movimento = conferirParcelaOfx(linha, { ...parcela, tipo: parcela.conta.tipo })
+      const vinculo = { conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, data: linha.data, centavos: linha.centavos }
       if (movimento.centavos < BigInt(0) && await calcularSaldoCaixa(tx, conta) < parcela.valor_centavos) {
         throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')
       }
       await tx.fin_conciliacao_ofx.create({
-        data: { ...linha, workspace_id: workspaceId, registrado_por: user.id },
+        data: { ...vinculo, workspace_id: workspaceId, registrado_por: user.id },
       })
       await tx.fin_movimento_caixa.create({
         data: {
@@ -52,7 +53,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
     })
     revalidatePath('/financeiro/bancos')
     revalidatePath('/financeiro/contas')
-    return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : 'Linha conciliada. Saldo e parcela atualizados na Central.' }
+    return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : linha.aprovarDiferenca ? 'Diferença aprovada e linha conciliada. Saldo e parcela atualizados na Central.' : 'Linha conciliada. Saldo e parcela atualizados na Central.' }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }
     if (erroCaixa(e, 'P2002')) return { ok: false, mensagem: 'O vínculo ou a baixa já existe. Nenhum lançamento duplicado foi feito.' }

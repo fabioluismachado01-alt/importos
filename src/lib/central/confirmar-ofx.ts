@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { dateSql } from './contas'
 import { movimentoDeBaixa } from './movimentos-caixa'
+import { lerTolerancia } from './conciliar-ofx'
 
 const entrada = z.object({
   conta_id: z.string().min(1).max(64),
@@ -17,15 +18,40 @@ export function lerVinculoOfx(form: FormData, hoje: string) {
   if (!Number.isFinite(data.getTime()) || data.toISOString().slice(0, 10) !== r.data.data || r.data.data > hoje) {
     throw new RangeError('Informe uma data de extrato válida, até hoje.')
   }
-  return { ...r.data, data, centavos: BigInt(r.data.centavos) }
+  return {
+    ...r.data, data, centavos: BigInt(r.data.centavos),
+    toleranciaDias: lerTolerancia(form.get('tolerancia')),
+    aprovarDiferenca: form.get('aprovar_diferenca') === '1',
+  }
 }
 
+const DIA = 86_400_000
+const ZERO = BigInt(0)
+
+/**
+ * Revalida a linha do extrato contra a parcela no servidor:
+ * - direção (sinal) igual à da parcela, sempre;
+ * - data dentro da tolerância de dias (padrão ±5);
+ * - valor diferente só com aprovação explícita, registrado como juros/multa (a mais) ou desconto (a menos).
+ * O movimento grava o valor que de fato passou no banco.
+ */
 export function conferirParcelaOfx(
-  linha: { data: Date; centavos: bigint },
+  linha: { data: Date; centavos: bigint; toleranciaDias?: number; aprovarDiferenca?: boolean },
   parcela: { vencimento: Date; valor_centavos: bigint; tipo: string },
 ) {
   const m = movimentoDeBaixa(parcela.tipo, parcela.valor_centavos)
-  if (linha.centavos !== m.centavos) throw new RangeError('Valor ou direção do extrato não corresponde à parcela.')
-  if (linha.data.getTime() !== parcela.vencimento.getTime()) throw new RangeError('A data do extrato não corresponde ao vencimento.')
-  return m
+  if ((linha.centavos < ZERO) !== (m.centavos < ZERO)) throw new RangeError('A direção do extrato (entrada/saída) não corresponde à parcela.')
+  const tolerancia = linha.toleranciaDias ?? 5
+  const dias = Math.round(Math.abs(linha.data.getTime() - parcela.vencimento.getTime()) / DIA)
+  if (dias > tolerancia) throw new RangeError('A data do extrato está a ' + dias + ' dias do vencimento (tolerância de ' + tolerancia + ').')
+  const abs = (v: bigint) => (v < ZERO ? -v : v)
+  const dif = abs(linha.centavos) - abs(m.centavos)
+  if (dif !== ZERO && !linha.aprovarDiferenca) {
+    throw new RangeError('VALOR DIFERENTE: aprove a diferença como ' + (dif > ZERO ? 'juros/multa' : 'desconto') + ' para dar baixa.')
+  }
+  if (abs(linha.centavos) === ZERO) throw new RangeError('Linha sem valor.')
+  return {
+    tipo: m.tipo, centavos: linha.centavos,
+    juros_centavos: dif > ZERO ? dif : ZERO, desconto_centavos: dif < ZERO ? -dif : ZERO,
+  }
 }

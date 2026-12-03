@@ -7,19 +7,31 @@ function linha(overrides: Record<string,string> = {}) {
   return lerVinculoOfx(form,'2026-12-03')
 }
 const pagar = { vencimento: new Date('2026-12-02T00:00:00Z'), valor_centavos: BigInt(4105), tipo: 'PAGAR' }
+const receber = { ...pagar, tipo: 'RECEBER' }
+const z = BigInt(0)
 
 describe('Vínculo confirmado de OFX', () => {
-  it('revalida valor, sinal e data contra a parcela', () => {
-    expect(conferirParcelaOfx(linha(), pagar)).toEqual({tipo:'PAGAMENTO',centavos:BigInt(-4105)})
+  it('revalida direção e tolerância de dias (padrão ±5)', () => {
+    expect(conferirParcelaOfx(linha(), pagar)).toEqual({tipo:'PAGAMENTO',centavos:BigInt(-4105),juros_centavos:z,desconto_centavos:z})
     expect(() => conferirParcelaOfx(linha({centavos:'4105'}), pagar)).toThrow(/direção/)
-    expect(() => conferirParcelaOfx(linha({centavos:'-4106'}), pagar)).toThrow(/valor/i)
-    expect(() => conferirParcelaOfx(linha({data:'2026-12-03'}), pagar)).toThrow(/data/)
+    expect(conferirParcelaOfx(linha({data:'2026-11-27'}), pagar).tipo).toBe('PAGAMENTO')
+    expect(() => conferirParcelaOfx(linha({data:'2026-11-26'}), pagar)).toThrow(/tolerância de 5/)
+    expect(() => conferirParcelaOfx(linha({data:'2026-12-01',tolerancia:'0'}), pagar)).toThrow(/tolerância de 0/)
   })
-  it('preserva o FITID e recusa datas futuras e valores não inteiros', () => {
+  it('valor diferente só com aprovação, gravando juros ou desconto e o valor real do banco', () => {
+    expect(() => conferirParcelaOfx(linha({centavos:'-4106'}), pagar)).toThrow(/VALOR DIFERENTE.*juros/)
+    expect(conferirParcelaOfx(linha({centavos:'-4300',aprovar_diferenca:'1'}), pagar))
+      .toEqual({tipo:'PAGAMENTO',centavos:BigInt(-4300),juros_centavos:BigInt(195),desconto_centavos:z})
+    expect(conferirParcelaOfx(linha({centavos:'4000',aprovar_diferenca:'1'}), receber))
+      .toEqual({tipo:'RECEBIMENTO',centavos:BigInt(4000),juros_centavos:z,desconto_centavos:BigInt(105)})
+  })
+  it('preserva o FITID e recusa datas futuras, valores não inteiros e tolerância inválida', () => {
     expect(linha().fitid).toBe('0001')
+    expect(linha().toleranciaDias).toBe(5)
     expect(() => linha({data:'2026-12-04'})).toThrow()
     expect(() => linha({data:'2026-11-31'})).toThrow()
     expect(() => linha({centavos:'1.3'})).toThrow()
     expect(() => linha({fitid:' '})).toThrow()
+    expect(() => linha({tolerancia:'99'})).toThrow()
   })
 })
