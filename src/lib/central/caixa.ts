@@ -46,6 +46,18 @@ export function lerTransferencia(form: FormData) {
   return { ...dados, centavos }
 }
 
+/**
+ * Saldo insuficiente não bloqueia (cheque especial / limite): só avisa.
+ * `saida` é o valor que sai da conta (positivo). Devolve o aviso ou undefined.
+ */
+export function avisoSaldo(nomeConta: string, saldoAntes: bigint, saida: bigint) {
+  const depois = saldoAntes - saida
+  if (saida <= BigInt(0) || depois >= BigInt(0)) return undefined
+  const abs = -depois
+  const reais = (abs / BigInt(100)).toLocaleString('pt-BR') + ',' + (abs % BigInt(100)).toString().padStart(2, '0')
+  return 'Atenção: o saldo interno de ' + nomeConta + ' ficou negativo em R$ ' + reais + ' (cheque especial ou lançamento faltando). O registro foi feito.'
+}
+
 export function saldoBanco(inicial: bigint, entradas: bigint | null, saidas: bigint | null) {
   return inicial + (entradas ?? BigInt(0)) - (saidas ?? BigInt(0))
 }

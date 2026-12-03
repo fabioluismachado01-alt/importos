@@ -11,7 +11,10 @@ const botão = 'min-h-11 rounded-lg bg-marinho px-4 text-sm font-bold text-white
 
 function Retorno({ estado }: { estado: ResultadoConta }) {
   if (!estado.mensagem) return null
-  return <p role={estado.ok ? 'status' : 'alert'} className={estado.ok ? 'text-sm text-emerald-800' : 'text-sm text-red-800'}>{estado.mensagem}</p>
+  return <>
+    <p role={estado.ok ? 'status' : 'alert'} className={estado.ok ? 'text-sm text-emerald-800' : 'text-sm text-red-800'}>{estado.mensagem}</p>
+    {estado.aviso && <p role="alert" className="text-sm font-semibold text-amber-900">{estado.aviso}</p>}
+  </>
 }
 
 export function FormNovoCaixa({ hoje }: { hoje: string }) {

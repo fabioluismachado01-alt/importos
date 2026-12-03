@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
-import { lerCaixa, lerTransferencia } from '@/lib/central/caixa'
+import { avisoSaldo, lerCaixa, lerTransferencia } from '@/lib/central/caixa'
 import { lerRendimento } from '@/lib/central/movimentos-caixa'
 import { calcularSaldoCaixa, emCaixaSerial, erroCaixa as erroBanco } from '@/lib/central/saldo-caixa-server'
 
@@ -31,7 +31,9 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
   try {
     const dados = lerTransferencia(form)
     const dia = lerDataInformada(form.get('data'), hojeBrasilia())
+    let aviso: string | undefined
     for (let rodada = 0; rodada < 3; rodada++) {
+      aviso = undefined
       try {
         const repetida = await prisma.$transaction(async tx => {
           const anterior = await tx.fin_transferencia.findUnique({
@@ -51,14 +53,12 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
           const origem = contas.find(c => c.id === dados.origem_id)
           if (!origem || contas.length !== 2) throw new RangeError('Uma das contas não está disponível neste espaço.')
           if (contas.some(c => dia < diaIso(c.aberta_em))) throw new RangeError('A data é anterior à abertura de uma das contas.')
-          if (await calcularSaldoCaixa(tx, origem) < dados.centavos) {
-            throw new RangeError('Saldo registrado insuficiente na conta de origem.')
-          }
+          aviso = avisoSaldo(origem.nome, await calcularSaldoCaixa(tx, origem), dados.centavos)
           await tx.fin_transferencia.create({ data: { ...dados, workspace_id: workspaceId, data: dateSql(dia) } })
           return false
         }, { isolationLevel: 'Serializable' })
         revalidatePath(ROTA)
-        return { ok: true, mensagem: repetida ? 'Transferência já registrada.' : 'Transferência registrada apenas na Central.', proximaChave: randomUUID() }
+        return { ok: true, mensagem: repetida ? 'Transferência já registrada.' : 'Transferência registrada apenas na Central.', proximaChave: randomUUID(), aviso }
       } catch (e) {
         if (rodada < 2 && (erroBanco(e, 'P2034') || erroBanco(e, 'P2002'))) continue
         throw e

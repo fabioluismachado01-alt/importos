@@ -3,7 +3,7 @@ import { parcelarConta } from './operacao'
 
 export const contasTipos = ['PAGAR', 'RECEBER'] as const
 
-export type ResultadoConta = { ok: boolean; mensagem: string; proximaChave?: string }
+export type ResultadoConta = { ok: boolean; mensagem: string; proximaChave?: string; aviso?: string }
 
 function opcional(form: FormData, nome: string) {
   return form.get(nome) || undefined

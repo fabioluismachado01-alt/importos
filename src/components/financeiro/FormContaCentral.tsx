@@ -65,6 +65,7 @@ export function BaixarParcela({ id, tipo, bancos, hoje }: { id: string; tipo: 'P
         {carregando ? 'Salvando…' : tipo === 'PAGAR' ? 'Marcar paga' : 'Marcar recebida'}
       </button>
       {estado.mensagem && !estado.ok && <p role="alert" className="mt-1 text-xs text-red-800">{estado.mensagem}</p>}
+      {estado.aviso && <p role="alert" className="mt-1 text-xs font-semibold text-amber-900">{estado.aviso}</p>}
     </form>
   )
 }

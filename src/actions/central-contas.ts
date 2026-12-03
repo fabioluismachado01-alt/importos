@@ -8,6 +8,7 @@ import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerConta, lerDat
 
 import { movimentoDeBaixa } from '@/lib/central/movimentos-caixa'
 import { calcularSaldoCaixa, emCaixaSerial } from '@/lib/central/saldo-caixa-server'
+import { avisoSaldo } from '@/lib/central/caixa'
 
 const ROTA = '/financeiro/contas'
 
@@ -49,8 +50,10 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
   if (typeof contaId !== 'string' || contaId.length > 64) return { ok: false, mensagem: 'Conta bancária inválida.' }
   try {
     const dia = lerDataInformada(form.get('data'), hojeBrasilia())
+    let aviso: string | undefined
     const data = dateSql(dia)
     await emCaixaSerial(async tx => {
+      aviso = undefined
       if (contaId) {
         const [parcela, conta] = await Promise.all([
           tx.fin_parcela.findFirst({
@@ -63,9 +66,7 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
         if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
         if (dia < diaIso(conta.aberta_em)) throw new RangeError('A data da baixa é anterior à abertura da conta bancária.')
         const movimento = movimentoDeBaixa(parcela.conta.tipo, parcela.valor_centavos)
-        if (movimento.centavos < BigInt(0) && (await calcularSaldoCaixa(tx, conta)) < parcela.valor_centavos) {
-          throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')
-        }
+        if (movimento.centavos < BigInt(0)) aviso = avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos)
         await tx.fin_movimento_caixa.create({
           data: {
             ...movimento, workspace_id: workspaceId, conta_id: contaId, parcela_id: id,
@@ -81,7 +82,7 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
     revalidatePath(ROTA)
     revalidatePath('/financeiro/ofx')
     if (contaId) revalidatePath('/financeiro/bancos')
-    return { ok: true, mensagem: contaId ? 'Baixa e saldo atualizados na Central.' : 'Baixa registrada sem vincular conta bancária.' }
+    return { ok: true, mensagem: contaId ? 'Baixa e saldo atualizados na Central.' : 'Baixa registrada sem vincular conta bancária.', aviso }
   } catch (erro) {
     if (erro instanceof RangeError) return { ok: false, mensagem: erro.message }
     if (alertaTabelaFinanceira(erro)) return { ok: false, mensagem: 'O ambiente ainda não está habilitado para gravar esta baixa.' }

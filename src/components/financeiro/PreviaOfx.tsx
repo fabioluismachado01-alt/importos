@@ -40,6 +40,7 @@ function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste }: { linha: 
       {pendente ? 'Salvando…' : ajuste ? 'Aprovar diferença e dar baixa' : 'Confirmar vínculo e baixa'}
     </button>}
     {!resultado.ok && <p className="text-xs text-slate-600">Atualiza o saldo de {conta.nome} na Central.</p>}
+    {resultado.aviso && <p role="alert" className="text-xs font-semibold text-amber-900">{resultado.aviso}</p>}
     {resultado.mensagem && <p role={resultado.ok ? 'status' : 'alert'} className={resultado.ok ? 'text-xs font-semibold text-emerald-800' : 'text-xs font-semibold text-red-800'}>{resultado.mensagem}</p>}
   </form>
 }

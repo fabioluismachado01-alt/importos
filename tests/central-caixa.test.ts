@@ -24,3 +24,19 @@ describe('Central · contas bancárias e transferências', () => {
     expect(() => validarAbertura('2026-12-03','2026-12-02')).toThrow()
   })
 })
+
+describe('Saldo insuficiente é aviso, não bloqueio (cheque especial)', () => {
+  it('avisa só quando a saída deixa o saldo negativo', async () => {
+    const { avisoSaldo } = await import('../src/lib/central/caixa')
+    expect(avisoSaldo('Inter', BigInt(10000), BigInt(10000))).toBeUndefined()
+    expect(avisoSaldo('Inter', BigInt(10000), BigInt(0))).toBeUndefined()
+    expect(avisoSaldo('Inter', BigInt(10000), BigInt(123456))).toMatch(/Inter ficou negativo em R\$ 1\.134,56.*registro foi feito/)
+    expect(avisoSaldo('Bradesco', BigInt(-500), BigInt(1))).toMatch(/R\$ 5,01/)
+  })
+  it('nenhuma action de baixa, transferência ou conciliação bloqueia por saldo', async () => {
+    const { readFileSync } = await import('node:fs')
+    for (const f of ['central-contas.ts', 'central-caixa.ts', 'central-ofx.ts']) {
+      expect(readFileSync('src/actions/' + f, 'utf8'), f).not.toMatch(/insuficiente/)
+    }
+  })
+})

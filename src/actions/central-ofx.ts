@@ -5,11 +5,13 @@ import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
 import { conferirParcelaOfx, lerVinculoOfx } from '@/lib/central/confirmar-ofx'
 import { calcularSaldoCaixa, emCaixaSerial, erroCaixa } from '@/lib/central/saldo-caixa-server'
+import { avisoSaldo } from '@/lib/central/caixa'
 
 export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
   const { workspaceId, user } = await getAuthContext()
   try {
     const linha = lerVinculoOfx(form, hojeBrasilia())
+    let aviso: string | undefined
     const repetida = await emCaixaSerial(async tx => {
       const vinculada = await tx.fin_conciliacao_ofx.findUnique({
         where: { workspace_id_conta_id_fitid: { workspace_id: workspaceId, conta_id: linha.conta_id, fitid: linha.fitid } },
@@ -31,9 +33,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
       if (linha.data < conta.aberta_em) throw new RangeError('A linha é anterior à abertura registrada nesta conta.')
       const movimento = conferirParcelaOfx(linha, { ...parcela, tipo: parcela.conta.tipo })
       const vinculo = { conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, data: linha.data, centavos: linha.centavos }
-      if (movimento.centavos < BigInt(0) && await calcularSaldoCaixa(tx, conta) < parcela.valor_centavos) {
-        throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')
-      }
+      aviso = movimento.centavos < BigInt(0) ? avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos) : undefined
       await tx.fin_conciliacao_ofx.create({
         data: { ...vinculo, workspace_id: workspaceId, registrado_por: user.id },
       })
@@ -53,7 +53,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
     })
     revalidatePath('/financeiro/bancos')
     revalidatePath('/financeiro/contas')
-    return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : linha.aprovarDiferenca ? 'Diferença aprovada e linha conciliada. Saldo e parcela atualizados na Central.' : 'Linha conciliada. Saldo e parcela atualizados na Central.' }
+    return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : linha.aprovarDiferenca ? 'Diferença aprovada e linha conciliada. Saldo e parcela atualizados na Central.' : 'Linha conciliada. Saldo e parcela atualizados na Central.', aviso }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }
     if (erroCaixa(e, 'P2002')) return { ok: false, mensagem: 'O vínculo ou a baixa já existe. Nenhum lançamento duplicado foi feito.' }
