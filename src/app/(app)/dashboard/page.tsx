@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { RadarEtapas } from '@/components/dashboard/RadarEtapas'
 import { RadarMentorias } from '@/components/dashboard/RadarMentorias'
 import Link from 'next/link'
 import {
@@ -115,6 +116,8 @@ export default async function DashboardPage() {
         </div>
         <span className="flex items-center gap-1 text-sm font-bold">Ver projeção <ArrowRight size={16} aria-hidden /></span>
       </Link>
+
+      <RadarEtapas />
 
       {/* ── HERO: cabeçalho + KPIs do mês ── */}
       <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md">
