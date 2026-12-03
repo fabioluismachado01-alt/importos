@@ -6,7 +6,8 @@ type EscopoEstoque = { workspaceId: string; produtoId: string; userId: string; d
 type MovimentoEstoque = { chave: string; tipo: TipoEstoque; quantidade: number; custoUn: bigint | null; observacao: string }
 
 export async function gravarMovimentoEstoqueTx(tx: Prisma.TransactionClient, escopo: EscopoEstoque, d: MovimentoEstoque, assinatura: string) {
-  const filtro = { workspace_id: escopo.workspaceId, produto_id: escopo.produtoId, saldo: { gt: 0 } }
+  // Só os lotes que já existiam na data do movimento (entradas retroativas e vendas pela data da venda).
+  const filtro = { workspace_id: escopo.workspaceId, produto_id: escopo.produtoId, saldo: { gt: 0 }, data_entrada: { lte: escopo.data } }
   const anterior = (await tx.est_lote.aggregate({ where: filtro, _sum: { saldo: true } }))._sum.saldo ?? 0
   const { variacao, saldoPosterior } = calcularVariacaoEstoque(d.tipo, d.quantidade, anterior)
   if (variacao > 0 && d.custoUn === null) throw new RangeError('Informe o custo unitário das unidades que entrarão no estoque.')

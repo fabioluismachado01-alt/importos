@@ -62,7 +62,7 @@ export default async function MovimentacoesEstoque() {
     <PainelEstoque dias={dias} unidades={total} skus={quantidades.length} />
     <Link href="/estoque/inventario" className="inline-block rounded-lg border border-[#E7E1D2] bg-white px-3 py-2 text-sm font-bold text-marinho">Conferir contagem física por CSV</Link>
     {catalogo.length > 300 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Mostrando os primeiros 300 produtos ativos. A busca avançada será adicionada antes da operação completa.</p>}
-    <FormMovimentoEstoque chave={randomUUID()} produtos={produtos} />
+    <FormMovimentoEstoque chave={randomUUID()} produtos={produtos} hoje={hojeBrasilia()} />
     <section aria-label="Saldos por produto" className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-marinho">Saldo por SKU</h2><Link className="text-sm underline" href="/produtos">Abrir catálogo</Link></div>
       {!produtos.length ? <p className="mt-2 text-sm text-slate-600">Nenhum produto ativo.</p> : <ul className="mt-2 divide-y divide-slate-200">

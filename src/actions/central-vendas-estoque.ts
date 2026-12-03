@@ -34,7 +34,7 @@ export async function confirmarVendasEstoque(_:ResultadoVendasEstoque,form:FormD
     const vendas=lerVendasEstoque(csv,hoje)
     const quantidade=await emCaixaSerial(async tx=>{
       const plano=await planejarVendas(tx,workspaceId,vendas)
-      return gravarPlanoVendas(tx,workspaceId,user.id,hoje,plano)
+      return gravarPlanoVendas(tx,workspaceId,user.id,plano)
     })
     revalidatePath('/estoque/movimentacoes')
     return {ok:true,mensagem:quantidade===0?'Nenhuma nova baixa: os itens já foram registrados ou ignorados.':quantidade+' item(ns) baixado(s) no estoque próprio.'}

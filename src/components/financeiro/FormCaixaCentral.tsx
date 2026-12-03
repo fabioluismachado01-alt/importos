@@ -30,7 +30,7 @@ export function FormNovoCaixa({ hoje }: { hoje: string }) {
   </form>
 }
 
-export function FormTransferenciaCaixa({ contas, chave }: { contas: { id: string; nome: string }[]; chave: string }) {
+export function FormTransferenciaCaixa({ contas, chave, hoje }: { contas: { id: string; nome: string }[]; chave: string; hoje: string }) {
   const [estado, acao, pendente] = useActionState(transferirCaixaCentral, inicial)
   return <form action={acao} className={tela}>
     <h2 className="text-lg font-bold text-marinho">Transferência interna</h2>
@@ -41,6 +41,7 @@ export function FormTransferenciaCaixa({ contas, chave }: { contas: { id: string
         <label className="text-sm font-semibold">Conta de origem<select name="origem_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="text-sm font-semibold">Conta de destino<select name="destino_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="text-sm font-semibold">Valor (R$)<input name="valor" inputMode="decimal" placeholder="0,00" required maxLength={24} className={campo} /></label>
+        <label className="text-sm font-semibold">Data<input name="data" type="date" defaultValue={hoje} max={hoje} required className={campo} /></label>
         <label className="text-sm font-semibold">Descrição opcional<input name="descricao" maxLength={120} className={campo} /></label>
       </div>
       <button className={botão} disabled={pendente}>{pendente ? 'Registrando…' : 'Registrar transferência'}</button>
@@ -50,7 +51,7 @@ export function FormTransferenciaCaixa({ contas, chave }: { contas: { id: string
 }
 
 
-export function FormRendimentoCaixa({ contas, chave }: { contas: { id: string; nome: string }[]; chave: string }) {
+export function FormRendimentoCaixa({ contas, chave, hoje }: { contas: { id: string; nome: string }[]; chave: string; hoje: string }) {
   const [estado, acao, pendente] = useActionState(registrarRendimentoCentral, inicial)
   return <form action={acao} className={tela}>
     <h2 className="text-lg font-bold text-marinho">Rendimento de investimento</h2>
@@ -60,6 +61,7 @@ export function FormRendimentoCaixa({ contas, chave }: { contas: { id: string; n
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm font-semibold">Investimento<select name="conta_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
         <label className="text-sm font-semibold">Valor do rendimento (R$)<input name="valor" inputMode="decimal" required maxLength={24} placeholder="0,00" className={campo} /></label>
+        <label className="text-sm font-semibold">Data do crédito<input name="data" type="date" defaultValue={hoje} max={hoje} required className={campo} /></label>
         <label className="text-sm font-semibold">Descrição opcional<input name="descricao" maxLength={120} className={campo} /></label>
       </div>
       <button className={botão} disabled={pendente}>{pendente ? 'Registrando…' : 'Registrar rendimento'}</button>

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { alertaTabelaFinanceira, dateSql, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
+import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
 import { lerCaixa, lerTransferencia } from '@/lib/central/caixa'
 import { lerRendimento } from '@/lib/central/movimentos-caixa'
 import { calcularSaldoCaixa, emCaixaSerial, erroCaixa as erroBanco } from '@/lib/central/saldo-caixa-server'
@@ -30,6 +30,7 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
   const { workspaceId } = await getAuthContext()
   try {
     const dados = lerTransferencia(form)
+    const dia = lerDataInformada(form.get('data'), hojeBrasilia())
     for (let rodada = 0; rodada < 3; rodada++) {
       try {
         const repetida = await prisma.$transaction(async tx => {
@@ -38,7 +39,8 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
           })
           if (anterior) {
             if (anterior.origem_id !== dados.origem_id || anterior.destino_id !== dados.destino_id ||
-                anterior.centavos !== dados.centavos || (anterior.descricao ?? '') !== dados.descricao) {
+                anterior.centavos !== dados.centavos || (anterior.descricao ?? '') !== dados.descricao ||
+                diaIso(anterior.data) !== dia) {
               throw new RangeError('O formulário já foi usado. Atualize a página e tente novamente.')
             }
             return true
@@ -48,10 +50,11 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
           })
           const origem = contas.find(c => c.id === dados.origem_id)
           if (!origem || contas.length !== 2) throw new RangeError('Uma das contas não está disponível neste espaço.')
+          if (contas.some(c => dia < diaIso(c.aberta_em))) throw new RangeError('A data é anterior à abertura de uma das contas.')
           if (await calcularSaldoCaixa(tx, origem) < dados.centavos) {
             throw new RangeError('Saldo registrado insuficiente na conta de origem.')
           }
-          await tx.fin_transferencia.create({ data: { ...dados, workspace_id: workspaceId, data: dateSql(hojeBrasilia()) } })
+          await tx.fin_transferencia.create({ data: { ...dados, workspace_id: workspaceId, data: dateSql(dia) } })
           return false
         }, { isolationLevel: 'Serializable' })
         revalidatePath(ROTA)
@@ -73,23 +76,26 @@ export async function registrarRendimentoCentral(_: ResultadoConta, form: FormDa
   const { workspaceId, user } = await getAuthContext()
   try {
     const dados = lerRendimento(form)
+    const dia = lerDataInformada(form.get('data'), hojeBrasilia())
     const repetido = await emCaixaSerial(async tx => {
       const registrado = await tx.fin_movimento_caixa.findUnique({
         where: { workspace_id_chave: { workspace_id: workspaceId, chave: dados.chave } },
       })
       if (registrado) {
         if (registrado.tipo !== 'RENDIMENTO' || registrado.conta_id !== dados.conta_id ||
-            registrado.centavos !== dados.centavos || registrado.descricao !== dados.descricao) {
+            registrado.centavos !== dados.centavos || registrado.descricao !== dados.descricao ||
+            diaIso(registrado.data) !== dia) {
           throw new RangeError('Este formulário já foi usado. Atualize a página.')
         }
         return true
       }
       const conta = await tx.fin_caixa.findFirst({ where: { id: dados.conta_id, workspace_id: workspaceId, tipo: 'INVESTIMENTO' } })
       if (!conta) throw new RangeError('Selecione uma conta de investimento deste espaço.')
+      if (dia < diaIso(conta.aberta_em)) throw new RangeError('A data é anterior à abertura do investimento.')
       await tx.fin_movimento_caixa.create({
         data: {
           ...dados, workspace_id: workspaceId, registrado_por: user.id,
-          tipo: 'RENDIMENTO', data: dateSql(hojeBrasilia()),
+          tipo: 'RENDIMENTO', data: dateSql(dia),
         },
       })
       return false

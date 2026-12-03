@@ -39,6 +39,24 @@ export function hojeBrasilia() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(new Date())
 }
 
+/**
+ * Data informada pelo usuário (baixa, transferência, rendimento, estoque): AAAA-MM-DD,
+ * vazia = hoje em America/Sao_Paulo; nunca futura; opcionalmente não anterior a `minimo`.
+ */
+export function lerDataInformada(valor: FormDataEntryValue | null | undefined, hoje: string, minimo?: { dia: string; motivo: string }) {
+  if (valor !== null && valor !== undefined && typeof valor !== 'string') throw new RangeError('Data inválida.')
+  const dia = (valor ?? '').trim() || hoje
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dateSql(dia) : new Date(NaN)
+  if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== dia) throw new RangeError('Informe uma data válida (dd/mm/aaaa).')
+  if (dia > hoje) throw new RangeError('A data não pode ser futura.')
+  if (minimo && dia < minimo.dia) throw new RangeError(minimo.motivo)
+  return dia
+}
+
+export function diaIso(d: Date) {
+  return d.toISOString().slice(0, 10)
+}
+
 export function dateSql(dia: string) {
   return new Date(dia + 'T00:00:00.000Z')
 }

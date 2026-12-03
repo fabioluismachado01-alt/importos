@@ -81,7 +81,7 @@ export default async function ContasCentralPage() {
                     <p className="font-mono text-sm font-bold text-marinho">{fmtCentavos(item.valor_centavos)}</p>
                     <p className={'text-xs ' + (atrasada ? 'font-bold text-red-800' : 'text-slate-600')}>{atrasada ? 'Vencida em ' : 'Vence em '}{dataBr(item.vencimento)}</p>
                   </div>
-                  {item.liquidada_em ? <p className="text-xs font-bold text-emerald-800">Baixada em {dataBr(item.liquidada_em)}</p> : <BaixarParcela id={item.id} tipo={tipo} bancos={bancos} />}
+                  {item.liquidada_em ? <p className="text-xs font-bold text-emerald-800">Baixada em {dataBr(item.liquidada_em)}</p> : <BaixarParcela id={item.id} tipo={tipo} bancos={bancos} hoje={hoje} />}
                 </li>
               )
             })}

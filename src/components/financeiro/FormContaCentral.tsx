@@ -47,11 +47,14 @@ export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string 
   )
 }
 
-export function BaixarParcela({ id, tipo, bancos }: { id: string; tipo: 'PAGAR' | 'RECEBER'; bancos: { id: string; nome: string }[] }) {
+export function BaixarParcela({ id, tipo, bancos, hoje }: { id: string; tipo: 'PAGAR' | 'RECEBER'; bancos: { id: string; nome: string }[]; hoje: string }) {
   const [estado, acao, carregando] = useActionState(liquidarParcelaCentral, inicial)
   return (
     <form action={acao}>
       <input name="parcela" value={id} type="hidden" />
+      <label className="mb-2 block text-xs text-slate-700">Data do {tipo === 'PAGAR' ? 'pagamento' : 'recebimento'}
+        <input name="data" type="date" defaultValue={hoje} max={hoje} required className={campo} />
+      </label>
       {bancos.length > 0 && <label className="mb-2 block text-xs text-slate-700">Conta bancária (opcional)
         <select name="conta_bancaria" className={campo} defaultValue="">
           <option value="">Não alterar saldo</option>

@@ -52,7 +52,7 @@ export async function confirmarEstoqueMl(_:ResultadoMlEstoque,form:FormData):Pro
     const n=await emCaixaSerial(async tx=>{
       const novo=await preparar(tx,workspaceId,p)
       if(!novo.confirmavel||assinatura!==novo.assinatura)throw new RangeError('Os pedidos ou saldos mudaram. Gere outra prévia. Nada foi gravado.')
-      return gravarPlanoVendas(tx,workspaceId,user.id,hoje,novo.plano)
+      return gravarPlanoVendas(tx,workspaceId,user.id,novo.plano)
     })
     revalidatePath('/estoque/movimentacoes')
     return {ok:true,mensagem:n===1?'1 item baixado no estoque próprio.':n+' itens baixados no estoque próprio.'}

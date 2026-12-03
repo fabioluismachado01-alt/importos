@@ -59,8 +59,8 @@ export default async function Page() {
         </li>)}
       </ul>
     </section>
-    <div className="grid gap-4 xl:grid-cols-2"><FormNovoCaixa hoje={hojeBrasilia()} /><FormTransferenciaCaixa contas={contas.map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} /></div>
-    <FormRendimentoCaixa contas={contas.filter(c => c.tipo === 'INVESTIMENTO').map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} />
+    <div className="grid gap-4 xl:grid-cols-2"><FormNovoCaixa hoje={hojeBrasilia()} /><FormTransferenciaCaixa contas={contas.map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hojeBrasilia()} /></div>
+    <FormRendimentoCaixa contas={contas.filter(c => c.tipo === 'INVESTIMENTO').map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hojeBrasilia()} />
     <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
       <h2 className="text-lg font-bold text-marinho">Rendimentos e baixas vinculadas</h2>
       {!registros.length ? <p className="mt-2 text-sm text-slate-700">Nenhum movimento registrado.</p> : <ul className="mt-2 divide-y divide-slate-200">

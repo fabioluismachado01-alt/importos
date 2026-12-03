@@ -8,7 +8,7 @@ import type { TipoEstoque } from '@/lib/central/estoque'
 const inicial: ResultadoConta = { ok: false, mensagem: '' }
 const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900'
 
-export function FormMovimentoEstoque({ chave, produtos }: { chave: string; produtos: { id: string; nome: string; sku: string | null }[] }) {
+export function FormMovimentoEstoque({ chave, produtos, hoje }: { chave: string; produtos: { id: string; nome: string; sku: string | null }[]; hoje: string }) {
   const [estado, acao, pendente] = useActionState(registrarMovimentoEstoque, inicial)
   const [tipo, setTipo] = useState<TipoEstoque>('ENTRADA')
   return <form action={acao} className="space-y-4 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
@@ -33,6 +33,9 @@ export function FormMovimentoEstoque({ chave, produtos }: { chave: string; produ
           <input name="custo" className={campo} maxLength={25} inputMode="decimal" placeholder="Ex.: 12,3456" required={tipo === 'ENTRADA'} />
           {tipo === 'INVENTARIO' && <span className="text-xs text-slate-600">Obrigatório se a contagem aumentar o saldo.</span>}
         </label>}
+        <label className="text-sm font-semibold">Data do movimento
+          <input name="data" type="date" className={campo} defaultValue={hoje} max={hoje} required />
+        </label>
         <label className="text-sm font-semibold">Motivo ou referência
           <input name="observacao" className={campo} maxLength={160} placeholder="Ex.: compra ou contagem física" required />
         </label>

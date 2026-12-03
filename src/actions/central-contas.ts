@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'node:crypto'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { alertaTabelaFinanceira, dateSql, hojeBrasilia, lerConta, type ResultadoConta } from '@/lib/central/contas'
+import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerConta, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
 
 import { movimentoDeBaixa } from '@/lib/central/movimentos-caixa'
 import { calcularSaldoCaixa, emCaixaSerial } from '@/lib/central/saldo-caixa-server'
@@ -48,8 +48,9 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
   if (typeof id !== 'string' || !id || id.length > 64) return { ok: false, mensagem: 'Parcela inválida.' }
   if (typeof contaId !== 'string' || contaId.length > 64) return { ok: false, mensagem: 'Conta bancária inválida.' }
   try {
+    const dia = lerDataInformada(form.get('data'), hojeBrasilia())
+    const data = dateSql(dia)
     await emCaixaSerial(async tx => {
-      const data = dateSql(hojeBrasilia())
       if (contaId) {
         const [parcela, conta] = await Promise.all([
           tx.fin_parcela.findFirst({
@@ -60,6 +61,7 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
         ])
         if (!parcela) throw new RangeError('Parcela não encontrada ou já baixada.')
         if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
+        if (dia < diaIso(conta.aberta_em)) throw new RangeError('A data da baixa é anterior à abertura da conta bancária.')
         const movimento = movimentoDeBaixa(parcela.conta.tipo, parcela.valor_centavos)
         if (movimento.centavos < BigInt(0) && (await calcularSaldoCaixa(tx, conta)) < parcela.valor_centavos) {
           throw new RangeError('Saldo registrado insuficiente. A parcela continua em aberto.')

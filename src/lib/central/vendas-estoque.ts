@@ -35,5 +35,24 @@ export function lerVendasEstoque(csv: string, hoje: string): VendaEstoque[] {
   })
 }
 
+export type LoteSimulado = { produto_id: string; data_entrada: string; saldo: number }
+
+/**
+ * Consome os lotes (já em ordem PEPS) só com o que existia na data da venda, na ordem das linhas,
+ * do mesmo jeito que a gravação fará. Devolve false se não houver saldo naquela data.
+ */
+export function consumirNaData(lotes: LoteSimulado[], produtoId: string, data: string, quantidade: number) {
+  const elegiveis = lotes.filter(l => l.produto_id === produtoId && l.data_entrada <= data && l.saldo > 0)
+  if (elegiveis.reduce((s, l) => s + l.saldo, 0) < quantidade) return false
+  let restante = quantidade
+  for (const l of elegiveis) {
+    const n = Math.min(l.saldo, restante)
+    l.saldo -= n
+    restante -= n
+    if (!restante) break
+  }
+  return true
+}
+
 export type PreviaVenda = VendaEstoque & { resultado: 'APTA' | 'FULL' | 'STATUS' | 'JÁ REGISTRADA' | 'BLOQUEADA'; detalhe: string }
 export type ResultadoVendasEstoque = { ok: boolean; mensagem: string; linhas?: PreviaVenda[]; confirmavel?: boolean; csv?: string }

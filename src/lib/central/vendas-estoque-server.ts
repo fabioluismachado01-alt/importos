@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
 import { dateSql } from './contas'
 import { gravarMovimentoEstoqueTx } from './estoque-server'
-import type { PreviaVenda, VendaEstoque } from './vendas-estoque'
+import { consumirNaData, type LoteSimulado, type PreviaVenda, type VendaEstoque } from './vendas-estoque'
 
 const hash = (valores: unknown[]) => createHash('sha256').update(JSON.stringify(valores)).digest('hex')
 const chave = (v: VendaEstoque) => 'venda:' + hash([v.canal, v.pedido, v.item])
@@ -23,12 +23,12 @@ export async function planejarVendas(tx: Prisma.TransactionClient, workspace_id:
     tx.est_movimento.findMany({where:{workspace_id,chave:{in:vendas.map(chave)}},select:{chave:true,assinatura:true}}),
   ])
   const ids = catalogo.map(p=>p.id)
-  const [saldos,cortes] = await Promise.all([
-    tx.est_lote.groupBy({by:['produto_id'],orderBy:{produto_id:'asc'},where:{workspace_id,produto_id:{in:ids},saldo:{gt:0}},_sum:{saldo:true}}),
-    tx.est_lote.groupBy({by:['produto_id'],orderBy:{produto_id:'asc'},where:{workspace_id,produto_id:{in:ids}},_min:{data_entrada:true}}),
-  ])
-  const sal = new Map(saldos.map(s=>[s.produto_id,s._sum?.saldo??0]))
-  const corte = new Map(cortes.map(c=>[c.produto_id,c._min?.data_entrada?.toISOString().slice(0,10)]))
+  // Mesma ordem PEPS da gravação (estoque-server): data de entrada, criação, id.
+  const lotes: LoteSimulado[] = (await tx.est_lote.findMany({
+    where:{workspace_id,produto_id:{in:ids},saldo:{gt:0}},
+    orderBy:[{data_entrada:'asc'},{created_at:'asc'},{id:'asc'}],
+    select:{produto_id:true,data_entrada:true,saldo:true},
+  })).map(l=>({produto_id:l.produto_id,data_entrada:l.data_entrada.toISOString().slice(0,10),saldo:l.saldo}))
   const registros = new Map(gravados.map(g=>[g.chave,g.assinatura]))
   const skus = new Map<string,string[]>()
   for (const p of catalogo) if(p.sku_interno) skus.set(p.sku_interno,[...(skus.get(p.sku_interno)??[]),p.id])
@@ -43,21 +43,21 @@ export async function planejarVendas(tx: Prisma.TransactionClient, workspace_id:
     if(!v.apta)return resultado('STATUS','Ignorada pelo status informado.')
     const candidatos=skus.get(v.sku)??[]
     if(candidatos.length!==1)return resultado('BLOQUEADA',candidatos.length?'SKU duplicado no catálogo.':'SKU ativo não encontrado.')
-    const id=candidatos[0], abertura=corte.get(id)
-    if(!abertura||v.data<abertura)return resultado('BLOQUEADA','A venda é anterior à primeira entrada deste SKU ou não há abertura.')
-    const atual=sal.get(id)??0
-    if(atual<v.quantidade)return resultado('BLOQUEADA','Saldo insuficiente após considerar as linhas anteriores.')
-    sal.set(id,atual-v.quantidade)
-    return resultado('APTA','Baixa pelo lote mais antigo na confirmação.',id)
+    const id=candidatos[0]
+    if(!consumirNaData(lotes,id,v.data,v.quantidade)){
+      return resultado('BLOQUEADA','Sem saldo deste SKU na data da venda ('+v.data.split('-').reverse().join('/')+'), considerando as linhas anteriores. Lance o saldo inicial ou a entrada com data até a venda.')
+    }
+    return resultado('APTA','Baixa pelo lote mais antigo disponível na data da venda.',id)
   })
 }
 
-export async function gravarPlanoVendas(tx: Prisma.TransactionClient, workspaceId: string, userId: string, hoje: string, plano: Planejada[]) {
+export async function gravarPlanoVendas(tx: Prisma.TransactionClient, workspaceId: string, userId: string, plano: Planejada[]) {
   if(plano.some(x=>x.linha.resultado==='BLOQUEADA'))throw new RangeError('O estoque ou o relatório mudou. Gere nova prévia. Nada foi gravado.')
   const baixas=plano.filter(x=>x.linha.resultado==='APTA')
   for(const {linha:v,produtoId} of baixas){
     if(!produtoId)throw new RangeError('Produto não encontrado.')
-    await gravarMovimentoEstoqueTx(tx,{workspaceId,produtoId,userId,data:dateSql(hoje)},{
+    // Data do movimento = data da venda (não a data da importação).
+    await gravarMovimentoEstoqueTx(tx,{workspaceId,produtoId,userId,data:dateSql(v.data)},{
       chave:chave(v),tipo:'SAIDA',quantidade:v.quantidade,custoUn:null,observacao:referencia(v),
     },assinatura(v))
   }

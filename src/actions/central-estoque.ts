@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
-import { alertaTabelaFinanceira, dateSql, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
+import { alertaTabelaFinanceira, dateSql, hojeBrasilia, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
 import { lerMovimentoEstoque } from '@/lib/central/estoque'
 import { gravarMovimentoEstoqueTx } from '@/lib/central/estoque-server'
 import { emCaixaSerial, erroCaixa } from '@/lib/central/saldo-caixa-server'
@@ -14,7 +14,8 @@ export async function registrarMovimentoEstoque(_: ResultadoConta, form: FormDat
   const { workspaceId, user } = await getAuthContext()
   try {
     const d = lerMovimentoEstoque(form)
-    const assinatura = createHash('sha256').update(JSON.stringify([d.produto_id, d.tipo, d.quantidade, d.custoUn?.toString() ?? '', d.observacao])).digest('hex')
+    const dia = lerDataInformada(form.get('data'), hojeBrasilia())
+    const assinatura = createHash('sha256').update(JSON.stringify([d.produto_id, d.tipo, d.quantidade, d.custoUn?.toString() ?? '', d.observacao, dia])).digest('hex')
     const repetido = await emCaixaSerial(async tx => {
       const existente = await tx.est_movimento.findUnique({
         where: { workspace_id_chave: { workspace_id: workspaceId, chave: d.chave } }, select: { assinatura: true },
@@ -27,7 +28,7 @@ export async function registrarMovimentoEstoque(_: ResultadoConta, form: FormDat
         where: { id: d.produto_id, workspace_id: workspaceId, ativo: true }, select: { id: true },
       })
       if (!produto) throw new RangeError('Produto não encontrado ou inativo neste espaço.')
-      await gravarMovimentoEstoqueTx(tx, { workspaceId, produtoId: produto.id, userId: user.id, data: dateSql(hojeBrasilia()) }, d, assinatura)
+      await gravarMovimentoEstoqueTx(tx, { workspaceId, produtoId: produto.id, userId: user.id, data: dateSql(dia) }, d, assinatura)
       return false
     })
     revalidatePath(ROTA)
