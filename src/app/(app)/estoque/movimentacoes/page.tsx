@@ -2,18 +2,34 @@ import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { alertaTabelaFinanceira } from '@/lib/central/contas'
+import { alertaTabelaFinanceira, dateSql, hojeBrasilia } from '@/lib/central/contas'
 import { custoEstoqueFmt } from '@/lib/central/estoque'
 import { FormMovimentoEstoque } from '@/components/estoque/FormMovimentoEstoque'
+import { PainelEstoque, type DiaEstoque } from '@/components/estoque/PainelEstoque'
 
 export const metadata = { title: 'Movimentações e inventário' }
 const tipoRotulo: Record<string, string> = { ENTRADA: 'Entrada', SAIDA: 'Saída', INVENTARIO: 'Inventário' }
 const dataBr = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/')
 
-async function carregar(workspace_id: string) {
+function gerarDias(): DiaEstoque[] {
+  const hoje = dateSql(hojeBrasilia())
+  return Array.from({length:7},(_,i)=>{
+    const data=new Date(hoje)
+    data.setUTCDate(hoje.getUTCDate()-6+i)
+    return {data:data.toISOString().slice(0,10),entrada:0,saida:0}
+  })
+}
+
+async function carregar(workspace_id: string, inicio: Date, fim: Date) {
   return prisma.$transaction([
     prisma.produto_catalogo.findMany({where:{workspace_id, ativo: true}, take: 301, orderBy:[{nome:'asc'},{id:'asc'}], select:{id:true,nome:true,sku_interno:true}}),
     prisma.est_lote.groupBy({ by:['produto_id'], orderBy:{produto_id:'asc'}, where:{workspace_id, saldo:{gt:0}}, _sum:{saldo:true} }),
+    prisma.est_movimento.groupBy({
+      by:['data'],orderBy:{data:'asc'},where:{workspace_id,data:{gte:inicio,lte:fim},variacao:{gt:0}},_sum:{variacao:true},
+    }),
+    prisma.est_movimento.groupBy({
+      by:['data'],orderBy:{data:'asc'},where:{workspace_id,data:{gte:inicio,lte:fim},variacao:{lt:0}},_sum:{variacao:true},
+    }),
     prisma.est_movimento.findMany({
       where:{workspace_id}, take:60, orderBy:[{created_at:'desc'},{id:'desc'}],
       include:{produto:{select:{nome:true,sku_interno:true}}, baixas:{select:{quantidade:true,custo_un_10000:true}}},
@@ -29,15 +45,20 @@ export default async function MovimentacoesEstoque() {
     <p className="mt-1 text-sm text-slate-700">Controle o estoque próprio por SKU e lote. Esta tela não altera o estoque dos marketplaces.</p>
   </header>
   let dados: Awaited<ReturnType<typeof carregar>>
-  try { dados = await carregar(workspaceId) } catch (e) {
+  const dias = gerarDias()
+  try { dados = await carregar(workspaceId,dateSql(dias[0].data),dateSql(dias[dias.length-1].data)) } catch (e) {
     if (!alertaTabelaFinanceira(e)) throw e
     return <div className="space-y-4">{cabecalho}<p role="status" className="rounded-xl bg-amber-50 p-4 text-amber-900">O estoque deste ambiente ainda não está habilitado para gravar movimentos.</p></div>
   }
-  const [catalogo, quantidades, historico] = dados
+  const [catalogo, quantidades, positivas, negativas, historico] = dados
+  const quadro = new Map(dias.map(d=>[d.data,d]))
+  for(const p of positivas){const d=quadro.get(p.data.toISOString().slice(0,10));if(d)d.entrada=p._sum?.variacao??0}
+  for(const n of negativas){const d=quadro.get(n.data.toISOString().slice(0,10));if(d)d.saida=-(n._sum?.variacao??0)}
+  const total=quantidades.reduce((s,q)=>s+(q._sum?.saldo??0),0)
   const saldo = new Map(quantidades.map(v => [v.produto_id, v._sum?.saldo ?? 0]))
   const produtos = catalogo.slice(0, 300).map(p => ({ id:p.id,nome:p.nome,sku:p.sku_interno }))
   return <div className="space-y-5 pb-6">
-    {cabecalho}
+    <PainelEstoque dias={dias} unidades={total} skus={quantidades.length} />
     {catalogo.length > 300 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Mostrando os primeiros 300 produtos ativos. A busca avançada será adicionada antes da operação completa.</p>}
     <FormMovimentoEstoque chave={randomUUID()} produtos={produtos} />
     <section aria-label="Saldos por produto" className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
