@@ -80,6 +80,7 @@ model workspace {
   fretes_historico         frete_historico[]
   fin_contas               fin_conta[]
   fin_caixas               fin_caixa[]
+  est_movimentos           est_movimento[]
 }
 
 model workspace_membro {
@@ -674,6 +675,9 @@ model produto_catalogo {
   rateio_itens    rateio_item[]
   calculadoras    calculadora_marketplace[]
 
+  est_movimentos est_movimento[]
+  est_lotes est_lote[]
+
   @@index([workspace_id])
 }
 
@@ -1085,4 +1089,63 @@ model fin_conciliacao_ofx {
 
   @@unique([workspace_id, conta_id, fitid])
   @@unique([parcela_id, workspace_id])
+}
+
+model est_movimento {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  produto_id     String
+  chave          String
+  assinatura     String
+  tipo           String
+  data           DateTime @db.Date
+  saldo_anterior Int
+  variacao       Int
+  saldo_posterior Int
+  observacao     String
+  registrado_por String
+  created_at     DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  produto produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  lote est_lote?
+  baixas est_baixa_lote[]
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, chave])
+  @@index([workspace_id, produto_id, data])
+}
+
+model est_lote {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  produto_id     String
+  movimento_id   String
+  data_entrada   DateTime @db.Date
+  inicial        Int
+  saldo          Int
+  custo_un_10000 BigInt
+  created_at     DateTime @default(now())
+
+  produto produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  movimento est_movimento @relation(fields: [movimento_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  baixas est_baixa_lote[]
+
+  @@unique([id, workspace_id])
+  @@unique([movimento_id, workspace_id])
+  @@index([workspace_id, produto_id, saldo])
+}
+
+model est_baixa_lote {
+  id             String @id @default(cuid())
+  workspace_id   String
+  movimento_id   String
+  lote_id        String
+  quantidade     Int
+  custo_un_10000 BigInt
+
+  movimento est_movimento @relation(fields: [movimento_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  lote est_lote @relation(fields: [lote_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([movimento_id, lote_id])
 }

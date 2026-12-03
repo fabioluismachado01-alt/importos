@@ -43,6 +43,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/config/tributario', label: 'Configuração tributária' },
   ] },
   { id: 'estoque', label: 'Estoque', destinos: [
+    { href: '/estoque/movimentacoes', label: 'Movimentações e inventário', aliases: 'entrada saída estoque próprio peps' },
     { href: '/produtos', label: 'Produtos e SKUs' },
     { href: '/marketplaces/estoque', label: 'Estoque dos canais' },
     { href: '/faturamento/cmv', label: 'CMV por lote', aliases: 'peps custo' },
