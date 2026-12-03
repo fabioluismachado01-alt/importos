@@ -1024,6 +1024,8 @@ model fin_caixa {
   tipo             String
   aberta_em        DateTime @db.Date
   inicial_centavos BigInt
+  ofx_conta_hash   String?
+  conta_final      String?  @db.VarChar(4)
   created_at       DateTime @default(now())
 
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -1031,6 +1033,7 @@ model fin_caixa {
   destinos fin_transferencia[] @relation("FinDestino")
   movimentos fin_movimento_caixa[]
   conciliacoes fin_conciliacao_ofx[]
+  arquivos_ofx fin_ofx_arquivo[]
 
   @@unique([id, workspace_id])
   @@unique([workspace_id, nome])
@@ -1088,13 +1091,33 @@ model fin_conciliacao_ofx {
   data           DateTime @db.Date
   centavos       BigInt
   registrado_por String
+  arquivo_id     String?
   created_at     DateTime @default(now())
 
   conta fin_caixa @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   parcela fin_parcela @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  arquivo fin_ofx_arquivo? @relation(fields: [arquivo_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([workspace_id, conta_id, fitid])
   @@unique([parcela_id, workspace_id])
+}
+
+// Arquivo OFX já usado numa conta (dedupe por sha256). Não guarda o conteúdo.
+model fin_ofx_arquivo {
+  id             String   @id @default(cuid())
+  workspace_id   String
+  conta_id       String
+  arquivo_sha256 String
+  arquivo_nome   String   @db.VarChar(255)
+  qtd_linhas     Int
+  registrado_por String
+  created_at     DateTime @default(now())
+
+  conta        fin_caixa             @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  conciliacoes fin_conciliacao_ofx[]
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, conta_id, arquivo_sha256])
 }
 
 model est_movimento {

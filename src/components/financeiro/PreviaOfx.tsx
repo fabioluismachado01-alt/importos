@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState } from 'react'
 import { confirmarConciliacaoOfx } from '@/actions/central-ofx'
 import type { ResultadoConta } from '@/lib/central/contas'
-import { lerExtratoOfx, type LinhaOfx } from '@/lib/central/ofx'
+import { finalConta, lerExtratoOfxCompleto, type LinhaOfx } from '@/lib/central/ofx'
 import { sugerirConciliacaoOfx, TOLERANCIA_DIAS_MAX, TOLERANCIA_DIAS_PADRAO, type AjusteOfx, type ConciliacaoOfx, type EstadoConciliacao, type ParcelaConciliavel } from '@/lib/central/conciliar-ofx'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -22,7 +22,9 @@ const corEstado: Record<EstadoConciliacao, string> = {
   'CONFERIR': 'bg-slate-100 text-slate-800', 'SEM LANÇAMENTO': 'bg-red-50 text-red-900',
 }
 
-function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste }: { linha: LinhaOfx; parcela: ParcelaConciliavel; conta: { id: string; nome: string }; tolerancia: number; ajuste: AjusteOfx | null }) {
+type OrigemOfx = { sha256: string; nome: string; linhas: number; bankId: string; acctId: string }
+
+function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste, origem }: { linha: LinhaOfx; parcela: ParcelaConciliavel; conta: { id: string; nome: string }; tolerancia: number; ajuste: AjusteOfx | null; origem: OrigemOfx }) {
   const [resultado, acao, pendente] = useActionState(confirmarConciliacaoOfx, respostaInicial)
   return <form action={acao} className="mt-2 flex flex-col items-start gap-1">
     <input type="hidden" name="conta_id" value={conta.id} />
@@ -31,6 +33,11 @@ function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste }: { linha: 
     <input type="hidden" name="data" value={linha.data} />
     <input type="hidden" name="centavos" value={String(linha.centavos)} />
     <input type="hidden" name="tolerancia" value={String(tolerancia)} />
+    <input type="hidden" name="arquivo_sha256" value={origem.sha256} />
+    <input type="hidden" name="arquivo_nome" value={origem.nome} />
+    <input type="hidden" name="arquivo_linhas" value={String(origem.linhas)} />
+    <input type="hidden" name="ofx_bankid" value={origem.bankId} />
+    <input type="hidden" name="ofx_acctid" value={origem.acctId} />
     {ajuste && <input type="hidden" name="aprovar_diferenca" value="1" />}
     {ajuste && !resultado.ok && <p className="text-xs text-amber-950">
       Parcela de {moeda.format(Math.abs(parcela.centavos) / 100)}. {ajuste.juros ? 'Juros/multa: ' + moeda.format(ajuste.juros / 100) : 'Desconto: ' + moeda.format(ajuste.desconto / 100)}.
@@ -45,11 +52,17 @@ function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste }: { linha: 
   </form>
 }
 
-type BancoOfx = { id: string; nome: string }
+type BancoOfx = { id: string; nome: string; conta_final: string | null }
 type VinculoRecente = { conta_id: string; fitid: string }
+type ArquivoRecente = { conta_id: string; arquivo_sha256: string; created_at: string }
 
-export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
-  parcelas: ParcelaConciliavel[]; limiteAtingido: boolean; bancos: BancoOfx[]; vinculos: VinculoRecente[];
+async function sha256Hex(bytes: ArrayBuffer) {
+  const h = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos = [] }: {
+  parcelas: ParcelaConciliavel[]; limiteAtingido: boolean; bancos: BancoOfx[]; vinculos: VinculoRecente[]; arquivos?: ArquivoRecente[];
 }) {
   const [previa, setPrevia] = useState<ConciliacaoOfx[] | null>(null)
   const [contaId, setContaId] = useState('')
@@ -59,6 +72,11 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
   const [processando, setProcessando] = useState(false)
   const [linhas, setLinhas] = useState<LinhaOfx[] | null>(null)
   const [tolerancia, setTolerancia] = useState(TOLERANCIA_DIAS_PADRAO)
+  const [origem, setOrigem] = useState<OrigemOfx | null>(null)
+  const [avisosArquivo, setAvisosArquivo] = useState<string[]>([])
+  const repetido = origem && conta ? arquivos.find(a => a.conta_id === conta.id && a.arquivo_sha256 === origem.sha256) : undefined
+  const finalArquivo = origem ? finalConta(origem.acctId) : ''
+  const contaDivergente = Boolean(conta?.conta_final && finalArquivo && conta.conta_final !== finalArquivo)
   const ultima = useRef(0)
   const jaConciliados = new Set(vinculos.filter(v => v.conta_id === contaId).map(v => v.fitid))
 
@@ -66,6 +84,8 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
     const solicitacao = ++ultima.current
     setPrevia(null)
     setLinhas(null)
+    setOrigem(null)
+    setAvisosArquivo([])
     setErro('')
     setNome('')
     setProcessando(Boolean(arquivo))
@@ -75,9 +95,13 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
       const bytes = await arquivo.arrayBuffer()
       const utf8 = new TextDecoder('utf-8').decode(bytes)
       const texto = utf8.includes('\uFFFD') ? new TextDecoder('windows-1252').decode(bytes) : utf8
-      const achadas = lerExtratoOfx(texto)
+      const extrato = lerExtratoOfxCompleto(texto)
+      const achadas = extrato.linhas
+      const sha256 = await sha256Hex(bytes)
       if (solicitacao === ultima.current) {
         setLinhas(achadas)
+        setAvisosArquivo(extrato.avisos)
+        setOrigem({ sha256, nome: arquivo.name.slice(0, 255), linhas: achadas.length, bankId: extrato.bankId, acctId: extrato.acctId })
         setPrevia(sugerirConciliacaoOfx(achadas, parcelas, { toleranciaDias: tolerancia }))
         setNome(arquivo.name)
       }
@@ -112,6 +136,9 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
         {bancos.length === 0 && <p className="mt-2 text-sm text-amber-900">Para confirmar vínculos, cadastre uma conta bancária e habilite a conciliação neste ambiente.</p>}
         {limiteAtingido && <p className="mt-2 text-sm text-amber-900">Há mais de 500 parcelas em aberto. A comparação usa as 500 primeiras por vencimento.</p>}
         {processando && <p role="status" className="mt-2 text-sm">Lendo extrato…</p>}
+        {avisosArquivo.map(a => <p key={a} role="alert" className="mt-2 text-sm text-amber-900">{a}</p>)}
+        {repetido && <p role="alert" className="mt-2 text-sm font-semibold text-amber-900">Este mesmo arquivo já foi usado em {conta?.nome} em {dataBr(repetido.created_at.slice(0, 10))}. As linhas já conciliadas aparecem marcadas.</p>}
+        {contaDivergente && <p role="alert" className="mt-2 text-sm font-semibold text-amber-900">O extrato é da conta final {finalArquivo}, mas {conta?.nome} está cadastrada com final {conta?.conta_final}. Confira a conta escolhida.</p>}
         {erro && <p role="alert" className="mt-2 text-sm font-semibold text-red-800">{erro}</p>}
       </section>
       {previa && (
@@ -128,8 +155,8 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos }: {
                   <p className="text-xs text-slate-600">{dataBr(linha.data)} · {sugestao ? sugestao.descricao + ' · vencimento ' + dataBr(sugestao.data) + (dias ? ' (' + (dias > 0 ? '+' : '') + dias + ' dias)' : '') : estado === 'CONFERIR' ? 'Mais de um par possível. Confira manualmente.' : 'Nenhuma conta em aberto corresponde a esta linha.'}</p>
                   {jaConciliados.has(linha.fitId)
                     ? <p className="mt-2 text-xs font-bold text-emerald-800">Já conciliada nesta conta.</p>
-                    : sugestao && conta
-                      ? <BotaoConciliar key={JSON.stringify([conta.id, sugestao.id, linha.fitId, tolerancia])} linha={linha} parcela={sugestao} conta={conta} tolerancia={tolerancia} ajuste={estado === 'VALOR DIFERENTE' ? ajuste : null} />
+                    : sugestao && conta && origem
+                      ? <BotaoConciliar key={JSON.stringify([conta.id, sugestao.id, linha.fitId, tolerancia])} linha={linha} parcela={sugestao} conta={conta} tolerancia={tolerancia} ajuste={estado === 'VALOR DIFERENTE' ? ajuste : null} origem={origem} />
                       : sugestao && bancos.length > 0
                         ? <p className="mt-2 text-xs text-slate-600">Selecione a conta bancária para confirmar.</p> : null}
                 </div>

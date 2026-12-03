@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { dateSql } from './contas'
 import { movimentoDeBaixa } from './movimentos-caixa'
@@ -54,4 +55,31 @@ export function conferirParcelaOfx(
     tipo: m.tipo, centavos: linha.centavos,
     juros_centavos: dif > ZERO ? dif : ZERO, desconto_centavos: dif < ZERO ? -dif : ZERO,
   }
+}
+
+/** Arquivo de origem da linha (dedupe por sha256). Campos opcionais: ausentes = null. */
+export function lerArquivoOfx(form: FormData) {
+  const sha = form.get('arquivo_sha256')
+  if (sha === null || sha === '') return null
+  const nome = form.get('arquivo_nome'), linhas = form.get('arquivo_linhas')
+  if (typeof sha !== 'string' || !/^[a-f0-9]{64}$/.test(sha) || typeof nome !== 'string' || !nome.trim() ||
+      typeof linhas !== 'string' || !/^\d{1,6}$/.test(linhas)) {
+    throw new RangeError('Identificação do arquivo OFX inválida. Selecione o arquivo de novo.')
+  }
+  return { sha256: sha, nome: nome.trim().slice(0, 255), linhas: Number(linhas) }
+}
+
+/** Conta informada no OFX (BANKID/ACCTID). Só passa pelo servidor para o hash; o número não é gravado. */
+export function lerContaOfx(form: FormData) {
+  const banco = form.get('ofx_bankid'), conta = form.get('ofx_acctid')
+  if (typeof conta !== 'string' || !conta.trim()) return null
+  const acct = conta.trim(), bank = typeof banco === 'string' ? banco.trim() : ''
+  if (acct.length > 40 || bank.length > 20 || !/^[0-9A-Za-z.\- /]+$/.test(acct) || !/^[0-9A-Za-z.\- ]*$/.test(bank)) {
+    throw new RangeError('Identificação da conta no OFX inválida.')
+  }
+  return { bankId: bank.replace(/^0+/, ''), acctId: acct.replace(/[^0-9A-Za-z]/g, '').toUpperCase() }
+}
+
+export function hashContaOfx(workspaceId: string, conta: { bankId: string; acctId: string }) {
+  return createHash('sha256').update('ofx:' + workspaceId + ':' + conta.bankId + ':' + conta.acctId).digest('hex')
 }

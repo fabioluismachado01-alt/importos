@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
-import { conferirParcelaOfx, lerVinculoOfx } from '@/lib/central/confirmar-ofx'
+import { conferirParcelaOfx, hashContaOfx, lerArquivoOfx, lerContaOfx, lerVinculoOfx } from '@/lib/central/confirmar-ofx'
+import { finalConta } from '@/lib/central/ofx'
 import { calcularSaldoCaixa, emCaixaSerial, erroCaixa } from '@/lib/central/saldo-caixa-server'
 import { avisoSaldo } from '@/lib/central/caixa'
 
@@ -11,6 +12,8 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
   const { workspaceId, user } = await getAuthContext()
   try {
     const linha = lerVinculoOfx(form, hojeBrasilia())
+    const arquivo = lerArquivoOfx(form)
+    const contaOfx = lerContaOfx(form)
     let aviso: string | undefined
     const repetida = await emCaixaSerial(async tx => {
       const vinculada = await tx.fin_conciliacao_ofx.findUnique({
@@ -32,8 +35,29 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
       if (!conta) throw new RangeError('Conta bancária não encontrada neste espaço.')
       if (linha.data < conta.aberta_em) throw new RangeError('A linha é anterior à abertura registrada nesta conta.')
       const movimento = conferirParcelaOfx(linha, { ...parcela, tipo: parcela.conta.tipo })
-      const vinculo = { conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, data: linha.data, centavos: linha.centavos }
-      aviso = movimento.centavos < BigInt(0) ? avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos) : undefined
+      const avisos: string[] = []
+      if (contaOfx) {
+        const hash = hashContaOfx(workspaceId, contaOfx)
+        if (!conta.ofx_conta_hash) {
+          // Primeira conciliação desta conta: aprende a conta do OFX (hash + 4 últimos dígitos).
+          await tx.fin_caixa.updateMany({
+            where: { id: conta.id, workspace_id: workspaceId, ofx_conta_hash: null },
+            data: { ofx_conta_hash: hash, conta_final: finalConta(contaOfx.acctId) || null },
+          })
+        } else if (conta.ofx_conta_hash !== hash) {
+          avisos.push('O extrato parece ser de outra conta (final ' + (finalConta(contaOfx.acctId) || '?') + ', cadastrada final ' + (conta.conta_final ?? '?') + '). Confira se escolheu a conta certa.')
+        }
+      }
+      let arquivoId: string | null = null
+      if (arquivo) {
+        const chaveArquivo = { workspace_id: workspaceId, conta_id: conta.id, arquivo_sha256: arquivo.sha256 }
+        arquivoId = (await tx.fin_ofx_arquivo.findUnique({ where: { workspace_id_conta_id_arquivo_sha256: chaveArquivo }, select: { id: true } }))?.id
+          ?? (await tx.fin_ofx_arquivo.create({ data: { ...chaveArquivo, arquivo_nome: arquivo.nome, qtd_linhas: arquivo.linhas, registrado_por: user.id }, select: { id: true } })).id
+      }
+      const vinculo = { arquivo_id: arquivoId, conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, data: linha.data, centavos: linha.centavos }
+      const avisoDeSaldo = movimento.centavos < BigInt(0) ? avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos) : undefined
+      if (avisoDeSaldo) avisos.push(avisoDeSaldo)
+      aviso = avisos.join(' ') || undefined
       await tx.fin_conciliacao_ofx.create({
         data: { ...vinculo, workspace_id: workspaceId, registrado_por: user.id },
       })

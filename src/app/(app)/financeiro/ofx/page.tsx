@@ -21,20 +21,23 @@ async function carregarParcelas(workspace_id: string) {
 async function carregarBancosEConciliacoes(workspace_id: string) {
   try {
     return await prisma.$transaction([
-      prisma.fin_caixa.findMany({ where: { workspace_id }, orderBy: { nome: 'asc' }, select: { id: true, nome: true } }),
+      prisma.fin_caixa.findMany({ where: { workspace_id }, orderBy: { nome: 'asc' }, select: { id: true, nome: true, conta_final: true } }),
       prisma.fin_conciliacao_ofx.findMany({
         where: { workspace_id }, orderBy: { created_at: 'desc' }, take: 1000, select: { conta_id: true, fitid: true },
       }),
+      prisma.fin_ofx_arquivo.findMany({
+        where: { workspace_id }, orderBy: { created_at: 'desc' }, take: 200, select: { conta_id: true, arquivo_sha256: true, created_at: true },
+      }),
     ])
   } catch (e) {
-    if (alertaTabelaFinanceira(e)) return [[], []] as const
+    if (alertaTabelaFinanceira(e)) return [[], [], []] as const
     throw e
   }
 }
 
 export default async function OfxCentralPage() {
   const { workspaceId } = await getAuthContext()
-  const [dados, [bancos, vinculos]] = await Promise.all([carregarParcelas(workspaceId), carregarBancosEConciliacoes(workspaceId)])
+  const [dados, [bancos, vinculos, arquivos]] = await Promise.all([carregarParcelas(workspaceId), carregarBancosEConciliacoes(workspaceId)])
   const parcelas = (dados ?? []).slice(0, 500).flatMap(p => {
     const valor = Number(p.valor_centavos)
     if (!Number.isSafeInteger(valor)) return []
@@ -48,7 +51,7 @@ export default async function OfxCentralPage() {
         <p className="mt-1 text-sm text-slate-700">Revise os lançamentos do banco comparando data, valor e direção com as contas em aberto.</p>
       </header>
       {!dados && <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Este ambiente ainda não tem as tabelas do Financeiro. É possível ler o arquivo, mas não comparar parcelas.</p>}
-      <PreviaOfx parcelas={parcelas} limiteAtingido={(dados?.length ?? 0) > 500} bancos={[...bancos]} vinculos={[...vinculos]} />
+      <PreviaOfx parcelas={parcelas} limiteAtingido={(dados?.length ?? 0) > 500} bancos={[...bancos]} vinculos={[...vinculos]} arquivos={arquivos.map(a => ({ ...a, created_at: a.created_at.toISOString() }))} />
     </div>
   )
 }

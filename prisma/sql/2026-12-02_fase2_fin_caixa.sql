@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS fin_caixa (
   tipo text NOT NULL CHECK (tipo IN ('CORRENTE', 'INVESTIMENTO')),
   aberta_em date NOT NULL,
   inicial_centavos bigint NOT NULL,
+  -- Identificação da conta no OFX sem guardar o número: sha256(workspace:BANKID:ACCTID) e só os 4 últimos dígitos.
+  ofx_conta_hash text CHECK (ofx_conta_hash ~ '^[a-f0-9]{64}$'),
+  conta_final varchar(4) CHECK (conta_final ~ '^[0-9]{1,4}$'),
   created_at timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (id, workspace_id),
   UNIQUE (workspace_id, nome),
