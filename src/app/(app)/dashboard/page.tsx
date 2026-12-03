@@ -14,6 +14,7 @@ import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
 import { Valor, Numero, BarraPrivada } from '@/components/privacidade/Privacidade'
+import { Dinheiro } from '@/components/central/Numeros'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -128,34 +129,34 @@ export default async function DashboardPage() {
           <DashboardUsd />
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 [&>*]:min-w-0">
           {/* Receita */}
-          <div className="rounded-xl p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-900/20">
+          <div className="rounded-xl p-3 sm:p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-900/20">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><TrendingUp className="w-3.5 h-3.5 text-white" /></span>
               <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Receita bruta</p>
             </div>
-            <p className="text-2xl font-black text-white font-mono tracking-tight"><Valor>{brl(receitaMes)}</Valor></p>
-            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Valor><Valor>{brl(receitaAno)}</Valor></Valor> no ano</>}</p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={receitaMes} /></p>
+            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Dinheiro valor={receitaAno} compacto="sempre" /> no ano</>}</p>
           </div>
 
           {/* Lucro Bruto */}
-          <div className="rounded-xl p-4 bg-white/5 border border-white/10">
+          <div className="rounded-xl p-3 sm:p-4 bg-white/5 border border-white/10">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-7 h-7 rounded-lg bg-sky-400/15 flex items-center justify-center"><BarChart3 className="w-3.5 h-3.5 text-sky-300" /></span>
               <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro bruto</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Valor>{brl(lucroMes)}</Valor></p>
+            <p className={`kpi-valor num font-black ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Dinheiro valor={lucroMes} /></p>
             {receitaMes > 0 && <p className="text-[10px] text-slate-400 mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
           </div>
 
           {/* Lucro Líquido */}
-          <div className="rounded-xl p-4 bg-white/5 border border-ouro/40">
+          <div className="rounded-xl p-3 sm:p-4 bg-white/5 border border-ouro/40">
             <div className="flex items-center gap-2 mb-2">
               <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
               <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro líquido</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Valor>{brl(lucroLiq)}</Valor></p>
+            <p className={`kpi-valor num font-black ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Dinheiro valor={lucroLiq} /></p>
             {cmvMes > 0 && (() => {
               const roi = (lucroLiq / cmvMes) * 100
               return (
@@ -167,12 +168,12 @@ export default async function DashboardPage() {
           </div>
 
           {/* DAS */}
-          <div className={`rounded-xl p-4 border shadow-sm ${dasStyle.bg} ${dasStyle.border}`}>
+          <div className={`rounded-xl p-3 sm:p-4 border shadow-sm ${dasStyle.bg} ${dasStyle.border}`}>
             <div className="flex items-center gap-2 mb-2">
               <span className="w-7 h-7 rounded-lg bg-white/70 flex items-center justify-center"><DasIcon className={`w-3.5 h-3.5 ${dasStyle.color}`} /></span>
               <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">DAS · Simples</p>
             </div>
-            <p className={`text-2xl font-black font-mono tracking-tight ${dasStyle.color}`}><Valor>{brl(dasMes)}</Valor></p>
+            <p className={`kpi-valor num font-black ${dasStyle.color}`}><Dinheiro valor={dasMes} /></p>
             <p className={`text-[10px] font-black mt-0.5 uppercase ${dasStyle.color}`}>{dasStyle.label}</p>
           </div>
         </div>
@@ -198,7 +199,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Receita Mensal {ano}</p>
-              <p className="text-lg font-black text-slate-900 font-mono mt-0.5"><Valor>{brl(receitaAno)}</Valor> <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
+              <p className="num mt-0.5 text-[clamp(1rem,0.8rem+1vw,1.125rem)] font-black text-slate-900"><Dinheiro valor={receitaAno} /> <span className="text-xs text-slate-400 font-bold">acumulado</span></p>
             </div>
             <Link href="/faturamento"
               className="flex items-center gap-1 text-[9px] font-black text-ouro-escuro hover:text-marinho uppercase tracking-wider transition-colors">
