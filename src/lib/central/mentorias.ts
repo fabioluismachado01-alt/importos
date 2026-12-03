@@ -1,3 +1,4 @@
+import { lerConta } from './contas'
 import { z } from 'zod'
 import { prazoBolsista } from './operacao'
 export const modalidadesMentoria=['MENTORIA','BOLSISTA_CAMILA'] as const
@@ -38,4 +39,15 @@ export function lerAulaMentoria(form:FormData,hoje:Date=hojeMentoria()){
  if(!v.success)return null
  const data=dataMentoria(v.data.data)
  return data&&data<=hoje?{...v.data,data}:null
+}
+
+
+export function lerVendaMentoria(form:FormData,chave:string,hoje:Date=hojeMentoria()){
+ const alunoId=form.get('alunoId'),emissao=form.get('emissao'),valor=form.get('valor'),prazos=form.get('prazos')
+ if(typeof alunoId!=='string'||!alunoId||alunoId.length>64||typeof emissao!=='string'||typeof valor!=='string'||typeof prazos!=='string')return null
+ const dia=dataMentoria(emissao)
+ if(!dia||dia>hoje)return null
+ const campos=new FormData()
+ for(const [nome,dado] of Object.entries({chave,tipo:'RECEBER',descricao:'Venda de mentoria',emissao,valor,prazos}))campos.set(nome,dado)
+ try{return {alunoId,conta:lerConta(campos)}}catch{return null}
 }

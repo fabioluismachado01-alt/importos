@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { CruzarPedidosRepassesView } from './CruzarPedidosRepassesView'
 import { fmtCentavos } from '@/lib/central/contas'
 import { LIMITE_CSV_PEDIDOS } from '@/lib/central/pedidos-arquivo'
 import { lerRepassesArquivo, MODELO_REPASSES, type StatusRepasse } from '@/lib/central/repasses-arquivo'
@@ -10,7 +11,7 @@ const CARTAO = 'min-w-0 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5'
 const CAMPO = 'mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base'
 const SINAL = { DIVERGENTE:'bg-red-50 text-red-900', PENDENTE:'bg-amber-50 text-amber-950', CONFERE:'bg-emerald-50 text-emerald-900' } as const
 
-export function RepassesArquivoView() {
+export function RepassesArquivoView({hoje}:{hoje:string}) {
   const [resultado, setResultado] = useState<ReturnType<typeof lerRepassesArquivo>|null>(null)
   const [erro, setErro] = useState('')
   const [filtro, setFiltro] = useState<'TODOS'|StatusRepasse>('TODOS')
@@ -43,7 +44,7 @@ export function RepassesArquivoView() {
       </label>
       {erro&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">{erro}</p>}
     </section>
-    {t&&<>
+    {t&&resultado&&<>
       <section className={CARTAO+' space-y-3'} aria-labelledby="resumo-repasses">
         <h2 id="resumo-repasses" className="font-bold text-marinho">Resumo do arquivo</h2>
         <p role="status" className="text-sm text-slate-700">Conferem: {t.conferem} · Divergentes: {t.divergentes} · Sem recebido informado: {t.pendentes}</p>
@@ -58,6 +59,7 @@ export function RepassesArquivoView() {
           </div>)}
         </dl>
       </section>
+      <CruzarPedidosRepassesView hoje={hoje} repasses={resultado.pedidos} />
       <section className={CARTAO+' space-y-3'} aria-labelledby="pedidos-repasses">
         <h2 id="pedidos-repasses" className="font-bold text-marinho">Conferência por pedido</h2>
         <div className="grid gap-2 sm:grid-cols-2">

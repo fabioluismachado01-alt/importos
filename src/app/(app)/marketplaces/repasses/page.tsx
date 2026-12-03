@@ -1,3 +1,4 @@
+import { hojeBrasilia } from '@/lib/central/contas'
 import { getAuthContext } from '@/lib/auth'
 import { RepassesArquivoView } from '@/components/marketplaces/RepassesArquivoView'
 
@@ -11,6 +12,6 @@ export default async function RepassesPage() {
       <h1 className="mt-1 text-2xl font-black sm:text-3xl">Conferência de repasses</h1>
       <p className="mt-2 text-sm text-slate-200">Compare o líquido previsto com o recebido e veja o que explica o valor de cada pedido.</p>
     </header>
-    <RepassesArquivoView />
+    <RepassesArquivoView hoje={hojeBrasilia()} />
   </div>
 }

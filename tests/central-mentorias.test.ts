@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {dataMentoria,diasRestantesMentoria,fimMentoria,lerAulaMentoria,lerCadastroMentoria} from '../src/lib/central/mentorias'
+import {dataMentoria,diasRestantesMentoria,fimMentoria,lerAulaMentoria,lerCadastroMentoria,lerVendaMentoria} from '../src/lib/central/mentorias'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 describe('Mentorias: datas de acesso e cadastro',()=>{
  it('inclui o dia de início nos 45 dias da bolsa e sinaliza 7 dias antes',()=>{
@@ -48,4 +48,17 @@ it('aceita anotação opcional em texto e preserva os limites no servidor',()=>{
  f.set('anotacoes','x'.repeat(501));expect(lerAulaMentoria(f,hoje)).toBeNull()
  f.set('anotacoes','a\u0000b');expect(lerAulaMentoria(f,hoje)).toBeNull()
  f.set('anotacoes',new Blob(['teste']),'nota.txt');expect(lerAulaMentoria(f,hoje)).toBeNull()
+})
+
+it('prepara venda genérica com parcelas exatas sem reaproveitar dados da ficha',()=>{
+ const f=new FormData(),hoje=dataMentoria('2026-12-03')!
+ f.set('alunoId','aluno-teste');f.set('emissao','2026-12-01');f.set('valor','1200,01');f.set('prazos','0/30/60')
+ f.set('descricao','Nome do aluno');f.set('contraparte','Nome do aluno')
+ const chave='534f147c-2887-4426-8ce8-8f6576ece119'
+ const r=lerVendaMentoria(f,chave,hoje)!
+ expect(r.conta).toMatchObject({chave,tipo:'RECEBER',descricao:'Venda de mentoria'})
+ expect(r.conta.contraparte).toBeUndefined()
+ expect(r.conta.parcelas.map(p=>p.valorCentavos)).toEqual([40001,40000,40000])
+ f.set('prazos','30/30');expect(lerVendaMentoria(f,chave,hoje)).toBeNull()
+ f.set('prazos','0');f.set('emissao','2026-12-04');expect(lerVendaMentoria(f,chave,hoje)).toBeNull()
 })

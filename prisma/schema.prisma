@@ -990,6 +990,7 @@ model fin_conta {
 
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
   parcelas fin_parcela[]
+  origemMentoria men_venda?
 
   @@unique([id, workspace_id])
   @@unique([workspace_id, chave])
@@ -1188,6 +1189,7 @@ model men_aluno {
   criado_em DateTime @default(now())
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
   historico men_aula[]
+  venda men_venda?
   @@index([workspace_id, fim, id])
   @@unique([id, workspace_id])
 }
@@ -1203,4 +1205,16 @@ model men_aula {
   criado_em DateTime @default(now())
   aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   @@unique([aluno_id, workspace_id, numero])
+}
+
+
+model men_venda {
+  aluno_id String
+  workspace_id String
+  conta_id String
+  criado_em DateTime @default(now())
+  aluno men_aluno @relation(fields: [aluno_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  @@id([aluno_id, workspace_id])
+  @@unique([conta_id, workspace_id])
 }

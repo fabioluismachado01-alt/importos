@@ -1,6 +1,6 @@
 'use client'
 import { useActionState } from 'react'
-import { cadastrarMentoria,registrarAulaMentoria } from '@/actions/mentorias'
+import { cadastrarMentoria,registrarAulaMentoria,vincularVendaMentoria } from '@/actions/mentorias'
 import { LIMITE_ANOTACOES_MENTORIA,LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
 const inicial={ok:false,mensagem:''}
 const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base font-normal'
@@ -40,4 +40,21 @@ export function ContadorMentoria({id,aulas,inicio,hoje,anotacoesDisponiveis}:{id
   {aulas<LIMITE_AULAS_MENTORIA&&inicio>hoje&&<p className="text-xs text-slate-600">Disponível na data de início da mentoria.</p>}
   {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
  </div>
+}
+
+export function VendaMentoria({alunoId,hoje,vinculada}:{alunoId:string;hoje:string;vinculada:boolean}){
+ const [e,acao,pendente]=useActionState(vincularVendaMentoria,inicial)
+ if(vinculada)return <p className="mt-3 text-sm font-semibold text-emerald-800">Venda vinculada ao contas a receber.</p>
+ return <details className="mt-3 rounded-lg border border-slate-200 p-3">
+  <summary className="cursor-pointer text-sm font-semibold text-marinho">Vincular venda ao contas a receber</summary>
+  <form action={acao} className="mt-3 space-y-3">
+   <input type="hidden" name="alunoId" value={alunoId}/>
+   <label className="block min-w-0 text-sm font-semibold">Data da venda<input type="date" name="emissao" className={campo} defaultValue={hoje} max={hoje} required/></label>
+   <label className="block min-w-0 text-sm font-semibold">Valor total (R$)<input name="valor" inputMode="decimal" className={campo} maxLength={18} placeholder="Ex.: 1.200,00" required/></label>
+   <label className="block min-w-0 text-sm font-semibold">Prazos em dias<input name="prazos" className={campo} maxLength={360} placeholder="Ex.: 0/30/60" aria-describedby={alunoId+'-prazos'} required/></label>
+   <p id={alunoId+'-prazos'} className="text-xs text-slate-600">Use dias a partir da data da venda (0 = mesmo dia). O Financeiro recebe apenas uma descrição genérica, sem nome, e não registra pagamento.</p>
+   <button type="submit" className={botao} disabled={pendente}>{pendente?'Vinculando…':'Criar contas a receber'}</button>
+   {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
+  </form>
+ </details>
 }

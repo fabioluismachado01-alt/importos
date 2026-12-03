@@ -7,3 +7,5 @@ export async function donoMentorias(db:Prisma.TransactionClient,workspaceId:stri
  }))
 }
 export const colunaAnotacoesMentoriaAusente=(erro:unknown)=>Boolean(erro&&typeof erro==='object'&&'code' in erro&&erro.code==='P2022')
+export const recebiveisMentoriaHabilitados=()=>mentoriasHabilitadas()&&process.env.CENTRAL_MENTORIAS_RECEBIVEIS==='1'
+export const tabelaVendaMentoriaAusente=(erro:unknown)=>Boolean(erro&&typeof erro==='object'&&'code' in erro&&erro.code==='P2021')
