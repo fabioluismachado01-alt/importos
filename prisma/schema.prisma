@@ -79,6 +79,7 @@ model workspace {
   ml_estoques              ml_estoque[]
   fretes_historico         frete_historico[]
   fin_contas               fin_conta[]
+  fin_caixas               fin_caixa[]
 }
 
 model workspace_membro {
@@ -1002,4 +1003,41 @@ model fin_parcela {
 
   @@unique([conta_id, numero])
   @@index([workspace_id, liquidada_em, vencimento])
+}
+
+model fin_caixa {
+  id               String   @id @default(cuid())
+  workspace_id     String
+  nome             String
+  banco            String
+  tipo             String
+  aberta_em        DateTime @db.Date
+  inicial_centavos BigInt
+  created_at       DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  origens fin_transferencia[] @relation("FinOrigem")
+  destinos fin_transferencia[] @relation("FinDestino")
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, nome])
+}
+
+model fin_transferencia {
+  id           String   @id @default(cuid())
+  workspace_id String
+  chave        String
+  origem_id    String
+  destino_id   String
+  data         DateTime @db.Date
+  centavos     BigInt
+  descricao    String?
+  created_at   DateTime @default(now())
+
+  origem fin_caixa @relation("FinOrigem", fields: [origem_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  destino fin_caixa @relation("FinDestino", fields: [destino_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspace_id, chave])
+  @@index([workspace_id, origem_id])
+  @@index([workspace_id, destino_id])
 }
