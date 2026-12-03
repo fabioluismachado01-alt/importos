@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import {
   AREAS, REDIRECTS, REEXPORTACOES, SEM_MUDANCA, redirectsNext,
-  buscarRotas, indiceRotas, localizar, normalizar,
+  buscarRotas, indiceRotas, localizar, normalizar, areasVisiveis,
 } from '../src/lib/rotas'
 // Mesmo casador de caminhos que o Next usa em redirects() (path-to-regexp).
 import * as pathMatch from 'next/dist/shared/lib/router/utils/path-match'
@@ -72,6 +72,10 @@ const ESPERADO: Record<string, string> = {
   '/faturamento/cmv': '/estoque/cmv-lotes',
   '/marketplaces': '/sistema/integracoes',
   '/config/canais': '/sistema/canais',
+  // Integração das fases 2-7
+  '/marketplaces/repasses': '/vendas/repasses',
+  '/marketplaces/pedidos/arquivo': '/vendas/pedidos-arquivo',
+  '/central/operacoes': '/importacao/operacoes',
 }
 
 /** Aplica o primeiro redirect que casa, como o Next faz. */
@@ -160,10 +164,23 @@ describe('menu e busca', () => {
   it('8 áreas, na ordem do layout aprovado', () => {
     expect(AREAS.map((a) => a.label)).toEqual(['Comando', 'Vendas', 'Financeiro', 'Importação', 'Fiscal', 'Estoque', 'Mentorias', 'Sistema'])
   })
-  it('Mentorias aparece desabilitada e só para o dono', () => {
+  it('Mentorias só para o dono e atrás da flag CENTRAL_MENTORIAS', () => {
     const m = AREAS.find((a) => a.id === 'mentorias')!
-    expect(m.desabilitada).toBeTruthy()
     expect(m.soDono).toBe(true)
+    expect(m.flag).toBe('CENTRAL_MENTORIAS')
+    expect(areasVisiveis({ dono: true }).find((a) => a.id === 'mentorias')?.desabilitada).toBe('Em preparação')
+    expect(areasVisiveis({ dono: true, flags: { CENTRAL_MENTORIAS: true } }).find((a) => a.id === 'mentorias')?.desabilitada).toBeUndefined()
+    expect(areasVisiveis({ dono: false, flags: { CENTRAL_MENTORIAS: true } }).some((a) => a.id === 'mentorias')).toBe(false)
+  })
+  it('telas das fases 2-7 estão nas áreas certas', () => {
+    const area = (href: string) => AREAS.find((a) => a.itens.some((i) => i.href === href))?.id
+    for (const h of ['contas', 'bancos', 'ofx', 'projecao', 'fechamento']) expect(area('/financeiro/' + h), h).toBe('financeiro')
+    for (const h of ['movimentacoes', 'vendas', 'mercado-livre', 'inventario']) expect(area('/estoque/' + h), h).toBe('estoque')
+    for (const h of ['entrada', 'saidas', 'devolucoes', 'importacao']) expect(area('/fiscal/' + h), h).toBe('fiscal')
+    expect(area('/vendas/repasses')).toBe('vendas')
+    expect(area('/vendas/pedidos-arquivo')).toBe('vendas')
+    expect(area('/importacao/operacoes')).toBe('importacao')
+    expect(area('/mentorias')).toBe('mentorias')
   })
   it('cada tela aparece uma vez só', () => {
     const hrefs = AREAS.flatMap((a) => a.itens.map((i) => i.href))
@@ -183,8 +200,10 @@ describe('menu e busca', () => {
     expect(buscarRotas('').some((e) => e.href === '/vendas/shopee')).toBe(false)
     expect(buscarRotas('shopee')[0].href).toBe('/vendas/shopee')
   })
-  it('índice esconde Mentorias (desabilitada)', () => {
+  it('índice esconde Mentorias sem a flag e mostra com ela (só para o dono)', () => {
     expect(indiceRotas().some((e) => e.area === 'Mentorias')).toBe(false)
+    expect(indiceRotas({ flags: { CENTRAL_MENTORIAS: true } }).some((e) => e.area === 'Mentorias')).toBe(true)
+    expect(indiceRotas({ dono: false, flags: { CENTRAL_MENTORIAS: true } }).some((e) => e.area === 'Mentorias')).toBe(false)
   })
   it('localizar acha área e item pelo caminho mais longo', () => {
     expect(localizar('/financeiro/resultado/2026/11').item?.href).toBe('/financeiro/resultado')

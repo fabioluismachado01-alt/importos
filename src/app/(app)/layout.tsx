@@ -31,12 +31,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login')
   const dono = await ehDono(user.id)
   // V-15: o servidor já renderiza no nível de privacidade escolhido
+  // Mentorias só liga com CENTRAL_MENTORIAS=1 (mesma regra de src/lib/central/mentorias-server.ts)
+  const flags = { CENTRAL_MENTORIAS: process.env.CENTRAL_MENTORIAS === '1' }
   const nivelPrivacidade = lerNivel((await cookies()).get(COOKIE_PRIVACIDADE)?.value)
 
   return (
     <SessaoClienteProvider nome={user.nome ?? ''}>
     <PrivacidadeProvider nivelInicial={nivelPrivacidade}>
-    <PaletaProvider buscaExtra={buscarNaCentral}>
+    <PaletaProvider buscaExtra={buscarNaCentral} opcoes={{ dono, flags }}>
     <SidebarProvider>
       <NavigationProgress />
       <MarcaBemVindo />
@@ -47,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Pular para o conteúdo
       </a>
       <div className="flex h-dvh overflow-hidden bg-[#F6F3EC]">
-        <AppSidebar dono={dono} />
+        <AppSidebar dono={dono} flags={flags} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <AppTopbar user={user} acoes={<><BotaoBusca /><BotaoPrivacidade /></>} />
           <main id="conteudo" tabIndex={-1} className="flex-1 overflow-y-auto p-3 outline-none md:p-6">

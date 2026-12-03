@@ -35,6 +35,19 @@ export interface AreaRota {
   desabilitada?: string
   /** Só o OWNER do workspace vê (Mentorias). */
   soDono?: boolean
+  /**
+   * Variável de ambiente que liga a área (valor "1"). Sem ela, a área aparece
+   * desabilitada com o texto de `semFlag`. Quem lê o ambiente é o servidor
+   * ((app)/layout.tsx); este arquivo só descreve.
+   */
+  flag?: 'CENTRAL_MENTORIAS'
+  semFlag?: string
+}
+
+/** O que o servidor sabe do usuário e do ambiente para montar o menu. */
+export interface OpcoesMenu {
+  dono?: boolean
+  flags?: Partial<Record<NonNullable<AreaRota['flag']>, boolean>>
 }
 
 export const AREAS: AreaRota[] = [
@@ -53,6 +66,8 @@ export const AREAS: AreaRota[] = [
       { href: '/vendas', label: 'Análise de vendas', descricao: 'Relatórios por canal', palavras: ['relatórios', 'marketplace'] },
       { href: '/vendas/curva-abc', label: 'Curva ABC', descricao: 'Faturamento e lucro por anúncio', palavras: ['abc'] },
       { href: '/vendas/precificacao', label: 'Precificação', descricao: 'Margem e ROAS nos canais', palavras: ['calculadora', 'preço'] },
+      { href: '/vendas/repasses', label: 'Conferência de repasses', descricao: 'Líquido previsto x recebido por pedido', palavras: ['repasse', 'recebido', 'taxas', 'estorno', 'csv'] },
+      { href: '/vendas/pedidos-arquivo', label: 'Pedidos por arquivo', descricao: 'CSV de pedidos e XML de saída', palavras: ['csv', 'importar', 'xml', 'nota fiscal'] },
       { href: '/vendas/ml', label: 'Análise Mercado Livre', soBusca: true, palavras: ['relatório ml'] },
       { href: '/vendas/shopee', label: 'Análise Shopee', soBusca: true },
       { href: '/vendas/amazon', label: 'Análise Amazon', soBusca: true },
@@ -64,6 +79,11 @@ export const AREAS: AreaRota[] = [
   {
     id: 'financeiro', label: 'Financeiro', icone: 'financeiro', href: '/financeiro',
     itens: [
+      { href: '/financeiro/projecao', label: 'Caixa de 30 dias', descricao: 'Recebimentos x vencimentos por semana', palavras: ['projeção', 'previsão', 'fluxo de caixa', 'saldo'] },
+      { href: '/financeiro/contas', label: 'Contas a pagar e receber', descricao: 'Parcelas, vencimentos e baixas', palavras: ['contas', 'parcelas', 'vencimentos', 'boleto'] },
+      { href: '/financeiro/bancos', label: 'Bancos e investimentos', descricao: 'Saldos, transferências e rendimentos', palavras: ['bradesco', 'inter', 'caixa', 'transferência', 'saldo'] },
+      { href: '/financeiro/ofx', label: 'Extrato OFX', descricao: 'Conciliação do extrato bancário', palavras: ['ofx', 'conciliação', 'extrato'] },
+      { href: '/financeiro/fechamento', label: 'Fechamento mensal', descricao: 'Excel para a contabilidade', palavras: ['agilize', 'excel', 'contabilidade'] },
       { href: '/financeiro/resultado', label: 'Resultado anual', descricao: 'Faturamento e lucro mês a mês', palavras: ['faturamento', 'visão anual'] },
       { href: '/financeiro/dre', label: 'DRE anual', descricao: 'Demonstrativo de resultado', palavras: ['dre'] },
       { href: '/financeiro/importar-planilha', label: 'Importar planilha', descricao: 'Lançamentos a partir de planilha', palavras: ['importar'] },
@@ -75,6 +95,7 @@ export const AREAS: AreaRota[] = [
     id: 'importacao', label: 'Importação', icone: 'importacao', href: '/importacao',
     itens: [
       { href: '/importacao', label: 'Central de Importação', descricao: 'Câmbio e checklist da carga', palavras: ['central', 'câmbio', 'checklist'] },
+      { href: '/importacao/operacoes', label: 'Painel de operações', descricao: 'Etapas e prazos de cada carga', palavras: ['cockpit', 'cargas', 'marcos', 'prazos'] },
       { href: '/importacao/custos', label: 'Simulador de custos', descricao: 'Custo de desembarque por modalidade', palavras: ['landed cost'] },
       { href: '/importacao/rateio', label: 'Rateio de lote', descricao: 'Custo real por unidade do lote', palavras: ['rateio', 'lote'] },
       { href: '/importacao/fretes', label: 'Histórico de fretes', descricao: 'Fretes de cada importação', palavras: ['frete'] },
@@ -85,6 +106,10 @@ export const AREAS: AreaRota[] = [
     id: 'fiscal', label: 'Fiscal', icone: 'fiscal', href: '/fiscal/painel',
     itens: [
       { href: '/fiscal/painel', label: 'Painel tributário', descricao: 'DAS e alíquota efetiva', palavras: ['das', 'simples'] },
+      { href: '/fiscal/entrada', label: 'NF-e de entrada', descricao: 'Prévia e registro do XML do fornecedor', palavras: ['xml', 'nf-e', 'nota fiscal', 'fornecedor'] },
+      { href: '/fiscal/saidas', label: 'NF-e de saída', descricao: 'Conferência das notas dos marketplaces', palavras: ['xml', 'saída', 'marketplaces'] },
+      { href: '/fiscal/devolucoes', label: 'Devoluções', descricao: 'XML de devolução e nota de origem', palavras: ['devolução', 'retorno'] },
+      { href: '/fiscal/importacao', label: 'NF-e de importação', descricao: 'Rascunho a partir da DUIMP', palavras: ['duimp', 'declaração'] },
       { href: '/fiscal/simulador', label: 'Simulador tributário', descricao: 'Simples, presumido e real', palavras: ['impostos'] },
       { href: '/fiscal/difal', label: 'DIFAL interestadual', descricao: 'Diferencial de alíquota por UF', palavras: ['difal', 'icms'] },
       { href: '/fiscal/configuracao', label: 'Configuração tributária', descricao: 'Regime, alíquotas e dados fiscais', palavras: ['configurações', 'tributário'] },
@@ -94,6 +119,10 @@ export const AREAS: AreaRota[] = [
     id: 'estoque', label: 'Estoque', icone: 'estoque', href: '/estoque',
     itens: [
       { href: '/estoque/produtos', label: 'Produtos e SKUs', descricao: 'Catálogo, custos e aliases', palavras: ['produtos', 'sku', 'catálogo'] },
+      { href: '/estoque/movimentacoes', label: 'Movimentações', descricao: 'Entradas, saídas e saldo por lote', palavras: ['entrada', 'saída', 'peps', 'saldo inicial'] },
+      { href: '/estoque/inventario', label: 'Inventário', descricao: 'Contagem física x saldo', palavras: ['contagem', 'inventário', 'csv'] },
+      { href: '/estoque/vendas', label: 'Baixas por CSV', descricao: 'Baixa de vendas dos canais por arquivo', palavras: ['baixa', 'csv', 'pedidos'] },
+      { href: '/estoque/mercado-livre', label: 'Baixas do Mercado Livre', descricao: 'Pedidos sincronizados viram baixa', palavras: ['ml', 'full', 'baixa'] },
       { href: '/estoque/cmv-lotes', label: 'CMV por lote', descricao: 'Custo por lote (PEPS)', palavras: ['cmv', 'peps'] },
       { href: '/estoque/full-ml', label: 'Estoque Full ML', descricao: 'Estoque no Full do Mercado Livre', palavras: ['full'] },
       { href: '/estoque/recompra', label: 'Ponto de recompra', descricao: 'Quando pedir de novo', palavras: ['recompra'] },
@@ -102,8 +131,10 @@ export const AREAS: AreaRota[] = [
   },
   {
     id: 'mentorias', label: 'Mentorias', icone: 'mentorias', href: '/mentorias', soDono: true,
-    desabilitada: 'Em construção',
-    itens: [],
+    flag: 'CENTRAL_MENTORIAS', semFlag: 'Em preparação',
+    itens: [
+      { href: '/mentorias', label: 'Alunos e bolsistas', descricao: 'Aulas, acesso ao grupo e vencimentos', palavras: ['mentoria', 'aluno', 'bolsista', 'aulas'] },
+    ],
   },
   {
     id: 'sistema', label: 'Sistema', icone: 'sistema', href: '/sistema/integracoes',
@@ -129,6 +160,8 @@ export const REDIRECTS: { de: string; para: string }[] = [
   { de: '/marketplaces/pedidos', para: '/vendas/pedidos-ml' },
   { de: '/marketplaces/curva-abc', para: '/vendas/curva-abc' },
   { de: '/ferramentas/precificacao', para: '/vendas/precificacao' },
+  { de: '/marketplaces/repasses', para: '/vendas/repasses' },
+  { de: '/marketplaces/pedidos/arquivo', para: '/vendas/pedidos-arquivo' },
   // Financeiro
   { de: '/faturamento/:ano(\\d{4})/:mes(\\d{1,2})', para: '/financeiro/resultado/:ano/:mes' },
   { de: '/faturamento/dre', para: '/financeiro/dre' },
@@ -143,6 +176,7 @@ export const REDIRECTS: { de: string; para: string }[] = [
   { de: '/ferramentas/recompra', para: '/estoque/recompra' },
   { de: '/ferramentas/etiquetas', para: '/estoque/etiquetas' },
   // Importação
+  { de: '/central/operacoes', para: '/importacao/operacoes' },
   { de: '/central', para: '/importacao' },
   { de: '/ferramentas/landed-cost', para: '/importacao/custos' },
   { de: '/ferramentas/rateio', para: '/importacao/rateio' },
@@ -170,6 +204,8 @@ export const REEXPORTACOES: Record<string, string> = {
   '/vendas/pedidos-ml': '(app)/marketplaces/pedidos/page',
   '/vendas/curva-abc': '(app)/marketplaces/curva-abc/page',
   '/vendas/precificacao': '(app)/ferramentas/precificacao/page',
+  '/vendas/repasses': '(app)/marketplaces/repasses/page',
+  '/vendas/pedidos-arquivo': '(app)/marketplaces/pedidos/arquivo/page',
   '/financeiro': '(app)/faturamento/page',
   '/financeiro/resultado': '(app)/faturamento/page',
   '/financeiro/resultado/[ano]/[mes]': '(app)/faturamento/[ano]/[mes]/page',
@@ -178,6 +214,7 @@ export const REEXPORTACOES: Record<string, string> = {
   '/financeiro/despesas-fixas': '(app)/config/despesas-fixas/page',
   '/financeiro/socios': '(app)/config/socios/page',
   '/importacao': '(app)/central/page',
+  '/importacao/operacoes': '(app)/central/operacoes/page',
   '/importacao/custos': '(app)/ferramentas/landed-cost/page',
   '/importacao/rateio': '(app)/ferramentas/rateio/page',
   '/importacao/fretes': '(app)/ferramentas/fretes/page',
@@ -217,11 +254,21 @@ export function normalizar(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
 
+/**
+ * Áreas como o usuário vê: sem as de dono para quem não é dono, e com
+ * `desabilitada` preenchida quando a flag da área está desligada.
+ */
+export function areasVisiveis({ dono = true, flags = {} }: OpcoesMenu = {}): AreaRota[] {
+  return AREAS
+    .filter((a) => !a.soDono || dono)
+    .map((a) => (a.flag && !flags[a.flag] ? { ...a, desabilitada: a.desabilitada ?? a.semFlag ?? 'Em preparação' } : a))
+}
+
 /** Índice estático da paleta Ctrl+K (telas). */
-export function indiceRotas(dono = true): EntradaIndice[] {
+export function indiceRotas(opcoes: OpcoesMenu = {}): EntradaIndice[] {
   const out: EntradaIndice[] = []
-  for (const a of AREAS) {
-    if (a.desabilitada || (a.soDono && !dono)) continue
+  for (const a of areasVisiveis(opcoes)) {
+    if (a.desabilitada) continue
     for (const it of a.itens) {
       out.push({
         href: it.href, label: it.label, area: a.label, descricao: it.descricao,

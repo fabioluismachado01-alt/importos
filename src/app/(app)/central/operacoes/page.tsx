@@ -16,6 +16,6 @@ export default async function PainelImportacoes() {
       <p className="mt-2 text-sm text-slate-200">Separe suas operações e acompanhe etapas e prazos de cada carga.</p>
     </header>
     <PainelImportacoesView key={chave} chave={chave} hoje={hojeBrasilia()} />
-    <Link className="inline-block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-marinho" href="/central">Abrir checklist original e ferramentas</Link>
+    <Link className="inline-block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-marinho" href="/importacao">Abrir checklist original e ferramentas</Link>
   </div>
 }

@@ -65,7 +65,7 @@ export default async function MovimentacoesEstoque() {
     {catalogo.length > 300 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Mostrando os primeiros 300 produtos ativos. A busca avançada será adicionada antes da operação completa.</p>}
     <FormMovimentoEstoque chave={randomUUID()} produtos={produtos} hoje={hojeBrasilia()} />
     <section aria-label="Saldos por produto" className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-marinho">Saldo por SKU</h2><Link className="text-sm underline" href="/produtos">Abrir catálogo</Link></div>
+      <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-marinho">Saldo por SKU</h2><Link className="text-sm underline" href="/estoque/produtos">Abrir catálogo</Link></div>
       {!produtos.length ? <p className="mt-2 text-sm text-slate-600">Nenhum produto ativo.</p> : <ul className="mt-2 divide-y divide-slate-200">
         {produtos.map(p=><li key={p.id} className="flex justify-between gap-3 py-2 text-sm"><span>{p.sku ? p.sku+' · ' : ''}{p.nome}</span><strong className="shrink-0">{saldo.get(p.id) ?? 0} un.</strong></li>)}
       </ul>}

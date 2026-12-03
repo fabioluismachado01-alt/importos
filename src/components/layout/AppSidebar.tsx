@@ -11,7 +11,7 @@ import {
   LayoutDashboard, ShoppingBag, Landmark, Ship, ReceiptText, Package,
   GraduationCap, Settings, ChevronDown, PanelLeftClose, PanelLeftOpen, X, Search,
 } from 'lucide-react'
-import { AREAS, localizar, type AreaRota, type NomeIcone } from '@/lib/rotas'
+import { AREAS, areasVisiveis, localizar, type AreaRota, type NomeIcone, type OpcoesMenu } from '@/lib/rotas'
 import { cn } from '@/lib/utils'
 import { usePaleta } from '@/components/busca/PaletaBusca'
 
@@ -65,7 +65,7 @@ function Marca({ compacta }: { compacta: boolean }) {
   )
 }
 
-export function AppSidebar({ dono = true }: { dono?: boolean }) {
+export function AppSidebar({ dono = true, flags }: { dono?: boolean; flags?: OpcoesMenu['flags'] }) {
   const pathname = usePathname()
   const { mobileOpen, setMobileOpen } = useSidebar()
   const [collapsed, setCollapsed] = useState(false)
@@ -73,7 +73,7 @@ export function AppSidebar({ dono = true }: { dono?: boolean }) {
   const fecharRef = useRef<HTMLButtonElement>(null)
 
   const areaAtual = localizar(pathname).area?.id
-  const areas = AREAS.filter((a) => !a.soDono || dono)
+  const areas = areasVisiveis({ dono, flags })
 
   useEffect(() => {
     if (localStorage.getItem(STORAGE_KEY) === 'true') setCollapsed(true)

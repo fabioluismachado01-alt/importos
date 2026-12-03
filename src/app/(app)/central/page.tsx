@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 }
 
 export default function CentralPage() {
-  return <div className="space-y-4"><Link href="/central/operacoes" className="inline-block rounded-lg border border-[#E7E1D2] bg-white px-3 py-2 text-sm font-bold text-marinho">Abrir painel por operação</Link><CentralOperacoesView /></div>
+  return <div className="space-y-4"><Link href="/importacao/operacoes" className="inline-block rounded-lg border border-[#E7E1D2] bg-white px-3 py-2 text-sm font-bold text-marinho">Abrir painel por operação</Link><CentralOperacoesView /></div>
 }

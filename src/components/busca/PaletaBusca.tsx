@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, CornerDownLeft } from 'lucide-react'
-import { buscarRotas } from '@/lib/rotas'
+import { buscarRotas, indiceRotas, type OpcoesMenu } from '@/lib/rotas'
 import { ocultaNome, MASCARA_NOME } from '@/lib/privacidade'
 import { usePrivacidade } from '@/components/privacidade/Privacidade'
 
@@ -26,7 +26,7 @@ export const usePaleta = () => useContext(PaletaContext)
 /** Busca extra (produtos, pedidos) plugada pela V-19. */
 export type BuscaExtra = (consulta: string) => Promise<ResultadoPaleta[]>
 
-export function PaletaProvider({ children, buscaExtra }: { children: React.ReactNode; buscaExtra?: BuscaExtra }) {
+export function PaletaProvider({ children, buscaExtra, opcoes }: { children: React.ReactNode; buscaExtra?: BuscaExtra; opcoes?: OpcoesMenu }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
@@ -37,6 +37,9 @@ export function PaletaProvider({ children, buscaExtra }: { children: React.React
   const [buscando, setBuscando] = useState(false)
   const listaId = useId()
   const { nivel } = usePrivacidade()
+  const dono = opcoes?.dono ?? true
+  const mentorias = !!opcoes?.flags?.CENTRAL_MENTORIAS
+  const indice = useMemo(() => indiceRotas({ dono, flags: { CENTRAL_MENTORIAS: mentorias } }), [dono, mentorias])
 
   const abrir = useCallback(() => {
     const d = dialogRef.current
@@ -81,14 +84,14 @@ export function PaletaProvider({ children, buscaExtra }: { children: React.React
   }, [consulta, buscaExtra, aberta])
 
   const resultados: ResultadoPaleta[] = useMemo(() => {
-    const telas = buscarRotas(consulta).slice(0, 12).map((e) => ({
+    const telas = buscarRotas(consulta, indice).slice(0, 12).map((e) => ({
       id: `tela:${e.href}`, grupo: 'Telas', titulo: e.label, detalhe: e.descricao ? `${e.area} · ${e.descricao}` : e.area, href: e.href,
     }))
     // Modo privacidade: nome de produto some a partir do nível 1, como em Vendas
     const esconder = ocultaNome(nivel)
     const ext = extras.map((r) => !esconder || !r.sensivel ? r : { ...r, [r.sensivel]: MASCARA_NOME })
     return [...telas, ...ext]
-  }, [consulta, extras, nivel])
+  }, [consulta, extras, nivel, indice])
 
   useEffect(() => { setAtivo(0) }, [consulta])
 
