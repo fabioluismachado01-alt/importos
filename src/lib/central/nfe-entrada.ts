@@ -1,3 +1,5 @@
+import { SaxesParser } from 'saxes'
+
 const NS='http://www.portalfiscal.inf.br/nfe'
 const soDigitos=/^\d+$/
 const blocoChave=/^\d{6}[A-Z0-9]{12}\d{25}$/
@@ -25,33 +27,81 @@ export function centavosXml(v:string){
   return n
 }
 
-function filho(e:Element,nome:string,obrig=true){
+type NoXml = {
+  localName:string; namespaceURI:string; children:NoXml[]; textContent:string
+  getAttribute:(chave:string)=>string|null
+}
+export const LIMITE_PREVIA_NFE = 1_000_000
+export const LIMITE_REGISTRO_NFE = 700_000
+export const LIMITE_VINCULOS_NFE = 150_000
+
+export function decodificarXmlNfe(bytes:ArrayBuffer):string {
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes) }
+  catch {
+    const xml=new TextDecoder('windows-1252').decode(bytes)
+    if(!/^\s*<\?xml[^?]{0,180}encoding\s*=\s*['"](?:ISO-8859-1|Windows-1252)['"]/i.test(xml)) {
+      throw new RangeError('A codificação do arquivo não pôde ser lida. Exporte o XML original da NF-e.')
+    }
+    return xml
+  }
+}
+
+function lerRaiz(xml:string):NoXml {
+  const pilha:NoXml[]=[]
+  let raiz:NoXml|undefined
+  let nos=0
+  const parser=new SaxesParser({xmlns:true})
+  const invalido=()=>{throw new RangeError('XML inválido ou não reconhecido como NF-e.')}
+  parser.on('error',invalido)
+  parser.on('doctype',()=>{throw new RangeError('XML com declaração de entidades não é aceito.')})
+  parser.on('opentag',tag=>{
+    if(++nos>70_000||pilha.length>=64)throw new RangeError('Estrutura XML acima do limite suportado.')
+    const no:NoXml={localName:tag.local,namespaceURI:tag.uri,children:[],textContent:'',
+      getAttribute:chave=>{
+        const a=tag.attributes[chave]
+        return a&&!a.uri?a.value:null
+      }}
+    const pai=pilha.at(-1)
+    if(pai)pai.children.push(no)
+    else raiz=no
+    pilha.push(no)
+  })
+  parser.on('closetag',()=>{pilha.pop()})
+  const texto=(s:string)=>{const no=pilha.at(-1);if(no)no.textContent+=s}
+  parser.on('text',texto)
+  parser.on('cdata',texto)
+  parser.write(xml).close()
+  if(!raiz||raiz.namespaceURI!==NS)throw new RangeError('XML inválido ou não reconhecido como NF-e.')
+  return raiz
+}
+
+function filho(e:NoXml,nome:string,obrig=true){
   const encontrados=Array.from(e.children).filter(c=>c.localName===nome&&c.namespaceURI===NS)
   if(encontrados.length>1||(!encontrados.length&&obrig))throw new RangeError('Estrutura XML inválida em '+nome+'.')
   return encontrados[0]??null
 }
-function campo(e:Element,k:string,obrig=true){
+function campo(e:NoXml,k:string,obrig=true){
   const node=filho(e,k,obrig)
   if(!node)return ''
   const s=node.textContent?.trim()??''
   if(node.children.length||(!s&&obrig)||s.length>1000)throw new RangeError('Campo inválido: '+k+'.')
   return s
 }
-function numXml(e:Element,k:string,n:number){
+function numXml(e:NoXml,k:string,n:number){
   const v=campo(e,k)
   if(!soDigitos.test(v)||v.length>n)throw new RangeError('Campo numérico inválido: '+k+'.')
   return v.padStart(n,'0')
 }
-function obterData(v:string){
+function obterData(v:string,label='emissão'){
   const m=/^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2}|Z))?$/.exec(v)
-  if(!m)throw new RangeError('Data de emissão inválida.')
+  if(!m)throw new RangeError('Data de '+label+' inválida.')
   const d=new Date(m[1]+'T00:00:00Z')
   if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==m[1]||(v.includes('T')&&!Number.isFinite(Date.parse(v)))){
-    throw new RangeError('Data de emissão inválida.')
+    throw new RangeError('Data de '+label+' inválida.')
   }
   return m[1]
 }
-function doc(e:Element){
+function doc(e:NoXml){
  const cnpj=campo(e,'CNPJ',false),cpf=campo(e,'CPF',false)
  if(cnpj&&cpf)throw new RangeError('O XML informa dois documentos para a mesma parte.')
  if(cnpj){if(!/^[A-Z0-9]{12}\d{2}$/.test(cnpj))throw new RangeError('CNPJ inválido no XML.');return cnpj}
@@ -59,23 +109,46 @@ function doc(e:Element){
  throw new RangeError('Documento do emitente ou destinatário não encontrado ou inválido.')
 }
 
+export type CobrancaNfe={
+ fatura:{numero:string;original:number|null;desconto:number|null;liquido:number|null}|null;
+ parcelas:{numero:string;vencimento:string|null;centavos:number}[]
+}
+function dinheiroOpcional(e:NoXml,k:string){
+ const v=campo(e,k,false)
+ return v?centavosXml(v):null
+}
+function lerCobranca(inf:NoXml):CobrancaNfe|null {
+ const cobr=filho(inf,'cobr',false)
+ if(!cobr)return null
+ const fat=filho(cobr,'fat',false)
+ const det=cobr.children.filter(e=>e.localName==='dup'&&e.namespaceURI===NS)
+ if(det.length>120)throw new RangeError('O XML excede 120 parcelas de cobrança.')
+ return {
+  fatura:fat?{numero:campo(fat,'nFat',false),original:dinheiroOpcional(fat,'vOrig'),desconto:dinheiroOpcional(fat,'vDesc'),liquido:dinheiroOpcional(fat,'vLiq')}:null,
+  parcelas:det.map(d=>{
+   const v=campo(d,'dVenc',false)
+   if(v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new RangeError('Data de vencimento inválida.')
+   return {numero:campo(d,'nDup',false),vencimento:v?obterData(v,'vencimento'):null,centavos:centavosXml(campo(d,'vDup'))}
+  }),
+ }
+}
+
 export type ItemNfeEntrada={
- numero:number; codigo:string; nome:string; ncm:string; cfop:string; unidade:string; quantidade:string; totalCentavos:number; somaNoTotal:boolean
+ numero:number; codigo:string; nome:string; ncm:string; cfop:string; unidade:string; quantidade:string; totalCentavos:number; somaNoTotal:boolean;
+ unitarioDeclarado:string|null; acrescimos:{frete:number|null;seguro:number|null;desconto:number|null;outras:number|null}
 }
 export type PreviaNfeEntrada={
  chave:string; numero:string; serie:string; emissao:string; natureza:string; emitente:string; docEmitente:string;
  destinatario:string; docDestinatario:string; ambiente:string; direcaoEmitente:string;
  protocolo:{status:string;numero:string;declaraAutorizacao:boolean}|null;
  itens:ItemNfeEntrada[]; totais:{produtos:number;nota:number;frete:number;seguro:number;desconto:number;outras:number;icms:number;ipi:number;pis:number;cofins:number};
- diferencaProdutos:number
+ cobranca:CobrancaNfe|null; diferencaProdutos:number
 }
 
 export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
-  if(!xml.trim()||xml.length>1_000_000)throw new RangeError('Use um XML de até 1 MB.')
+  if(!xml.trim()||xml.length>LIMITE_PREVIA_NFE)throw new RangeError('Use um XML de até 1 MB.')
   if(/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml))throw new RangeError('XML com declaração de entidades não é aceito.')
-  const d=new DOMParser().parseFromString(xml,'application/xml')
-  const root=d.documentElement
-  if(d.getElementsByTagName('parsererror').length||!root||root.namespaceURI!==NS)throw new RangeError('XML inválido ou não reconhecido como NF-e.')
+  const root=lerRaiz(xml)
   const nfe=root.localName==='nfeProc'?filho(root,'NFe')!:root
   if(nfe.localName!=='NFe')throw new RangeError('Use um XML de NF-e, não arquivo de evento, lote ou resumo.')
   const inf=filho(nfe,'infNFe')!
@@ -105,7 +178,12 @@ export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
     if(!/^\d{1,11}(?:\.\d{1,4})?$/.test(quantidade)||Number(quantidade)<=0||!/^\d{8}$|^00$/.test(ncm)||!/^\d{4}$/.test(cfop)||!['0','1'].includes(soma)){
       throw new RangeError('Quantidade, NCM, CFOP ou indicador de total inválido no item '+numero+'.')
     }
-    return {numero,codigo:campo(p,'cProd'),nome:campo(p,'xProd'),ncm,cfop,unidade:campo(p,'uCom'),quantidade,totalCentavos:centavosXml(campo(p,'vProd')),somaNoTotal:soma==='1'}
+    const unitario=campo(p,'vUnCom',false)
+    if(unitario&&!/^\d{1,15}(?:\.\d{1,10})?$/.test(unitario))throw new RangeError('Valor unitário comercial inválido no item '+numero+'.')
+    return {unitarioDeclarado:unitario||null,acrescimos:{
+      frete:dinheiroOpcional(p,'vFrete'),seguro:dinheiroOpcional(p,'vSeg'),
+      desconto:dinheiroOpcional(p,'vDesc'),outras:dinheiroOpcional(p,'vOutro')},
+      numero,codigo:campo(p,'cProd'),nome:campo(p,'xProd'),ncm,cfop,unidade:campo(p,'uCom'),quantidade,totalCentavos:centavosXml(campo(p,'vProd')),somaNoTotal:soma==='1'}
   })
   const t=filho(filho(inf,'total')!,'ICMSTot')!
   const lerTotal=(k:string,obrig=false)=>{const v=campo(t,k,obrig);return v?centavosXml(v):0}
@@ -122,5 +200,5 @@ export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
     protocolo={status,numero,declaraAutorizacao:['100','150'].includes(status)&&/^\d+$/.test(numero)}
   }
   return {chave,numero,serie,emissao,natureza:campo(ide,'natOp'),emitente:campo(emit,'xNome'),docEmitente,
-    destinatario:campo(dest,'xNome',false),docDestinatario,ambiente,direcaoEmitente,protocolo,itens,totais,diferencaProdutos:produtos-totais.produtos}
+    destinatario:campo(dest,'xNome',false),docDestinatario,ambiente,direcaoEmitente,protocolo,itens,totais,cobranca:lerCobranca(inf),diferencaProdutos:produtos-totais.produtos}
 }

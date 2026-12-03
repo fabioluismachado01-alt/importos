@@ -81,6 +81,7 @@ model workspace {
   fin_contas               fin_conta[]
   fin_caixas               fin_caixa[]
   est_movimentos           est_movimento[]
+  fis_entradas             fis_entrada_registro[]
 }
 
 model workspace_membro {
@@ -1148,4 +1149,29 @@ model est_baixa_lote {
   lote est_lote @relation(fields: [lote_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([movimento_id, lote_id])
+}
+
+
+// Registro interno de conferência. Não é escrituração nem lançamento.
+model fis_entrada_registro {
+  id               String   @id @default(cuid())
+  workspace_id     String
+  ambiente         String
+  chave            String
+  xml_sha256       String
+  numero           String
+  serie            String
+  emissao          DateTime @db.Date
+  emitente         String
+  quantidade_itens Int
+  total_centavos   BigInt
+  versao_snapshot  Int      @default(1)
+  snapshot         Json
+  registrado_por   String
+  created_at       DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([workspace_id, ambiente, chave], map: "fis_entrada_registro_workspace_ambiente_chave_key")
+  @@index([workspace_id, created_at(sort: Desc)], map: "fis_entrada_registro_workspace_created_idx")
 }

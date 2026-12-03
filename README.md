@@ -34,3 +34,26 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Fiscal de entrada: conferência e registro interno
+
+A rota `/fiscal/entrada` abre o XML no navegador por padrão. O registro interno fica
+desligado até a configuração `CENTRAL_FISCAL_REGISTRO=1` em ambiente isolado,
+após aplicar a migração aditiva `prisma/sql/2026-12-03_fase4_fis_entradas.sql`
+no banco desse ambiente. Não use a base de produção para validar a prévia.
+O registro exige papel OWNER/ADMIN no espaço da sessão, CNPJ destinatário
+igual ao do cadastro e um SKU interno ativo e sem ambiguidade para cada item.
+O arquivo original (até 700 KB para registro) é validado novamente no servidor;
+o registro preserva os dados interpretados, o SHA-256 dos bytes e os vínculos,
+não guarda o arquivo. Chave e ambiente não podem duplicar no mesmo espaço.
+
+Este histórico não comprova autorização da SEFAZ e não gera movimentos de
+estoque, custo, contas a pagar, escrituração ou emissão. Não use como substituto
+do XML original nem importe XMLs reais em ambiente compartilhado de testes.
+
+A revisão do XML mostra unidade comercial, valor unitário declarado e bruto
+calculado, acréscimos/descontos por item e datas/valores das duplicatas. O total
+das parcelas é confrontado com o líquido da fatura; diferenças para o total da
+NF-e são destacadas separadamente. Nenhuma parcela ou data é presumida quando
+não declarada, e a unidade comercial não é convertida para estoque. Esta
+conferência não calcula custo contábil ou PEPS.
