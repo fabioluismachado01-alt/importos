@@ -23,9 +23,14 @@ export function PainelEstoque({ dias, unidades, skus }: { dias: DiaEstoque[]; un
           <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">Movimentações e inventário</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-200">Acompanhe unidades, lotes e custo PEPS. Os registros aqui não alteram o estoque dos canais.</p>
         </div>
-        <Link href="/estoque/vendas" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ouro px-4 text-sm font-bold text-marinho hover:bg-ouro-claro">
+        <div className="flex flex-wrap gap-2">
+        <Link href="/estoque/mercado-livre" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ouro px-4 text-sm font-bold text-marinho hover:bg-ouro-claro">
+          Baixas do Mercado Livre <ArrowRight size={16} aria-hidden/>
+        </Link>
+        <Link href="/estoque/vendas" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-ouro/60 px-4 text-sm font-bold text-ouro hover:bg-white/10">
           Baixar vendas por CSV <ArrowRight size={16} aria-hidden/>
         </Link>
+        </div>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {cards.map(({label,valor,Icon,nota})=><div key={label} className="min-w-0 rounded-2xl border border-white/15 bg-white/5 p-3 sm:p-4">
