@@ -2,7 +2,7 @@
   "name": "Central do Importador",
   "short_name": "Central",
   "description": "Sua operação, do contêiner ao lucro.",
-  "id": "/comando",
+  "id": "/dashboard",
   "start_url": "/comando",
   "scope": "/",
   "display": "standalone",
