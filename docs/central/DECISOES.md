@@ -13,4 +13,5 @@
 | 02/12/2026 | Diretor aprova layout: menu lateral único com grupos recolhíveis; faixa escura só no Comando e no carregamento; Radar logo abaixo do cabeçalho; Central de decisões vira atalhos escolhidos pelo Fábio; tabela de Vendas vira cartões no celular | Diretor |
 | 02/12/2026 | Modo privacidade vale também no Financeiro (valores e nomes de clientes ocultos) | Diretor |
 | 02/12/2026 | Fase 1 troca manifest.json e o --primary teal do globals.css pela identidade marinho/ouro e pelos ícones de public/brand | Diretor |
+| 03/12/2026 | Integração Notaas só com homologação: nenhum código chama o endpoint de emissão (nem com `dryRun`, que é a rota de emissão real). `src/lib/central/nota-dry-run.ts` removido; teste `central-sem-emissao-real` barra a volta. Emissão real continua sendo limite do Fábio | Diretor (achado do Revisor) |
 | pendente | Nome final e destino do site importos.com.br (caminhos A/B/C em MARCA.md) | Fábio |
