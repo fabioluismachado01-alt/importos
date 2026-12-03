@@ -180,3 +180,9 @@ html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
   .ci-porto, .ci-sobe { animation: none; opacity: 1; transform: none; }
   .ci-varredura { animation: none; width: 100%; opacity: .5; }
 }
+
+/* Modo privacidade: barra de gráfico achatada e listrada (não entrega o valor). */
+.barra-privada {
+  background: repeating-linear-gradient(135deg, #D9D3C4 0 6px, #EEE9DD 6px 12px) !important;
+  box-shadow: none !important;
+}

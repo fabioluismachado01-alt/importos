@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { Eye, EyeOff } from 'lucide-react'
 import {
   COOKIE_PRIVACIDADE, STORAGE_PRIVACIDADE, ROTULO_NIVEL, MASCARA_NOME, MASCARA_VALOR,
-  proximoNivel, ocultaNome, ocultaValor, ocultaTudo, type NivelPrivacidade,
+  proximoNivel, ocultaNome, ocultaValor, ocultaTudo, mascararReais, type NivelPrivacidade,
 } from '@/lib/privacidade'
 
 interface Ctx {
@@ -75,6 +75,37 @@ export function Numero({ children, mascara = '••' }: { children: React.React
   const { nivel } = usePrivacidade()
   if (!ocultaTudo(nivel)) return <>{children}</>
   return <span aria-label="número oculto" translate="no">{mascara}</span>
+}
+
+/** Frase com "R$ ..." no meio: a partir do nível 2 os valores viram máscara e o resto da frase fica. */
+export function TextoComValor({ children }: { children: string }) {
+  const { nivel } = usePrivacidade()
+  if (!ocultaValor(nivel)) return <>{children}</>
+  return <>{mascararReais(children)}</>
+}
+
+/** true quando os valores em R$ estão ocultos (nível 2 ou mais). */
+export function useValorOculto() {
+  return ocultaValor(usePrivacidade().nivel)
+}
+
+/**
+ * Barra de gráfico: o tamanho entrega o valor, então a partir do nível 2 ela
+ * fica achatada no mesmo tamanho para todas e listrada (sem informação).
+ */
+export function BarraPrivada({
+  pct, eixo = 'x', className = '', style, ...resto
+}: { pct: number; eixo?: 'x' | 'y' } & React.HTMLAttributes<HTMLDivElement>) {
+  const oculto = useValorOculto()
+  const tamanho = oculto ? '35%' : `${Math.max(0, Math.min(100, pct))}%`
+  return (
+    <div
+      {...resto}
+      data-privado={oculto ? '' : undefined}
+      className={`${className} ${oculto ? 'barra-privada' : ''}`}
+      style={{ ...style, ...(eixo === 'x' ? { width: tamanho } : { height: tamanho }), ...(oculto ? { background: undefined } : {}) }}
+    />
+  )
 }
 
 /** Botão do topo: mesmo ciclo de 4 níveis do botão do olho em Vendas. */

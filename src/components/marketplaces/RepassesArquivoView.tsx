@@ -5,6 +5,7 @@ import { CruzarPedidosRepassesView } from './CruzarPedidosRepassesView'
 import { fmtCentavos } from '@/lib/central/contas'
 import { LIMITE_CSV_PEDIDOS } from '@/lib/central/pedidos-arquivo'
 import { lerRepassesArquivo, MODELO_REPASSES, type StatusRepasse } from '@/lib/central/repasses-arquivo'
+import { Valor } from '@/components/privacidade/Privacidade'
 
 const OPCOES = { TODOS:'Todos os pedidos', DIVERGENTE:'Valor divergente', PENDENTE:'Sem recebido informado', CONFERE:'Valores conferem' } as const
 const CARTAO = 'min-w-0 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5'
@@ -55,7 +56,7 @@ export function RepassesArquivoView({hoje}:{hoje:string}) {
             ['Previsto sem recebido informado',t.previstoPendente],
           ] as const).map(([label,valor])=><div className="min-w-0 rounded-xl bg-[#F6F3EC] p-3" key={label}>
             <dt className="text-xs font-semibold text-slate-700">{label}</dt>
-            <dd className="break-words text-lg font-bold text-marinho">{(t.conferem+t.divergentes===0&&label!=='Previsto sem recebido informado')?'Não há comparação':fmtCentavos(valor)}</dd>
+            <dd className="break-words text-lg font-bold text-marinho">{(t.conferem+t.divergentes===0&&label!=='Previsto sem recebido informado')?'Não há comparação':<Valor>{fmtCentavos(valor)}</Valor>}</dd>
           </div>)}
         </dl>
       </section>
@@ -85,7 +86,7 @@ export function RepassesArquivoView({hoje}:{hoje:string}) {
                   ['Bruto',p.bruto],['Taxas',p.taxas],['Frete',p.frete],['Estornos',p.estornos],['Outros débitos',p.outrosDebitos],['Créditos',p.creditos],
                   ['Líquido previsto',p.previsto],['Recebido informado',p.recebido],['Diferença',p.diferenca],
                 ] as const).map(([label,valor])=><div className="min-w-0" key={label}><dt className="text-slate-600">{label}</dt>
-                  <dd className="break-words font-semibold">{valor===null?'Não informado':fmtCentavos(valor)}</dd></div>)}
+                  <dd className="break-words font-semibold">{valor===null?'Não informado':<Valor>{fmtCentavos(valor)}</Valor>}</dd></div>)}
               </dl>
             </details>
           </li>)}

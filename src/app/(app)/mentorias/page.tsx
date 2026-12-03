@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { CadastroMentoria,ContadorMentoria,VendaMentoria } from '@/components/mentorias/FormsMentorias'
 import { diasRestantesMentoria,DIAS_ALERTA_MENTORIA,hojeMentoria } from '@/lib/central/mentorias'
 import { colunaAnotacoesMentoriaAusente,donoMentorias,mentoriasHabilitadas,recebiveisMentoriaHabilitados,tabelaVendaMentoriaAusente } from '@/lib/central/mentorias-server'
+import { Nome } from '@/components/privacidade/Privacidade'
 
 export const metadata={title:'Mentorias'}
 const exibir=(d:Date)=>d.toISOString().slice(0,10).split('-').reverse().join('/')
@@ -53,7 +54,7 @@ export default async function Page(){
       const estado=dias<0?'Encerrado':a.inicio>hoje?'Programado':dias===0?'Último dia de acesso':dias<=DIAS_ALERTA_MENTORIA?'Encerra em '+dias+(dias===1?' dia':' dias'):'Ativo'
       return <li key={a.id} className="min-w-0 rounded-xl border border-[#E7E1D2] bg-white p-4">
        <p className="text-xs font-semibold text-slate-600">{a.modalidade==='MENTORIA'?'Mentoria':'Bolsista da Camila'}</p>
-       <h3 className="break-words text-lg font-bold text-marinho">{a.nome}</h3>
+       <h3 className="break-words text-lg font-bold text-marinho"><Nome>{a.nome}</Nome></h3>
        <p className="mt-1 text-sm">{exibir(a.inicio)} a {exibir(a.fim)}</p>
        <p className={dias>=0&&dias<=DIAS_ALERTA_MENTORIA?'mt-1 text-sm font-bold text-amber-800':'mt-1 text-sm text-slate-700'}>{estado}</p>
        <>
@@ -62,10 +63,10 @@ export default async function Page(){
         {a.historico.length>0&&<details className="mt-3 rounded-lg bg-[#F6F3EC] p-3">
          <summary className="cursor-pointer text-sm font-semibold text-marinho">Histórico de aulas</summary>
          <ol className="mt-2 divide-y divide-slate-200 text-sm">{a.historico.map(h=><li className="break-words py-2" key={h.numero}>
-          <p className="font-semibold text-marinho">Aula {h.numero} · {exibir(h.data)}</p><p>{h.tema}</p>
+          <p className="font-semibold text-marinho">Aula {h.numero} · {exibir(h.data)}</p><p><Nome>{h.tema}</Nome></p>
           {h.anotacoes&&<details className="mt-1 text-xs text-slate-700">
            <summary className="cursor-pointer font-semibold">Anotação da aula</summary>
-           <p className="mt-1 whitespace-pre-wrap break-words">{h.anotacoes}</p>
+           <p className="mt-1 whitespace-pre-wrap break-words"><Nome>{h.anotacoes}</Nome></p>
           </details>}
          </li>)}</ol>
         </details>}

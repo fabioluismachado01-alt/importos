@@ -13,7 +13,7 @@ import { getAlertasCatalogo } from '@/actions/alertas-catalogo'
 import { DashboardUsd } from '@/components/dashboard/DashboardUsd'
 import { AlertasCatalogoBanner } from '@/components/dashboard/AlertasCatalogoBanner'
 import { DasAlertaBanner, type DasAlerta } from '@/components/dashboard/DasAlertaBanner'
-import { Valor, Numero } from '@/components/privacidade/Privacidade'
+import { Valor, Numero, BarraPrivada } from '@/components/privacidade/Privacidade'
 
 export const metadata = { title: 'Dashboard' }
 
@@ -222,10 +222,11 @@ export default async function DashboardPage() {
                     className="flex-1 flex flex-col items-center gap-1.5 group cursor-pointer">
                     <div className="w-full flex flex-col items-center justify-end h-28">
                       {receita > 0 ? (
-                        <div
+                        <BarraPrivada
+                          eixo="y"
+                          pct={barH}
                           className="w-full rounded-t-lg transition-all duration-300 group-hover:brightness-110"
                           style={{
-                            height: `${barH}%`,
                             background: isCurrent
                               ? 'linear-gradient(180deg, #E0B93A 0%, #C9A227 100%)'
                               : 'linear-gradient(180deg, #1E3A64 0%, #0B1F3A 100%)',

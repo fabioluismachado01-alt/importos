@@ -5,6 +5,7 @@ import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { DIAS_ALERTA_MENTORIA,diasRestantesMentoria,hojeMentoria } from '@/lib/central/mentorias'
 import { donoMentorias,mentoriasHabilitadas } from '@/lib/central/mentorias-server'
+import { Nome } from '@/components/privacidade/Privacidade'
 
 export async function RadarMentorias(){
  if(!mentoriasHabilitadas())return null
@@ -29,7 +30,7 @@ export async function RadarMentorias(){
    <ul className="grid gap-2 sm:grid-cols-2">{registros.slice(0,8).map(x=>{
     const d=diasRestantesMentoria(x.fim,hoje)
     return <li className={'min-w-0 rounded-xl p-3 '+(d===0?'bg-amber-50':'bg-[#F6F3EC]')} key={x.id}>
-     <p className="break-words text-sm font-bold text-marinho">{x.nome}</p>
+     <p className="break-words text-sm font-bold text-marinho"><Nome>{x.nome}</Nome></p>
      <p className="mt-1 text-xs text-slate-700">{d===0?'Último dia hoje: confira a remoção manual do grupo.':d===1?'Último dia amanhã.':'Último dia em '+d+' dias.'}</p>
     </li>
    })}</ul>}

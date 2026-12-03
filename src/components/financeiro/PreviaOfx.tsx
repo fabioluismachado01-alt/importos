@@ -5,6 +5,7 @@ import { confirmarConciliacaoOfx } from '@/actions/central-ofx'
 import type { ResultadoConta } from '@/lib/central/contas'
 import { finalConta, lerExtratoOfxCompleto, type LinhaOfx } from '@/lib/central/ofx'
 import { sugerirConciliacaoOfx, TOLERANCIA_DIAS_MAX, TOLERANCIA_DIAS_PADRAO, type AjusteOfx, type ConciliacaoOfx, type EstadoConciliacao, type ParcelaConciliavel } from '@/lib/central/conciliar-ofx'
+import { Valor, Nome, TextoComValor } from '@/components/privacidade/Privacidade'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -40,15 +41,15 @@ function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste, origem }: {
     <input type="hidden" name="ofx_acctid" value={origem.acctId} />
     {ajuste && <input type="hidden" name="aprovar_diferenca" value="1" />}
     {ajuste && !resultado.ok && <p className="text-xs text-amber-950">
-      Parcela de {moeda.format(Math.abs(parcela.centavos) / 100)}. {ajuste.juros ? 'Juros/multa: ' + moeda.format(ajuste.juros / 100) : 'Desconto: ' + moeda.format(ajuste.desconto / 100)}.
+      <TextoComValor>{'Parcela de ' + moeda.format(Math.abs(parcela.centavos) / 100) + '. ' + (ajuste.juros ? 'Juros/multa: ' + moeda.format(ajuste.juros / 100) : 'Desconto: ' + moeda.format(ajuste.desconto / 100)) + '.'}</TextoComValor>
     </p>}
     {!resultado.ok && <button type="submit" disabled={pendente}
       className="min-h-11 rounded-lg bg-marinho px-3 text-xs font-bold text-white disabled:opacity-50">
       {pendente ? 'Salvando…' : ajuste ? 'Aprovar diferença e dar baixa' : 'Confirmar vínculo e baixa'}
     </button>}
     {!resultado.ok && <p className="text-xs text-slate-600">Atualiza o saldo de {conta.nome} na Central.</p>}
-    {resultado.aviso && <p role="alert" className="text-xs font-semibold text-amber-900">{resultado.aviso}</p>}
-    {resultado.mensagem && <p role={resultado.ok ? 'status' : 'alert'} className={resultado.ok ? 'text-xs font-semibold text-emerald-800' : 'text-xs font-semibold text-red-800'}>{resultado.mensagem}</p>}
+    {resultado.aviso && <p role="alert" className="text-xs font-semibold text-amber-900"><TextoComValor>{resultado.aviso}</TextoComValor></p>}
+    {resultado.mensagem && <p role={resultado.ok ? 'status' : 'alert'} className={resultado.ok ? 'text-xs font-semibold text-emerald-800' : 'text-xs font-semibold text-red-800'}><TextoComValor>{resultado.mensagem}</TextoComValor></p>}
   </form>
 }
 
@@ -150,9 +151,9 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos
             {previa.slice(0, 300).map(({ linha, sugestao, estado, dias, ajuste }) => (
               <li key={linha.fitId} className="grid gap-1 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0 break-words">
-                  <p className="font-semibold text-marinho">{linha.descricao || 'Sem descrição'}</p>
+                  <p className="font-semibold text-marinho">{linha.descricao ? <Nome>{linha.descricao}</Nome> : 'Sem descrição'}</p>
                   <p className="mt-1"><span className={'rounded px-2 py-0.5 text-xs font-bold ' + corEstado[estado]}>{rotuloEstado[estado]}</span></p>
-                  <p className="text-xs text-slate-600">{dataBr(linha.data)} · {sugestao ? sugestao.descricao + ' · vencimento ' + dataBr(sugestao.data) + (dias ? ' (' + (dias > 0 ? '+' : '') + dias + ' dias)' : '') : estado === 'CONFERIR' ? 'Mais de um par possível. Confira manualmente.' : 'Nenhuma conta em aberto corresponde a esta linha.'}</p>
+                  <p className="text-xs text-slate-600">{dataBr(linha.data)} · {sugestao ? <><Nome>{sugestao.descricao}</Nome>{' · vencimento ' + dataBr(sugestao.data) + (dias ? ' (' + (dias > 0 ? '+' : '') + dias + ' dias)' : '')}</> : estado === 'CONFERIR' ? 'Mais de um par possível. Confira manualmente.' : 'Nenhuma conta em aberto corresponde a esta linha.'}</p>
                   {jaConciliados.has(linha.fitId)
                     ? <p className="mt-2 text-xs font-bold text-emerald-800">Já conciliada nesta conta.</p>
                     : sugestao && conta && origem
@@ -160,7 +161,7 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos
                       : sugestao && bancos.length > 0
                         ? <p className="mt-2 text-xs text-slate-600">Selecione a conta bancária para confirmar.</p> : null}
                 </div>
-                <p className="font-mono font-bold text-marinho">{moeda.format(linha.centavos / 100)}</p>
+                <p className="font-mono font-bold text-marinho"><Valor>{moeda.format(linha.centavos / 100)}</Valor></p>
               </li>
             ))}
           </ul>

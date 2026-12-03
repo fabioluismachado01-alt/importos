@@ -3,6 +3,7 @@ import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, fmtCentavos, hojeBrasilia } from '@/lib/central/contas'
 import { BaixarParcela, FormContaCentral } from '@/components/financeiro/FormContaCentral'
+import { Valor, Nome } from '@/components/privacidade/Privacidade'
 
 export const metadata = { title: 'Contas a pagar e receber' }
 const LIMITE = 150
@@ -58,7 +59,7 @@ export default async function ContasCentralPage() {
         {[{ label: 'A pagar em aberto', soma: pagar }, { label: 'A receber em aberto', soma: receber }].map(({ label, soma }) => (
           <div key={label} className="rounded-2xl border border-[#E7E1D2] bg-white p-4">
             <p className="text-sm font-semibold text-slate-700">{label}</p>
-            <p className="mt-1 break-words font-mono text-xl font-bold text-marinho">{fmtCentavos(soma._sum.valor_centavos ?? BigInt(0))}</p>
+            <p className="mt-1 break-words font-mono text-xl font-bold text-marinho"><Valor>{fmtCentavos(soma._sum.valor_centavos ?? BigInt(0))}</Valor></p>
           </div>
         ))}
       </div>
@@ -75,10 +76,10 @@ export default async function ContasCentralPage() {
                 <li key={item.id} className="grid gap-2 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(9rem,auto)_auto] sm:items-center">
                   <div className="min-w-0 break-words">
                     <p className="font-bold text-marinho">{item.conta.descricao}</p>
-                    <p className="text-xs leading-5 text-slate-600">{[tipo === 'PAGAR' ? 'A pagar' : 'A receber', 'Parcela ' + item.numero, item.conta.contraparte, item.conta.categoria].filter(Boolean).join(' · ')}</p>
+                    <p className="text-xs leading-5 text-slate-600">{[tipo === 'PAGAR' ? 'A pagar' : 'A receber', 'Parcela ' + item.numero].join(' · ')}{item.conta.contraparte && <> · <Nome>{item.conta.contraparte}</Nome></>}{item.conta.categoria && ' · ' + item.conta.categoria}</p>
                   </div>
                   <div>
-                    <p className="font-mono text-sm font-bold text-marinho">{fmtCentavos(item.valor_centavos)}</p>
+                    <p className="font-mono text-sm font-bold text-marinho"><Valor>{fmtCentavos(item.valor_centavos)}</Valor></p>
                     <p className={'text-xs ' + (atrasada ? 'font-bold text-red-800' : 'text-slate-600')}>{atrasada ? 'Vencida em ' : 'Vence em '}{dataBr(item.vencimento)}</p>
                   </div>
                   {item.liquidada_em ? <p className="text-xs font-bold text-emerald-800">Baixada em {dataBr(item.liquidada_em)}</p> : <BaixarParcela id={item.id} tipo={tipo} bancos={bancos} hoje={hoje} />}

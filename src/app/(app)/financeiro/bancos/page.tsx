@@ -6,6 +6,7 @@ import { bancosRotulos, saldoBanco } from '@/lib/central/caixa'
 import { rotulosMovimentos } from '@/lib/central/movimentos-caixa'
 import { FormNovoCaixa, FormRendimentoCaixa, FormTransferenciaCaixa } from '@/components/financeiro/FormCaixaCentral'
 import { BotaoEstorno } from '@/components/central/BotaoEstorno'
+import { Valor, Nome } from '@/components/privacidade/Privacidade'
 
 export const metadata = { title: 'Bancos e investimentos' }
 
@@ -51,12 +52,12 @@ export default async function Page() {
   return <div className="space-y-5 pb-6">
     {cabecalho}
     <section aria-label="Saldos" className="rounded-2xl bg-marinho p-4 text-white sm:p-5">
-      <p className="text-sm font-semibold text-slate-200">Saldo total registrado</p><p className="font-mono text-2xl font-bold text-ouro">{fmtCentavos(total)}</p>
+      <p className="text-sm font-semibold text-slate-200">Saldo total registrado</p><p className="font-mono text-2xl font-bold text-ouro"><Valor>{fmtCentavos(total)}</Valor></p>
       {!contas.length && <p className="mt-3 text-sm text-slate-300">Nenhuma conta bancária cadastrada neste espaço.</p>}
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {saldos.map(c => <li key={c.id} className="min-w-0 break-words rounded-xl bg-white/10 p-3">
           <p className="font-bold">{c.nome}</p><p className="text-xs text-slate-300">{bancosRotulos[c.banco as keyof typeof bancosRotulos] ?? c.banco} · {c.tipo === 'INVESTIMENTO' ? 'Investimento' : 'Conta corrente'}</p>
-          <p className="mt-2 font-mono font-bold">{fmtCentavos(c.saldo)}</p><p className="text-xs text-slate-300">Abertura em {dataBr(c.aberta_em)}: {fmtCentavos(c.inicial_centavos)}</p>
+          <p className="mt-2 font-mono font-bold"><Valor>{fmtCentavos(c.saldo)}</Valor></p><p className="text-xs text-slate-300">Abertura em {dataBr(c.aberta_em)}: <Valor>{fmtCentavos(c.inicial_centavos)}</Valor></p>
         </li>)}
       </ul>
     </section>
@@ -67,9 +68,9 @@ export default async function Page() {
       {!registros.length ? <p className="mt-2 text-sm text-slate-700">Nenhum movimento registrado.</p> : <ul className="mt-2 divide-y divide-slate-200">
         {registros.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
           <p className="font-semibold text-marinho">{rotulosMovimentos[m.tipo] ?? m.tipo} · {m.conta.nome}</p>
-          <p className="text-xs text-slate-600">{dataBr(m.data)} · {m.descricao}</p>
+          <p className="text-xs text-slate-600">{dataBr(m.data)} · <Nome>{m.descricao}</Nome></p>
           {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornado</p> : m.tipo !== 'ESTORNO' && <BotaoEstorno tipo="caixa" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
-        </div><p className="font-mono font-bold text-marinho">{fmtCentavos(m.centavos)}</p></li>)}
+        </div><p className="font-mono font-bold text-marinho"><Valor>{fmtCentavos(m.centavos)}</Valor></p></li>)}
       </ul>}
     </section>
     <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
@@ -80,7 +81,7 @@ export default async function Page() {
           {movimentos.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
             <p className="font-semibold text-marinho">{m.origem.nome} → {m.destino.nome}</p><p className="text-xs text-slate-600">{dataBr(m.data)}{m.descricao ? ' · ' + m.descricao : ''}</p>
             {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornada</p> : !m.estorno_de_id && <BotaoEstorno tipo="transferencia" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
-          </div><p className="font-mono font-bold text-marinho">{fmtCentavos(m.centavos)}</p></li>)}
+          </div><p className="font-mono font-bold text-marinho"><Valor>{fmtCentavos(m.centavos)}</Valor></p></li>)}
         </ul>
       </>}
     </section>

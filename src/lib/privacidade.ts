@@ -29,3 +29,8 @@ export const ocultaTudo = (n: NivelPrivacidade) => n >= 3
 
 export const MASCARA_NOME = '••••••••••'
 export const MASCARA_VALOR = '••••••'
+
+/** Troca todo "R$ 1.234,56" (ou "-R$ 1,00", "R$ -1,00") de um texto pela máscara. */
+export function mascararReais(texto: string, mascara = MASCARA_VALOR): string {
+  return texto.replace(/(?:[-−]\s?)?R\$\s?[-−]?\s?[\d.]+(?:,\d+)?/g, 'R$ ' + mascara)
+}

@@ -3,11 +3,11 @@ import { getAuthContext } from '@/lib/auth'
 import { fmtCentavos, alertaTabelaFinanceira } from '@/lib/central/contas'
 import { carregarProjecaoCaixa } from '@/lib/central/caixa-projecao-server'
 import { GraficoCaixa } from '@/components/dashboard/GraficoCaixa'
+import { Valor } from '@/components/privacidade/Privacidade'
 
 export const metadata = { title: 'Caixa de 30 dias | Central do Importador' }
 
 const dataCurta = (data: string) => data.slice(5).split('-').reverse().join('/')
-const dinheiro = (valor: bigint | null) => valor === null ? 'Sem saldo cadastrado' : fmtCentavos(valor)
 
 export default async function ProjecaoPage() {
   const { workspaceId } = await getAuthContext()
@@ -29,17 +29,17 @@ export default async function ProjecaoPage() {
         {([['Saldo interno hoje', p.saldoInicial], ['A receber em 30 dias', p.receber], ['A pagar em 30 dias', p.pagar], ['Saldo estimado ao fim', p.previsto]] as const).map(([label, valor]) =>
           <div key={label} className="min-w-0 rounded-2xl border border-[#E7E1D2] bg-white p-4">
             <dt className="text-sm font-semibold text-slate-700">{label}</dt>
-            <dd className="mt-1 break-words text-xl font-bold text-marinho">{dinheiro(valor)}</dd>
+            <dd className="mt-1 break-words text-xl font-bold text-marinho">{valor === null ? 'Sem saldo cadastrado' : <Valor>{fmtCentavos(valor)}</Valor>}</dd>
           </div>)}
       </dl>
       <p className="text-sm text-slate-700">A estimativa parte do saldo interno das contas correntes, não do extrato bancário. Exclui investimentos. Contas atrasadas em aberto entram hoje. Assume pagamento e recebimento integrais no dia previsto.</p>
       {p.saldoInicial === null && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Nenhuma conta corrente cadastrada. Os vencimentos já aparecem, mas o saldo não é estimado.</p>}
       {p.negativoEm && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-900">
-        {p.negativoEm === p.serie[0].dia ? 'A estimativa sinaliza caixa negativo hoje.' : 'Primeiro saldo estimado negativo em ' + dataCurta(p.negativoEm) + '.'} {p.minimo && 'Menor saldo no período: ' + fmtCentavos(p.minimo.valor) + '.'}
+        {p.negativoEm === p.serie[0].dia ? 'A estimativa sinaliza caixa negativo hoje.' : 'Primeiro saldo estimado negativo em ' + dataCurta(p.negativoEm) + '.'} {p.minimo && <>Menor saldo no período: <Valor>{fmtCentavos(p.minimo.valor)}</Valor>.</>}
       </p>}
       <section aria-labelledby="vencido-caixa" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <h2 id="vencido-caixa" className="font-bold text-amber-950">Atrasadas · em aberto, incluídas hoje na projeção</h2>
-        <p className="mt-1 text-sm text-amber-950">A pagar: <strong>{fmtCentavos(p.atrasado.pagar)}</strong> · A receber: <strong>{fmtCentavos(p.atrasado.receber)}</strong></p>
+        <p className="mt-1 text-sm text-amber-950">A pagar: <strong><Valor>{fmtCentavos(p.atrasado.pagar)}</Valor></strong> · A receber: <strong><Valor>{fmtCentavos(p.atrasado.receber)}</Valor></strong></p>
       </section>
       <GraficoCaixa semanas={p.semanas} />
       <details className="rounded-2xl border border-[#E7E1D2] bg-white p-4">
@@ -47,9 +47,9 @@ export default async function ProjecaoPage() {
         <div className="mt-3 space-y-2">
           {p.serie.map(d => <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-sm sm:grid-cols-4" key={d.dia}>
             <div><dt className="text-slate-600">Data</dt><dd className="font-semibold">{dataCurta(d.dia)}</dd></div>
-            <div><dt className="text-slate-600">A receber</dt><dd className="break-words font-semibold">{fmtCentavos(d.receber)}{d.atrasadoReceber > BigInt(0) && <span className="block text-xs text-amber-900">+ {fmtCentavos(d.atrasadoReceber)} atrasadas</span>}</dd></div>
-            <div><dt className="text-slate-600">A pagar</dt><dd className="break-words font-semibold">{fmtCentavos(d.pagar)}{d.atrasadoPagar > BigInt(0) && <span className="block text-xs text-amber-900">+ {fmtCentavos(d.atrasadoPagar)} atrasadas</span>}</dd></div>
-            <div><dt className="text-slate-600">Saldo estimado</dt><dd className="break-words font-semibold">{d.previsto === null ? 'Não estimado' : fmtCentavos(d.previsto)}</dd></div>
+            <div><dt className="text-slate-600">A receber</dt><dd className="break-words font-semibold"><Valor>{fmtCentavos(d.receber)}</Valor>{d.atrasadoReceber > BigInt(0) && <span className="block text-xs text-amber-900">+ <Valor>{fmtCentavos(d.atrasadoReceber)}</Valor> atrasadas</span>}</dd></div>
+            <div><dt className="text-slate-600">A pagar</dt><dd className="break-words font-semibold"><Valor>{fmtCentavos(d.pagar)}</Valor>{d.atrasadoPagar > BigInt(0) && <span className="block text-xs text-amber-900">+ <Valor>{fmtCentavos(d.atrasadoPagar)}</Valor> atrasadas</span>}</dd></div>
+            <div><dt className="text-slate-600">Saldo estimado</dt><dd className="break-words font-semibold">{d.previsto === null ? 'Não estimado' : <Valor>{fmtCentavos(d.previsto)}</Valor>}</dd></div>
           </dl>)}
         </div>
       </details>
