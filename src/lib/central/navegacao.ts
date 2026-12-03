@@ -19,6 +19,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/financeiro/contas', label: 'Contas a pagar e receber', aliases: 'parcelas vencimentos' },
     { href: '/financeiro/bancos', label: 'Bancos e investimentos', aliases: 'Bradesco Inter caixa transferências saldo' },
     { href: '/financeiro/ofx', label: 'Extrato OFX', aliases: 'banco conciliação' },
+    { href: '/financeiro/fechamento', label: 'Fechamento para a contabilidade', aliases: 'Excel Agilize mensal' },
     { href: '/faturamento', label: 'Visão anual', aliases: 'faturamento' },
     { href: '/faturamento/dre', label: 'DRE anual' },
     { href: '/faturamento/executivo', label: 'Painel executivo' },
