@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest'
-import {dataMentoria,diasRestantesMentoria,fimMentoria,lerAulaMentoria,lerCadastroMentoria,lerVendaMentoria} from '../src/lib/central/mentorias'
+import {dataMentoria,diasRestantesMentoria,fimMentoria,lerAulaMentoria,lerCadastroMentoria,lerVendaMentoria,limiteAulas,proximaAula} from '../src/lib/central/mentorias'
 const iso=(d:Date)=>d.toISOString().slice(0,10)
 describe('Mentorias: datas de acesso e cadastro',()=>{
  it('inclui o dia de início nos 45 dias da bolsa e sinaliza 7 dias antes',()=>{
@@ -23,11 +23,25 @@ describe('Mentorias: datas de acesso e cadastro',()=>{
 })
 
 describe('Histórico detalhado de aulas',()=>{
- it('normaliza o tema e aceita o contador legado até a quinta aula',()=>{
+ it('normaliza o tema e lê a contagem esperada (o limite é conferido pela modalidade)',()=>{
   const f=new FormData();f.set('id','aluno-teste');f.set('aulas','5');f.set('tema','  Revisão dos custos  ');f.set('data','2026-12-03')
   const hoje=dataMentoria('2026-12-03')!
   expect(lerAulaMentoria(f,hoje)).toMatchObject({id:'aluno-teste',aulas:5,tema:'Revisão dos custos',data:hoje})
-  f.set('aulas','6');expect(lerAulaMentoria(f,hoje)).toBeNull()
+  f.set('aulas','12');expect(lerAulaMentoria(f,hoje)?.aulas).toBe(12)
+  f.set('aulas','-1');expect(lerAulaMentoria(f,hoje)).toBeNull()
+ })
+ it('mentorado tem 6 aulas; bolsista da Camila registra aulas gratuitas sem limite',()=>{
+  expect(limiteAulas('MENTORIA')).toBe(6)
+  expect(limiteAulas('BOLSISTA_CAMILA')).toBeNull()
+  expect(proximaAula('MENTORIA',5,5)).toEqual({ok:true,numero:6})
+  expect(proximaAula('MENTORIA',6,6)).toEqual({ok:false,motivo:'LIMITE'})
+  expect(proximaAula('BOLSISTA_CAMILA',0,0)).toEqual({ok:true,numero:1})
+  expect(proximaAula('BOLSISTA_CAMILA',6,6)).toEqual({ok:true,numero:7})
+  expect(proximaAula('BOLSISTA_CAMILA',30,30)).toEqual({ok:true,numero:31})
+ })
+ it('recusa quando a contagem derivada de men_aula mudou desde a tela',()=>{
+  expect(proximaAula('MENTORIA',3,2)).toEqual({ok:false,motivo:'CONTADOR'})
+  expect(proximaAula('BOLSISTA_CAMILA',1,0)).toEqual({ok:false,motivo:'CONTADOR'})
  })
  it('rejeita aula futura, data impossível e tema vazio',()=>{
   const f=new FormData();f.set('id','aluno-teste');f.set('aulas','2');f.set('tema','Revisão');f.set('data','2026-12-04')

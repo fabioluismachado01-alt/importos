@@ -4,6 +4,17 @@ import { prazoBolsista } from './operacao'
 export const modalidadesMentoria=['MENTORIA','BOLSISTA_CAMILA'] as const
 export type ModalidadeMentoria=(typeof modalidadesMentoria)[number]
 export const LIMITE_AULAS_MENTORIA=6
+/** Mentoria: 6 aulas. Bolsista da Camila: aulas gratuitas, sem limite (null). */
+export function limiteAulas(modalidade:string):number|null{
+ return modalidade==='MENTORIA'?LIMITE_AULAS_MENTORIA:null
+}
+/** Confere se dá para registrar a próxima aula. `feitas` vem de men_aula (contagem derivada, sem contador próprio). */
+export function proximaAula(modalidade:string,feitas:number,esperadas:number){
+ if(feitas!==esperadas)return {ok:false as const,motivo:'CONTADOR' as const}
+ const limite=limiteAulas(modalidade)
+ if(limite!==null&&feitas>=limite)return {ok:false as const,motivo:'LIMITE' as const}
+ return {ok:true as const,numero:feitas+1}
+}
 export const DIAS_ALERTA_MENTORIA=7
 export function dataMentoria(valor:string){
  if(!/^(?:19\d{2}|20\d{2}|21\d{2})-\d{2}-\d{2}$/.test(valor))return null
@@ -34,7 +45,7 @@ export function lerCadastroMentoria(form:FormData){
 export const LIMITE_ANOTACOES_MENTORIA=500
 
 export function lerAulaMentoria(form:FormData,hoje:Date=hojeMentoria()){
- const v=z.object({id:z.string().min(1).max(64),aulas:z.string().regex(/^\d$/).transform(Number).refine(n=>n<LIMITE_AULAS_MENTORIA),data:z.string(),tema:z.string().trim().min(2).max(120),anotacoes:z.string().transform(v=>v.replace(/\r\n?/g,'\n').trim()).pipe(z.string().max(LIMITE_ANOTACOES_MENTORIA).refine(v=>!v.includes('\u0000'))).transform(v=>v||null)})
+ const v=z.object({id:z.string().min(1).max(64),aulas:z.string().regex(/^\d{1,4}$/).transform(Number),data:z.string(),tema:z.string().trim().min(2).max(120),anotacoes:z.string().transform(v=>v.replace(/\r\n?/g,'\n').trim()).pipe(z.string().max(LIMITE_ANOTACOES_MENTORIA).refine(v=>!v.includes('\u0000'))).transform(v=>v||null)})
   .safeParse({id:form.get('id'),aulas:form.get('aulas'),data:form.get('data'),tema:form.get('tema'),anotacoes:form.get('anotacoes')??''})
  if(!v.success)return null
  const data=dataMentoria(v.data.data)

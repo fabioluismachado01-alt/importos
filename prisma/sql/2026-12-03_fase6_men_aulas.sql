@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS men_aula (
   id text PRIMARY KEY,
   aluno_id text NOT NULL,
   workspace_id text NOT NULL,
-  numero integer NOT NULL CHECK (numero BETWEEN 1 AND 6),
+  numero integer NOT NULL CHECK (numero >= 1),
   data date NOT NULL,
   tema varchar(120) NOT NULL CHECK (length(trim(tema)) >= 2),
   criado_em timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

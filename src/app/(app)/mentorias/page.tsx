@@ -17,7 +17,7 @@ export default async function Page(){
   where:{workspace_id:workspaceId,workspace:{ativo:true,membros:{some:{user_id:user.id,role:'OWNER'}}}},
   orderBy:[{fim:'desc'},{id:'asc'}],take:100,
  } satisfies Prisma.men_alunoFindManyArgs
- const campos={id:true,nome:true,modalidade:true,inicio:true,fim:true,aulas:true} as const
+ const campos={id:true,nome:true,modalidade:true,inicio:true,fim:true} as const
  const aulaBase={numero:true,data:true,tema:true} as const
  const {alunos,anotacoesDisponiveis}=habilitado?await prisma.men_aluno.findMany({
   ...consulta,select:{...campos,historico:{orderBy:{numero:'asc'},select:{...aulaBase,anotacoes:true}}},
@@ -56,10 +56,9 @@ export default async function Page(){
        <h3 className="break-words text-lg font-bold text-marinho">{a.nome}</h3>
        <p className="mt-1 text-sm">{exibir(a.inicio)} a {exibir(a.fim)}</p>
        <p className={dias>=0&&dias<=DIAS_ALERTA_MENTORIA?'mt-1 text-sm font-bold text-amber-800':'mt-1 text-sm text-slate-700'}>{estado}</p>
-       {a.modalidade==='MENTORIA'&&<>
-        <ContadorMentoria id={a.id} aulas={a.aulas} anotacoesDisponiveis={anotacoesDisponiveis} inicio={a.inicio.toISOString().slice(0,10)} hoje={hoje.toISOString().slice(0,10)}/>
-        {habilitaVendas&&(vendas===null?<p className="mt-2 text-xs text-slate-600">Vínculo de venda indisponível nesta versão do banco.</p>:<VendaMentoria alunoId={a.id} hoje={hoje.toISOString().slice(0,10)} vinculada={comVenda.has(a.id)}/>)}
-        {a.aulas>a.historico.length&&<p className="mt-2 text-xs text-slate-600">Aulas já contabilizadas sem registro de data e tema: {a.aulas-a.historico.length}.</p>}
+       <>
+        <ContadorMentoria id={a.id} modalidade={a.modalidade} aulas={a.historico.length} anotacoesDisponiveis={anotacoesDisponiveis} inicio={a.inicio.toISOString().slice(0,10)} hoje={hoje.toISOString().slice(0,10)}/>
+        {a.modalidade==='MENTORIA'&&habilitaVendas&&(vendas===null?<p className="mt-2 text-xs text-slate-600">Vínculo de venda indisponível nesta versão do banco.</p>:<VendaMentoria alunoId={a.id} hoje={hoje.toISOString().slice(0,10)} vinculada={comVenda.has(a.id)}/>)}
         {a.historico.length>0&&<details className="mt-3 rounded-lg bg-[#F6F3EC] p-3">
          <summary className="cursor-pointer text-sm font-semibold text-marinho">Histórico de aulas</summary>
          <ol className="mt-2 divide-y divide-slate-200 text-sm">{a.historico.map(h=><li className="break-words py-2" key={h.numero}>
@@ -70,7 +69,7 @@ export default async function Page(){
           </details>}
          </li>)}</ol>
         </details>}
-       </>}
+       </>
       </li>
      })}</ul>
     </>}

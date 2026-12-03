@@ -1185,7 +1185,6 @@ model men_aluno {
   modalidade String @db.VarChar(20)
   inicio DateTime @db.Date
   fim DateTime @db.Date
-  aulas Int @default(0)
   criado_em DateTime @default(now())
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
   historico men_aula[]

@@ -1,3 +1,5 @@
+-- Aulas não ficam em contador: a contagem é derivada de men_aula (uma fonte só).
+-- Limite de 6 aulas vale só para MENTORIA e é conferido na aplicação; bolsista da Camila tem aulas gratuitas sem limite.
 BEGIN;
 CREATE TABLE IF NOT EXISTS men_aluno (
   id text PRIMARY KEY,
@@ -6,7 +8,6 @@ CREATE TABLE IF NOT EXISTS men_aluno (
   modalidade varchar(20) NOT NULL CHECK (modalidade IN ('MENTORIA', 'BOLSISTA_CAMILA')),
   inicio date NOT NULL,
   fim date NOT NULL CHECK (fim >= inicio),
-  aulas integer NOT NULL DEFAULT 0 CHECK (aulas BETWEEN 0 AND 6 AND (modalidade = 'MENTORIA' OR aulas = 0)),
   criado_em timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS men_aluno_workspace_id_fim_id_idx ON men_aluno (workspace_id, fim, id);

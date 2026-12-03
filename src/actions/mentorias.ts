@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { dateSql } from '@/lib/central/contas'
 import { revalidatePath } from 'next/cache'
 import { getAuthContext } from '@/lib/auth'
-import { lerCadastroMentoria,lerAulaMentoria,lerVendaMentoria } from '@/lib/central/mentorias'
+import { lerCadastroMentoria,lerAulaMentoria,lerVendaMentoria,proximaAula,LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
 import { colunaAnotacoesMentoriaAusente,donoMentorias,mentoriasHabilitadas,recebiveisMentoriaHabilitados,tabelaVendaMentoriaAusente } from '@/lib/central/mentorias-server'
 import { emCaixaSerial } from '@/lib/central/saldo-caixa-server'
 type Estado={ok:boolean;mensagem:string}
@@ -33,19 +33,22 @@ export async function registrarAulaMentoria(_estado:Estado,form:FormData):Promis
  try{
   const r=await emCaixaSerial(async tx=>{
    if(!await donoMentorias(tx,workspaceId,user.id))return 'BLOQUEADO'
-   const alvo=await tx.men_aluno.updateMany({
-    where:{id:dados.id,workspace_id:workspaceId,modalidade:'MENTORIA',aulas:dados.aulas,inicio:{lte:dados.data}},
-    data:{aulas:{increment:1}},
+   const aluno=await tx.men_aluno.findFirst({
+    where:{id:dados.id,workspace_id:workspaceId,inicio:{lte:dados.data}},
+    select:{modalidade:true,_count:{select:{historico:true}}},
    })
-   if(alvo.count!==1)return 'INVALIDO'
+   if(!aluno)return 'INVALIDO'
+   const proxima=proximaAula(aluno.modalidade,aluno._count.historico,dados.aulas)
+   if(!proxima.ok)return proxima.motivo==='LIMITE'?'LIMITE':'INVALIDO'
    await tx.men_aula.create({
-    data:{aluno_id:dados.id,workspace_id:workspaceId,numero:dados.aulas+1,data:dados.data,tema:dados.tema,...(dados.anotacoes?{anotacoes:dados.anotacoes}:{})},
+    data:{aluno_id:dados.id,workspace_id:workspaceId,numero:proxima.numero,data:dados.data,tema:dados.tema,...(dados.anotacoes?{anotacoes:dados.anotacoes}:{})},
     select:{id:true},
    })
    return 'GRAVADO'
   })
   if(r==='BLOQUEADO')return bloqueado
-  if(r==='INVALIDO')return {ok:false,mensagem:'Confira a data de início da mentoria e se o contador mudou antes de registrar.'}
+  if(r==='LIMITE')return {ok:false,mensagem:'A mentoria já tem as '+LIMITE_AULAS_MENTORIA+' aulas registradas. Nenhuma aula foi lançada.'}
+  if(r==='INVALIDO')return {ok:false,mensagem:'Confira a data de início do aluno e se o contador mudou antes de registrar.'}
   revalidatePath('/mentorias')
   return {ok:true,mensagem:'Aula registrada.'}
  }catch(erro){
