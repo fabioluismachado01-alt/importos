@@ -8,7 +8,7 @@ import type { PreviaNfeEntrada } from '@/lib/central/nfe-entrada'
 import { formatarValorSimulado,simularEntradaNfe,type EntradaSimulacaoNfe } from '@/lib/central/nfe-simulacao'
 
 const vazio:EntradaSimulacaoNfe={sku:'',quantidade:'',custo:'',naoEstocavel:false,motivo:''}
-const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal text-marinho focus-visible:outline-marinho'
+const campo='mt-1 block w-full min-w-0 rounded-lg border border-[#8A8270] bg-white px-3 py-2 text-base font-normal text-marinho focus-visible:outline-marinho'
 const quadro='min-w-0 rounded-xl bg-[#F6F3EC] p-3'
 const data=(v:string|null)=>v?.split('-').reverse().join('/')??'Não informada'
 
@@ -32,13 +32,13 @@ export function SimulacaoEntradaXml({nota,contexto}:{nota:PreviaNfeEntrada;conte
   setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
  const skus=new Set(contexto?.produtos.flatMap(p=>p.sku_interno?.trim()?[p.sku_interno.trim()]:[])??[])
- return <section className="space-y-4 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6" aria-label="Simulação da entrada da NF-e">
+ return <section className="space-y-4 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-6" aria-label="Simulação da entrada da NF-e">
    <header className="rounded-xl border-t-2 border-ouro bg-marinho p-4 text-white">
     <p className="text-xs font-bold uppercase tracking-widest text-ouro">Estoque e financeiro · sem gravação</p>
     <h2 className="mt-2 flex items-center gap-2 text-xl font-bold"><Calculator size={21} aria-hidden/> Simular entrada da nota</h2>
     <p className="mt-2 text-sm text-slate-200">Veja as unidades e os custos informados para o estoque, lado a lado com as parcelas do XML. A simulação não envia dados nem cria lançamentos.</p>
    </header>
-   <p className="text-sm text-slate-700">
+   <p className="text-sm text-[#3B4656]">
     Informe as unidades reais que entrariam no estoque e seu custo por unidade. O preço comercial do XML não preenche o custo. {contexto?'O SKU informado é conferido com o catálogo ativo.':'Nesta prévia, o SKU é informado por você e não é validado no catálogo.'}
    </p>
    <form className="space-y-3" onSubmit={e=>{
@@ -50,7 +50,7 @@ export function SimulacaoEntradaXml({nota,contexto}:{nota:PreviaNfeEntrada;conte
      const d=dados[i.numero]??vazio
      return <fieldset key={i.numero} className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
       <legend className="max-w-full break-words px-1 text-sm font-bold text-marinho">{i.numero}. {i.nome}</legend>
-      <p className="text-xs text-slate-700">Código no XML: {i.codigo} · Compra: {i.quantidade.replace('.',',')} {i.unidade}</p>
+      <p className="text-xs text-[#3B4656]">Código no XML: {i.codigo} · Compra: {i.quantidade.replace('.',',')} {i.unidade}</p>
       <label className="flex items-start gap-2 text-sm text-marinho">
        <input type="checkbox" className="mt-1" checked={d.naoEstocavel} onChange={e=>editar(i.numero,{naoEstocavel:e.target.checked,motivo:''})}/> Este item não entra no estoque
       </label>
@@ -70,9 +70,9 @@ export function SimulacaoEntradaXml({nota,contexto}:{nota:PreviaNfeEntrada;conte
     <p role="status" className="text-sm font-semibold text-marinho">Simulação calculada. Nenhum lançamento foi feito.</p>
     <div className="flex flex-wrap items-center gap-2">
      <button type="button" onClick={baixarChecklist} className="rounded-lg border border-marinho px-3 py-2 text-sm font-semibold text-marinho focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marinho">Baixar checklist de pendências</button>
-     <span className="text-xs text-slate-700">Arquivo local sem chave, nomes, CNPJ ou valores.</span>
+     <span className="text-xs text-[#3B4656]">Arquivo local sem chave, nomes, CNPJ ou valores.</span>
     </div>
-    <p className="text-xs text-slate-700">Antes de qualquer lançamento real, ainda é preciso validar a nota na SEFAZ e confirmar recebimento, custos e cobrança.</p>
+    <p className="text-xs text-[#3B4656]">Antes de qualquer lançamento real, ainda é preciso validar a nota na SEFAZ e confirmar recebimento, custos e cobrança.</p>
     {resultado.gerais.length>0&&<ul className="list-disc space-y-1 rounded-xl bg-amber-50 py-3 pl-8 pr-3 text-sm text-amber-900">{resultado.gerais.map(p=><li key={p}>{p}</li>)}</ul>}
     <div className="grid gap-2 sm:grid-cols-2">
      <section className={quadro} aria-label="Projeção no estoque">

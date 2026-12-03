@@ -19,7 +19,7 @@ function useCampoXml(titulo:string,leitor:(xml:string)=>PreviaNfeEntrada){
  }
  return {nota:e.arquivo?.nota,campo:<label className="block min-w-0 space-y-1 text-sm font-bold text-marinho">
   <span>{titulo}</span>
-  <input type="file" accept=".xml,text/xml,application/xml" onChange={event=>void abrir(event.currentTarget.files?.[0])} className="block w-full min-w-0 rounded-lg border border-slate-300 p-2 text-sm font-normal"/>
+  <input type="file" accept=".xml,text/xml,application/xml" onChange={event=>void abrir(event.currentTarget.files?.[0])} className="block w-full min-w-0 rounded-lg border border-[#8A8270] p-2 text-sm font-normal"/>
   {e.lendo&&<span role="status" className="block text-xs font-normal">Lendo XML…</span>}
   {e.erro&&<span role="alert" className="block rounded-lg bg-red-50 p-2 text-xs font-normal text-red-800">{e.erro}</span>}
   {e.arquivo&&<span className="block break-all text-xs font-normal">Carregado: {e.arquivo.nome}</span>}
@@ -30,8 +30,8 @@ export function DevolucoesXml(){
  const origem=useCampoXml('XML da nota de origem (opcional)',lerPreviaNfe)
  const n=retorno.nota
  const r=n?conferirDevolucaoNfe(n,origem.nota):null
- return <section className="space-y-4 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
-  <p className="text-sm text-slate-700">Os arquivos ficam no navegador. Esta tela não consulta a SEFAZ, não emite NF-e e não mexe no estoque ou no financeiro.</p>
+ return <section className="space-y-4 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-6">
+  <p className="text-sm text-[#3B4656]">Os arquivos ficam no navegador. Esta tela não consulta a SEFAZ, não emite NF-e e não mexe no estoque ou no financeiro.</p>
   <div className="grid gap-3 sm:grid-cols-2">{retorno.campo}{origem.campo}</div>
   {n&&r&&<div className="space-y-3">
    <div className="rounded-xl bg-[#F6F3EC] p-3 text-sm"><p className="break-words font-bold text-marinho">NF-e {Number(n.numero)} · {n.emitente}</p><p className="break-words">{n.itens.length} itens · {reais.format(n.totais.nota/100)} · {n.ambiente==='2'?'Homologação':'Produção indicada'}</p></div>

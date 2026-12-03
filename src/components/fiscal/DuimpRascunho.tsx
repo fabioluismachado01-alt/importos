@@ -1,9 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { novoItemDuimp,novoRascunhoDuimp,revisarRascunhoDuimp,ufsDuimp,viasDuimp,type ItemDuimp,type RascunhoDuimp } from '@/lib/central/duimp-rascunho'
-const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-marinho'
+const campo='mt-1 block w-full min-w-0 rounded-lg border border-[#8A8270] bg-white px-3 py-2 text-base text-marinho'
 const card='min-w-0 rounded-xl border border-slate-200 bg-white p-4'
-const botao='rounded-lg bg-marinho px-4 py-2 text-sm font-semibold text-white'
+const botao='rounded-[10px] bg-marinho px-4 py-2 text-sm font-semibold text-white'
 const campos=[['item','Item da DUIMP',5],['sku','SKU interno (opcional)',100],['descricao','Descrição',160],['ncm','NCM',8],['quantidade','Quantidade comercial',16],['unidade','Unidade comercial',12],['valor','Valor comercial total em R$',16]] as const
 export function DuimpRascunho(){
  const [r,setR]=useState(novoRascunhoDuimp)

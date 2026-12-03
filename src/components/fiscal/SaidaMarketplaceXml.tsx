@@ -3,7 +3,7 @@ import { useRef,useState } from 'react'
 import { decodificarXmlNfe,LIMITE_PREVIA_NFE,type PreviaNfeEntrada } from '@/lib/central/nfe-entrada'
 import { conferirPedidoNfe,lerNfeSaidaXml } from '@/lib/central/nfe-saida'
 
-const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base text-marinho'
+const campo='mt-1 block w-full min-w-0 rounded-lg border border-[#8A8270] px-3 py-2 text-base text-marinho'
 const reais=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'})
 export function SaidaMarketplaceXml(){
  const [nota,setNota]=useState<PreviaNfeEntrada|null>(null)
@@ -20,7 +20,7 @@ export function SaidaMarketplaceXml(){
    if(id===leitura.current)setNota(n)
   }catch(e){if(id===leitura.current)setErro(e instanceof Error?e.message:'Não foi possível ler o XML.')}
  }
- return <section className="space-y-4 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
+ return <section className="space-y-4 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-6">
   <label className="block text-sm font-semibold text-marinho">XML da NF-e de saída<input className={campo} type="file" accept=".xml,application/xml,text/xml" onChange={e=>void abrir(e.target.files?.[0])}/></label>
   {erro&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{erro}</p>}
   {nota&&<>
@@ -36,7 +36,7 @@ export function SaidaMarketplaceXml(){
     <label className="min-w-0 text-sm font-semibold">CNPJ esperado do emitente<input className={campo} name="cnpj" maxLength={22}/></label>
     <label className="min-w-0 text-sm font-semibold">Número do pedido<input className={campo} name="pedido" maxLength={100}/></label>
     <label className="min-w-0 text-sm font-semibold">Valor bruto da venda (opcional)<input className={campo} name="total" maxLength={21} inputMode="decimal" placeholder="0,00"/></label>
-    <div className="sm:col-span-3"><button className="rounded-lg bg-marinho px-4 py-2 text-sm font-bold text-white">Conferir com o pedido</button></div>
+    <div className="sm:col-span-3"><button className="rounded-[10px] bg-marinho px-4 py-2 text-sm font-bold text-white">Conferir com o pedido</button></div>
    </form>
    {resultado&&<div role="status" className="space-y-2 rounded-xl bg-[#F6F3EC] p-3 text-sm">
     <p className="font-bold">{resultado.pendencias.length?'Pedido precisa de conferência':'Os dados informados batem com o XML'}</p>
@@ -44,6 +44,6 @@ export function SaidaMarketplaceXml(){
     {resultado.pendencias.length>0&&<ul className="list-disc space-y-1 pl-4">{resultado.pendencias.map(p=><li key={p}>{p}</li>)}</ul>}
    </div>}
   </>}
-  <p className="text-xs text-slate-700">É uma conferência manual. O arquivo fica no navegador. Não há consulta de pedido, validação na SEFAZ, emissão ou lançamento.</p>
+  <p className="text-xs text-[#3B4656]">É uma conferência manual. O arquivo fica no navegador. Não há consulta de pedido, validação na SEFAZ, emissão ou lançamento.</p>
  </section>
 }

@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { alertaTabelaFinanceira, fmtCentavos, hojeBrasilia } from '@/lib/central/contas'
+import { alertaTabelaFinanceira, hojeBrasilia } from '@/lib/central/contas'
 import { bancosRotulos, saldoBanco } from '@/lib/central/caixa'
 import { rotulosMovimentos } from '@/lib/central/movimentos-caixa'
 import { FormNovoCaixa, FormRendimentoCaixa, FormTransferenciaCaixa } from '@/components/financeiro/FormCaixaCentral'
 import { BotaoEstorno } from '@/components/central/BotaoEstorno'
-import { Valor, Nome } from '@/components/privacidade/Privacidade'
+import { Nome } from '@/components/privacidade/Privacidade'
+import { Dinheiro } from '@/components/central/Numeros'
+import { Aviso, BotaoLink, CabecalhoTela, Cartao, GradeKpi, KpiCockpit, PainelCockpit, Selo, TabelaERP } from '@/components/central/ui'
 
 export const metadata = { title: 'Bancos e investimentos' }
 
@@ -33,13 +35,13 @@ async function carregar(workspace_id: string) {
 
 export default async function Page() {
   const { workspaceId } = await getAuthContext()
-  const cabecalho = <header><p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Financeiro</p>
-    <h1 className="mt-1 text-2xl font-bold text-marinho sm:text-3xl">Bancos e investimentos</h1>
-    <p className="mt-1 text-sm text-slate-700">Saldos registrados na Central: abertura, transferências internas, rendimentos e baixas vinculadas. Não são saldos consultados nos bancos.</p></header>
+  const cabecalho = <CabecalhoTela area="Financeiro" titulo="Bancos e investimentos"
+    descricao="Saldos registrados na Central: abertura, transferências internas, rendimentos e baixas vinculadas. Não são saldos consultados nos bancos."
+    acoes={<><BotaoLink href="/financeiro/ofx">Conciliar OFX</BotaoLink><BotaoLink href="/financeiro/projecao">Caixa de 30 dias</BotaoLink></>} />
   let dados: Awaited<ReturnType<typeof carregar>>
   try { dados = await carregar(workspaceId) } catch (e) {
     if (!alertaTabelaFinanceira(e)) throw e
-    return <div className="space-y-4">{cabecalho}<p role="status" className="rounded-xl bg-amber-50 p-4 text-amber-900">Este ambiente ainda não está habilitado para gravar contas bancárias.</p></div>
+    return <div className="space-y-4">{cabecalho}<Aviso>Este ambiente ainda não está habilitado para gravar contas bancárias.</Aviso></div>
   }
   const [contas, saidas, entradas, consolidados, registros, movimentos] = dados
   const porConta = new Map(consolidados.map(m => [m.conta_id, m._sum?.centavos]))
@@ -49,41 +51,75 @@ export default async function Page() {
     ...c, saldo: saldoBanco(c.inicial_centavos, porDestino.get(c.id) ?? null, porOrigem.get(c.id) ?? null) + (porConta.get(c.id) ?? BigInt(0)),
   }))
   const total = saldos.reduce((s, c) => s + c.saldo, BigInt(0))
+  const correntes = saldos.filter(c => c.tipo !== 'INVESTIMENTO').reduce((s, c) => s + c.saldo, BigInt(0))
+  const investido = total - correntes
+  const hoje = hojeBrasilia()
   return <div className="space-y-5 pb-6">
     {cabecalho}
-    <section aria-label="Saldos" className="rounded-2xl bg-marinho p-4 text-white sm:p-5">
-      <p className="text-sm font-semibold text-slate-200">Saldo total registrado</p><p className="font-mono text-2xl font-bold text-ouro"><Valor>{fmtCentavos(total)}</Valor></p>
-      {!contas.length && <p className="mt-3 text-sm text-slate-300">Nenhuma conta bancária cadastrada neste espaço.</p>}
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {saldos.map(c => <li key={c.id} className="min-w-0 break-words rounded-xl bg-white/10 p-3">
-          <p className="font-bold">{c.nome}</p><p className="text-xs text-slate-300">{bancosRotulos[c.banco as keyof typeof bancosRotulos] ?? c.banco} · {c.tipo === 'INVESTIMENTO' ? 'Investimento' : 'Conta corrente'}</p>
-          <p className="mt-2 font-mono font-bold"><Valor>{fmtCentavos(c.saldo)}</Valor></p><p className="text-xs text-slate-300">Abertura em {dataBr(c.aberta_em)}: <Valor>{fmtCentavos(c.inicial_centavos)}</Valor></p>
-        </li>)}
-      </ul>
-    </section>
-    <div className="grid gap-4 xl:grid-cols-2"><FormNovoCaixa hoje={hojeBrasilia()} /><FormTransferenciaCaixa contas={contas.map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hojeBrasilia()} /></div>
-    <FormRendimentoCaixa contas={contas.filter(c => c.tipo === 'INVESTIMENTO').map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hojeBrasilia()} />
-    <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-marinho">Rendimentos e baixas vinculadas</h2>
-      {!registros.length ? <p className="mt-2 text-sm text-slate-700">Nenhum movimento registrado.</p> : <ul className="mt-2 divide-y divide-slate-200">
-        {registros.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
-          <p className="font-semibold text-marinho">{rotulosMovimentos[m.tipo] ?? m.tipo} · {m.conta.nome}</p>
-          <p className="text-xs text-slate-600">{dataBr(m.data)} · <Nome>{m.descricao}</Nome></p>
-          {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornado</p> : m.tipo !== 'ESTORNO' && <BotaoEstorno tipo="caixa" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
-        </div><p className="font-mono font-bold text-marinho"><Valor>{fmtCentavos(m.centavos)}</Valor></p></li>)}
-      </ul>}
-    </section>
-    <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-marinho">Histórico de transferências</h2>
-      {!movimentos.length ? <p className="mt-2 text-sm text-slate-700">Ainda não há transferências registradas.</p> : <>
-        <p className="mt-1 text-xs text-slate-600">Até 80 movimentações mais recentes.</p>
-        <ul className="mt-2 divide-y divide-slate-200">
-          {movimentos.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
-            <p className="font-semibold text-marinho">{m.origem.nome} → {m.destino.nome}</p><p className="text-xs text-slate-600">{dataBr(m.data)}{m.descricao ? ' · ' + m.descricao : ''}</p>
-            {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornada</p> : !m.estorno_de_id && <BotaoEstorno tipo="transferencia" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
-          </div><p className="font-mono font-bold text-marinho"><Valor>{fmtCentavos(m.centavos)}</Valor></p></li>)}
-        </ul>
-      </>}
-    </section>
+    <PainelCockpit aria-label="Saldos">
+      <GradeKpi colunas={3}>
+        <KpiCockpit rotulo="Saldo total registrado" destaque tom="ouro" valor={<Dinheiro centavos={String(total)} animar="bancos:total" />} detalhe={contas.length + (contas.length === 1 ? ' conta' : ' contas')} />
+        <KpiCockpit rotulo="Contas correntes" valor={<Dinheiro centavos={String(correntes)} animar="bancos:correntes" />} />
+        <KpiCockpit rotulo="Investimentos" valor={<Dinheiro centavos={String(investido)} animar="bancos:invest" />} />
+      </GradeKpi>
+    </PainelCockpit>
+
+    <Cartao titulo="Saldo por conta">
+      {!contas.length ? <p className="text-sm text-[#5B6472]">Nenhuma conta bancária cadastrada. Cadastre a primeira em “Nova conta” abaixo.</p> : (
+        <TabelaERP rotulo="Saldo por conta">
+          <thead><tr><th>Conta</th><th>Banco</th><th>Tipo</th><th>Abertura</th><th className="n">Saldo de abertura</th><th className="n">Saldo atual</th></tr></thead>
+          <tbody>
+            {saldos.map(c => <tr key={c.id}>
+              <td className="font-semibold text-[#0B1F3A]">{c.nome}</td>
+              <td>{bancosRotulos[c.banco as keyof typeof bancosRotulos] ?? c.banco}</td>
+              <td>{c.tipo === 'INVESTIMENTO' ? 'Investimento' : 'Conta corrente'}</td>
+              <td className="num">{dataBr(c.aberta_em)}</td>
+              <td className="n"><Dinheiro centavos={String(c.inicial_centavos)} compacto="nunca" /></td>
+              <td className={'n ' + (c.saldo < BigInt(0) ? 'text-[#B42318]' : '')}><Dinheiro centavos={String(c.saldo)} compacto="nunca" /></td>
+            </tr>)}
+          </tbody>
+          <tfoot><tr><td colSpan={5}>Total</td><td className="n"><Dinheiro centavos={String(total)} compacto="nunca" /></td></tr></tfoot>
+        </TabelaERP>
+      )}
+    </Cartao>
+
+    <div className="grid gap-4 xl:grid-cols-2"><FormNovoCaixa hoje={hoje} /><FormTransferenciaCaixa contas={contas.map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hoje} /></div>
+    <FormRendimentoCaixa contas={contas.filter(c => c.tipo === 'INVESTIMENTO').map(c => ({ id: c.id, nome: c.nome }))} chave={randomUUID()} hoje={hoje} />
+
+    <Cartao titulo="Rendimentos e baixas vinculadas" descricao="Até 80 lançamentos mais recentes.">
+      {!registros.length ? <p className="text-sm text-[#5B6472]">Nenhum movimento registrado.</p> : (
+        <TabelaERP rotulo="Rendimentos e baixas vinculadas" alturaMax="28rem">
+          <thead><tr><th>Data</th><th>Tipo</th><th>Conta</th><th>Descrição</th><th className="n">Valor</th><th>Estorno</th></tr></thead>
+          <tbody>
+            {registros.map(m => <tr key={m.id}>
+              <td className="num">{dataBr(m.data)}</td>
+              <td>{rotulosMovimentos[m.tipo] ?? m.tipo}</td>
+              <td>{m.conta.nome}</td>
+              <td className="min-w-[10rem]"><Nome>{m.descricao}</Nome></td>
+              <td className={'n ' + (m.centavos < BigInt(0) ? 'text-[#B42318]' : 'text-[#1F7A4D]')}><Dinheiro centavos={String(m.centavos)} compacto="nunca" /></td>
+              <td>{m.estorno ? <Selo>Estornado</Selo> : m.tipo !== 'ESTORNO' && <BotaoEstorno tipo="caixa" id={m.id} hoje={hoje} minimo={m.data.toISOString().slice(0, 10)} />}</td>
+            </tr>)}
+          </tbody>
+        </TabelaERP>
+      )}
+    </Cartao>
+
+    <Cartao titulo="Transferências entre contas" descricao="Até 80 transferências mais recentes.">
+      {!movimentos.length ? <p className="text-sm text-[#5B6472]">Ainda não há transferências registradas.</p> : (
+        <TabelaERP rotulo="Transferências entre contas" alturaMax="28rem">
+          <thead><tr><th>Data</th><th>De</th><th>Para</th><th>Descrição</th><th className="n">Valor</th><th>Estorno</th></tr></thead>
+          <tbody>
+            {movimentos.map(m => <tr key={m.id}>
+              <td className="num">{dataBr(m.data)}</td>
+              <td>{m.origem.nome}</td>
+              <td>{m.destino.nome}</td>
+              <td className="min-w-[8rem]">{m.descricao || <span className="text-[#5B6472]">—</span>}</td>
+              <td className="n"><Dinheiro centavos={String(m.centavos)} compacto="nunca" /></td>
+              <td>{m.estorno ? <Selo>Estornada</Selo> : !m.estorno_de_id && <BotaoEstorno tipo="transferencia" id={m.id} hoje={hoje} minimo={m.data.toISOString().slice(0, 10)} />}</td>
+            </tr>)}
+          </tbody>
+        </TabelaERP>
+      )}
+    </Cartao>
   </div>
 }

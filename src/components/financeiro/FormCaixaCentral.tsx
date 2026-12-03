@@ -5,9 +5,9 @@ import { criarCaixaCentral, registrarRendimentoCentral, transferirCaixaCentral }
 import type { ResultadoConta } from '@/lib/central/contas'
 
 const inicial: ResultadoConta = { ok: false, mensagem: '' }
-const tela = 'space-y-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5'
-const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm'
-const botão = 'min-h-11 rounded-lg bg-marinho px-4 text-sm font-bold text-white disabled:opacity-50'
+const tela = 'space-y-3 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-5'
+const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-[#8A8270] bg-white px-3 text-sm'
+const botão = 'min-h-11 rounded-[10px] bg-marinho px-4 text-sm font-bold text-white disabled:opacity-50'
 
 function Retorno({ estado }: { estado: ResultadoConta }) {
   if (!estado.mensagem) return null
@@ -37,8 +37,8 @@ export function FormTransferenciaCaixa({ contas, chave, hoje }: { contas: { id: 
   const [estado, acao, pendente] = useActionState(transferirCaixaCentral, inicial)
   return <form action={acao} className={tela}>
     <h2 className="text-lg font-bold text-marinho">Transferência interna</h2>
-    <p className="text-sm text-slate-700">Registra a saída e a entrada na Central. Nenhum dinheiro é movimentado no banco.</p>
-    {contas.length < 2 ? <p className="text-sm text-slate-600">Cadastre ao menos duas contas para registrar uma transferência.</p> : <>
+    <p className="text-sm text-[#3B4656]">Registra a saída e a entrada na Central. Nenhum dinheiro é movimentado no banco.</p>
+    {contas.length < 2 ? <p className="text-sm text-[#5B6472]">Cadastre ao menos duas contas para registrar uma transferência.</p> : <>
       <input name="chave" type="hidden" value={estado.proximaChave ?? chave} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-semibold">Conta de origem<select name="origem_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
@@ -58,8 +58,8 @@ export function FormRendimentoCaixa({ contas, chave, hoje }: { contas: { id: str
   const [estado, acao, pendente] = useActionState(registrarRendimentoCentral, inicial)
   return <form action={acao} className={tela}>
     <h2 className="text-lg font-bold text-marinho">Rendimento de investimento</h2>
-    <p className="text-sm text-slate-700">Informe o valor já creditado pelo banco. A Central não busca rendimentos automaticamente.</p>
-    {contas.length === 0 ? <p className="text-sm text-slate-600">Cadastre uma conta de investimento para lançar rendimentos.</p> : <>
+    <p className="text-sm text-[#3B4656]">Informe o valor já creditado pelo banco. A Central não busca rendimentos automaticamente.</p>
+    {contas.length === 0 ? <p className="text-sm text-[#5B6472]">Cadastre uma conta de investimento para lançar rendimentos.</p> : <>
       <input name="chave" type="hidden" value={estado.proximaChave ?? chave} />
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm font-semibold">Investimento<select name="conta_id" defaultValue="" required className={campo}><option value="" disabled>Selecione</option>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>

@@ -5,8 +5,8 @@ import { conferirItensPedidoNota } from '@/lib/central/pedidos-nota-conferencia'
 import { lerNfeSaidaXml } from '@/lib/central/nfe-saida'
 import { decodificarXmlNfe,LIMITE_PREVIA_NFE,type PreviaNfeEntrada } from '@/lib/central/nfe-entrada'
 
-const card='min-w-0 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6 space-y-3'
-const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base'
+const card='min-w-0 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-6 space-y-3'
+const campo='mt-1 block w-full min-w-0 rounded-lg border border-[#8A8270] px-3 py-2 text-base'
 const chave=(p:PedidoArquivo)=>p.canal+':'+p.pedido
 const rotulosCampos:Record<CampoPedidoArquivo,string>={canal:'Canal',pedido:'Número do pedido',item:'ID da linha',sku:'SKU interno',quantidade:'Quantidade',logistica:'Logística',status:'Status',data:'Data'}
 const rotulosCanais:Record<CanalPedidoArquivo,string>={MERCADO_LIVRE:'Mercado Livre',SHOPEE:'Shopee',AMAZON:'Amazon',MAGALU:'Magalu',TIKTOK:'TikTok',CASAS_BAHIA:'Casas Bahia'}
@@ -80,15 +80,15 @@ export function PedidosArquivoView({hoje}:{hoje:string}){
    <a className="inline-block text-sm font-bold text-marinho underline" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(modeloCsvPedidos)} download="modelo-pedidos-central.csv">Baixar modelo CSV da Central</a>
    <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
     <legend className="mb-1 font-bold text-marinho">Formato do arquivo</legend>
-    <label className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2"><input type="radio" name="modo-csv" checked={modo==='modelo'} onChange={()=>trocarModo('modelo')}/> Modelo da Central</label>
-    <label className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2"><input type="radio" name="modo-csv" checked={modo==='mapear'} onChange={()=>trocarModo('mapear')}/> Mapear cabeçalhos</label>
+    <label className="flex items-center gap-2 rounded-lg border border-[#8A8270] px-3 py-2"><input type="radio" name="modo-csv" checked={modo==='modelo'} onChange={()=>trocarModo('modelo')}/> Modelo da Central</label>
+    <label className="flex items-center gap-2 rounded-lg border border-[#8A8270] px-3 py-2"><input type="radio" name="modo-csv" checked={modo==='mapear'} onChange={()=>trocarModo('mapear')}/> Mapear cabeçalhos</label>
    </fieldset>
    {modo==='mapear'&&<label className="block min-w-0 text-sm font-semibold text-marinho">Separador do CSV<select className={campo} value={separador} onChange={e=>trocarSeparador(e.target.value as SeparadorPedidoArquivo)}><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option></select></label>}
    <label className="block text-sm font-bold text-marinho">Arquivo CSV de pedidos<input className={campo} type="file" accept=".csv,text/csv" onChange={e=>void importar(e.currentTarget.files?.[0])}/></label>
-   <p className="text-xs text-slate-700">CSV UTF-8, até 500 itens. Preserve pedido, ID da linha e SKU como texto. Não lemos diretamente os formatos nativos dos marketplaces.</p>
+   <p className="text-xs text-[#3B4656]">CSV UTF-8, até 500 itens. Preserve pedido, ID da linha e SKU como texto. Não lemos diretamente os formatos nativos dos marketplaces.</p>
    {modo==='mapear'&&cabecalhos.length>0&&<form className="space-y-3 rounded-xl bg-[#F6F3EC] p-3 sm:p-4" onSubmit={e=>{e.preventDefault();aplicarMapa()}}>
     <h2 className="font-bold text-marinho">Escolha as colunas de origem</h2>
-    <p className="text-xs text-slate-700">Só os nomes e a ordem das colunas podem variar. Use data AAAA-MM-DD, quantidade inteira, logística PROPRIO ou FULL, e status PAGO, ENVIADO, ENTREGUE, PENDENTE, CANCELADO, DEVOLVIDO ou ESTORNADO.</p>
+    <p className="text-xs text-[#3B4656]">Só os nomes e a ordem das colunas podem variar. Use data AAAA-MM-DD, quantidade inteira, logística PROPRIO ou FULL, e status PAGO, ENVIADO, ENTREGUE, PENDENTE, CANCELADO, DEVOLVIDO ou ESTORNADO.</p>
     <label className="block min-w-0 text-sm font-semibold text-marinho">Marketplace fixo (opcional)
      <select className={campo+' bg-white'} value={canalFixo} onChange={e=>{limparPrevia();setCanalFixo(e.target.value as CanalPedidoArquivo|'');setColunas(m=>({...m,canal:undefined}))}}>
       <option value="">Ler da coluna Canal</option>
@@ -103,7 +103,7 @@ export function PedidosArquivoView({hoje}:{hoje:string}){
       </select>
      </label>)}
     </div>
-    <button type="submit" className="rounded-lg bg-marinho px-4 py-2.5 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marinho">Aplicar mapeamento</button>
+    <button type="submit" className="rounded-[10px] bg-marinho px-4 py-2.5 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marinho">Aplicar mapeamento</button>
    </form>}
    {erro&&<p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{erro}</p>}
    {r&&<p className="rounded-lg bg-[#F6F3EC] p-3 text-sm font-bold text-marinho" role="status">{r.pedidos.length} {r.pedidos.length===1?'pedido':'pedidos'} · {r.quantidadeItens} {r.quantidadeItens===1?'item':'itens'} · {r.quantidadeUnidades} {r.quantidadeUnidades===1?'unidade':'unidades'}</p>}
@@ -120,7 +120,7 @@ export function PedidosArquivoView({hoje}:{hoje:string}){
     {pedido&&<label key={id} className="block min-w-0 text-sm font-semibold">XML de saída para comparar<input type="file" accept=".xml,text/xml,application/xml" className={campo} onChange={e=>void abrirNota(e.currentTarget.files?.[0])}/></label>}
    </div>
    {pedido&&<>
-    <p className="text-sm text-slate-700">{pedido.status} · {pedido.logistica} · {pedido.data.split('-').reverse().join('/')}</p>
+    <p className="text-sm text-[#3B4656]">{pedido.status} · {pedido.logistica} · {pedido.data.split('-').reverse().join('/')}</p>
     <ul aria-label="Itens do pedido" className="divide-y divide-slate-200">{pedido.itens.map(i=><li key={i.item} className="break-words py-2 text-sm">Item {i.item} · SKU {i.sku} · {i.quantidade} un.</li>)}</ul>
    </>}
    {erroXml&&<p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{erroXml}</p>}

@@ -186,3 +186,123 @@ html:not([data-bemvindo="visto"]) .ci-esqueleto { visibility: hidden; }
   background: repeating-linear-gradient(135deg, #D9D3C4 0 6px, #EEE9DD 6px 12px) !important;
   box-shadow: none !important;
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Integração · sistema visual da 1B para as telas novas (src/components/central/ui.tsx)
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Números: sempre JetBrains Mono com dígitos de mesma largura. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  letter-spacing: -0.01em;
+}
+
+/* Painel cockpit (Comando, Financeiro): marinho, pontilhado sutil do Bem-vindo,
+   linha dourada fina no topo. Sem vidro fosco. */
+.cockpit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #0B1F3A 0%, #102846 100%);
+  color: #fff;
+}
+.cockpit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(circle, #8FA0B8 1.1px, transparent 1.3px);
+  background-size: 22px 22px;
+  opacity: .15;
+  pointer-events: none;
+}
+.cockpit::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #C9A227 18%, #E0B93A 50%, #C9A227 82%, transparent);
+  pointer-events: none;
+}
+
+/* KPI dentro do cockpit: brilho interno leve, cartão de 14px. */
+.kpi-cockpit {
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / .1);
+  background: #132B4D;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), inset 0 0 24px rgb(143 160 184 / .07);
+}
+.kpi-cockpit[data-destaque] { border-color: rgb(201 162 39 / .45); }
+.kpi-valor {
+  font-size: clamp(1.05rem, 0.7rem + 1.6vw, 1.6rem);
+  line-height: 1.15;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Tabela padrão ERP: linhas de 36–40 px, cabeçalho fixo marinho, zebra areia leve,
+   totais em mono no rodapé, números à direita. */
+.tabela-erp-wrap {
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #E7E1D2;
+  border-radius: 14px;
+  background: #fff;
+}
+.tabela-erp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: #14202E; }
+.tabela-erp thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 38px;
+  padding: 0 12px;
+  background: #0B1F3A;
+  color: #DCE3EC;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+.tabela-erp tbody td { height: 38px; padding: 6px 12px; border-top: 1px solid #EFE9DA; vertical-align: middle; }
+.tabela-erp tbody tr:nth-child(even) td { background: #FBFAF6; }
+.tabela-erp tbody tr:hover td { background: #F7EFD6; }
+.tabela-erp tfoot td {
+  height: 40px;
+  padding: 0 12px;
+  border-top: 2px solid #0B1F3A;
+  background: #F6F3EC;
+  font-weight: 700;
+}
+.tabela-erp .n, .tabela-erp th.n {
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tabela-erp td.n { font-weight: 600; }
+
+/* Barras crescendo (só na primeira pintura, 30 ms entre uma e outra). */
+@keyframes ci-cresce-y { from { transform: scaleY(0); } }
+@keyframes ci-cresce-x { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ci-cresce-y { transform-origin: bottom; animation: ci-cresce-y 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+  .ci-cresce-x { transform-origin: left; animation: ci-cresce-x 420ms cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+
+/* Esqueleto com brilho passando (sem brilho com movimento reduzido). */
+@keyframes ci-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.ci-shimmer { background: #EFE9DA; }
+@media (prefers-reduced-motion: no-preference) {
+  .ci-shimmer {
+    background: linear-gradient(90deg, #EFE9DA 0%, #EFE9DA 35%, #F8F4EA 50%, #EFE9DA 65%, #EFE9DA 100%);
+    background-size: 200% 100%;
+    animation: ci-shimmer 1.3s linear infinite;
+  }
+}

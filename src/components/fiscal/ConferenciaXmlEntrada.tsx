@@ -20,7 +20,7 @@ export function ConferenciaItemXml({item}:{item:ItemNfeEntrada}){
   </dl>
   {r.divergeUnitario&&<p className="mt-2 rounded-lg bg-amber-50 p-2 text-amber-900">O unitário declarado × quantidade não confere com o valor dos produtos nesta linha. Verifique o arredondamento ou o documento.</p>}
   {r.exigeConversao&&<p className="mt-2 rounded-lg bg-amber-50 p-2 text-amber-900">Unidade de compra ou quantidade fracionária: confirme a conversão antes de usar no estoque.</p>}
-  <p className="mt-2 text-slate-600">Valor comercial informado ou calculado. Não é custo de estoque: frete, descontos, impostos e conversão não foram incorporados.</p>
+  <p className="mt-2 text-[#5B6472]">Valor comercial informado ou calculado. Não é custo de estoque: frete, descontos, impostos e conversão não foram incorporados.</p>
  </details>
 }
 
@@ -30,14 +30,14 @@ export function ConferenciaCobrancaXml({nota}:{nota:PreviaNfeEntrada}){
  return <section aria-label="Cobrança e parcelas" className="space-y-3 rounded-xl border border-[#E7E1D2] p-3 sm:p-4">
   <div>
    <h3 className="font-bold text-marinho">Cobrança e parcelas</h3>
-   <p className="mt-1 text-xs text-slate-600">Valores e vencimentos declarados no XML. Não comprovam pagamento nem criam contas a pagar.</p>
+   <p className="mt-1 text-xs text-[#5B6472]">Valores e vencimentos declarados no XML. Não comprovam pagamento nem criam contas a pagar.</p>
   </div>
   <dl className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
    <div className={caixa}><dt>Total da NF-e</dt><dd className="mt-1 break-words font-bold text-marinho">{moeda(nota.totais.nota)}</dd></div>
    <div className={caixa}><dt>Líquido da fatura</dt><dd className="mt-1 break-words font-bold text-marinho">{r.liquido===null?'Não informado':moeda(r.liquido)}</dd></div>
    <div className={caixa}><dt>Soma das parcelas</dt><dd className="mt-1 break-words font-bold text-marinho">{r.parcelas.length?moeda(r.total):'Sem parcelas no XML'}</dd></div>
   </dl>
-  {f&&<p className="break-words text-xs text-slate-700">Fatura {f.numero||'sem número'} · Original: {f.original===null?'não informado':moeda(f.original)} · Desconto: {f.desconto===null?'não informado':moeda(f.desconto)}</p>}
+  {f&&<p className="break-words text-xs text-[#3B4656]">Fatura {f.numero||'sem número'} · Original: {f.original===null?'não informado':moeda(f.original)} · Desconto: {f.desconto===null?'não informado':moeda(f.desconto)}</p>}
   {r.pendencias.length?<div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
    <p className="font-semibold">Pontos para conferir</p>
    <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">{r.pendencias.map(p=><li key={p}>{p}</li>)}</ul>
@@ -45,7 +45,7 @@ export function ConferenciaCobrancaXml({nota}:{nota:PreviaNfeEntrada}){
   {r.parcelas.length>0&&<ol className="divide-y divide-slate-200 text-sm" aria-label="Parcelas do XML">{r.parcelas.map((p,i)=>
    <li key={i} className="grid gap-1 py-2 sm:grid-cols-[1fr_auto_auto] sm:gap-4">
     <span className="min-w-0 break-words font-semibold text-marinho">Parcela {i+1}{p.numero&&' · '+p.numero}</span>
-    <span className="text-slate-700">{p.vencimento?'Vence em '+data(p.vencimento):'Vencimento não informado'}</span>
+    <span className="text-[#3B4656]">{p.vencimento?'Vence em '+data(p.vencimento):'Vencimento não informado'}</span>
     <span className="break-words font-mono font-semibold text-marinho">{moeda(p.centavos)}</span>
    </li>)}</ol>}
  </section>

@@ -5,15 +5,14 @@ import { criarContaCentral, liquidarParcelaCentral } from '@/actions/central-con
 import type { ResultadoConta } from '@/lib/central/contas'
 
 const inicial: ResultadoConta = { ok: false, mensagem: '' }
-const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm text-slate-900'
+const campo = 'mt-1 block min-h-11 w-full rounded-lg border border-[#8A8270] bg-white px-3 text-sm text-slate-900'
 
 export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string }) {
   const [estado, acao, carregando] = useActionState(criarContaCentral, inicial)
   return (
-    <form action={acao} className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
-      <h2 className="text-lg font-bold text-marinho">Nova conta</h2>
+    <form action={acao} aria-label="Nova conta" className="p-3 sm:p-4">
       <input type="hidden" name="chave" value={estado.proximaChave ?? chave} />
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="text-sm font-semibold">Tipo
           <select className={campo} name="tipo" defaultValue="PAGAR"><option value="PAGAR">A pagar</option><option value="RECEBER">A receber</option></select>
         </label>
@@ -34,11 +33,11 @@ export function FormContaCentral({ chave, hoje }: { chave: string; hoje: string 
         </label>
         <label className="text-sm font-semibold">Prazo em dias
           <input className={campo} name="prazos" placeholder="30/60/90" defaultValue="0" required />
-          <span className="pt-1 text-xs font-normal text-slate-600">Use 0 para o mesmo dia; separe parcelas por /.</span>
+          <span className="pt-1 text-xs font-normal text-[#5B6472]">Use 0 para o mesmo dia; separe parcelas por /.</span>
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={carregando} className="min-h-11 rounded-lg bg-marinho px-4 text-sm font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={carregando} className="min-h-11 rounded-[10px] bg-marinho px-4 text-sm font-bold text-white disabled:opacity-50">
           {carregando ? 'Salvando…' : 'Cadastrar conta'}
         </button>
         {estado.mensagem && <p role={estado.ok ? 'status' : 'alert'} className={estado.ok ? 'text-sm text-emerald-800' : 'text-sm text-red-800'}>{estado.mensagem}</p>}
@@ -52,16 +51,16 @@ export function BaixarParcela({ id, tipo, bancos, hoje }: { id: string; tipo: 'P
   return (
     <form action={acao}>
       <input name="parcela" value={id} type="hidden" />
-      <label className="mb-2 block text-xs text-slate-700">Data do {tipo === 'PAGAR' ? 'pagamento' : 'recebimento'}
+      <label className="mb-2 block text-xs text-[#3B4656]">Data do {tipo === 'PAGAR' ? 'pagamento' : 'recebimento'}
         <input name="data" type="date" defaultValue={hoje} max={hoje} required className={campo} />
       </label>
-      {bancos.length > 0 && <label className="mb-2 block text-xs text-slate-700">Conta bancária (opcional)
+      {bancos.length > 0 && <label className="mb-2 block text-xs text-[#3B4656]">Conta bancária (opcional)
         <select name="conta_bancaria" className={campo} defaultValue="">
           <option value="">Não alterar saldo</option>
           {bancos.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
         </select>
       </label>}
-      <button type="submit" disabled={carregando} className="min-h-11 rounded-lg border border-slate-400 px-2 text-sm font-semibold text-marinho hover:bg-slate-50 disabled:opacity-50">
+      <button type="submit" disabled={carregando} className="min-h-11 rounded-lg border border-[#8A8270] px-2 text-sm font-semibold text-marinho hover:bg-slate-50 disabled:opacity-50">
         {carregando ? 'Salvando…' : tipo === 'PAGAR' ? 'Marcar paga' : 'Marcar recebida'}
       </button>
       {estado.mensagem && !estado.ok && <p role="alert" className="mt-1 text-xs text-red-800">{estado.mensagem}</p>}

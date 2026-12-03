@@ -3,13 +3,13 @@ import { useActionState } from 'react'
 import { cadastrarMentoria,registrarAulaMentoria,vincularVendaMentoria } from '@/actions/mentorias'
 import { LIMITE_ANOTACOES_MENTORIA,limiteAulas } from '@/lib/central/mentorias'
 const inicial={ok:false,mensagem:''}
-const campo='mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base font-normal'
-const botao='rounded-lg bg-marinho px-3 py-2 text-sm font-semibold text-white disabled:opacity-50'
+const campo='mt-1 block w-full min-w-0 rounded-lg border border-[#8A8270] px-3 py-2 text-base font-normal'
+const botao='rounded-[10px] bg-marinho px-3 py-2 text-sm font-semibold text-white disabled:opacity-50'
 export function CadastroMentoria({hoje}:{hoje:string}){
  const [e,acao,pendente]=useActionState(cadastrarMentoria,inicial)
- return <form action={acao} className="space-y-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
+ return <form action={acao} className="space-y-3 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-6">
   <h2 className="text-lg font-bold text-marinho">Cadastrar aluno</h2>
-  <p className="text-sm text-slate-600">Mentoria: 6 aulas e 1 ano de acesso. Bolsista da Camila: aulas gratuitas e 45 dias de acesso, incluindo o dia de início.</p>
+  <p className="text-sm text-[#5B6472]">Mentoria: 6 aulas e 1 ano de acesso. Bolsista da Camila: aulas gratuitas e 45 dias de acesso, incluindo o dia de início.</p>
   <div className="grid gap-3 sm:grid-cols-3">
    <label className="min-w-0 text-sm font-semibold">Nome<input className={campo} name="nome" minLength={2} maxLength={120} required/></label>
    <label className="min-w-0 text-sm font-semibold">Modalidade<select className={campo} name="modalidade" defaultValue="MENTORIA"><option value="MENTORIA">Mentoria</option><option value="BOLSISTA_CAMILA">Bolsista da Camila</option></select></label>
@@ -34,12 +34,12 @@ export function ContadorMentoria({id,modalidade,aulas,inicio,hoje,anotacoesDispo
     <label className="block min-w-0 text-sm font-semibold">Tema da aula<input className={campo} name="tema" minLength={2} maxLength={120} placeholder="Ex.: Revisão do cálculo de custos" required/></label>
      {anotacoesDisponiveis?<label className="block min-w-0 text-sm font-semibold">Anotações (opcional)
       <textarea className={campo} name="anotacoes" maxLength={LIMITE_ANOTACOES_MENTORIA} rows={3} placeholder="Ex.: Revisar o exercício na próxima aula"/>
-     </label>:<p className="text-xs text-slate-600">Anotações indisponíveis nesta versão do banco. Data e tema continuam disponíveis.</p>}
-    <p className="text-xs text-slate-600">Não inclua informações pessoais ou sensíveis.</p>
+     </label>:<p className="text-xs text-[#5B6472]">Anotações indisponíveis nesta versão do banco. Data e tema continuam disponíveis.</p>}
+    <p className="text-xs text-[#5B6472]">Não inclua informações pessoais ou sensíveis.</p>
     <button className={botao} type="submit" disabled={pendente}>{pendente?'Registrando…':'Salvar aula'}</button>
    </form>
   </details>}
-  {aberto&&inicio>hoje&&<p className="text-xs text-slate-600">Disponível na data de início.</p>}
+  {aberto&&inicio>hoje&&<p className="text-xs text-[#5B6472]">Disponível na data de início.</p>}
   {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
  </div>
 }
@@ -54,7 +54,7 @@ export function VendaMentoria({alunoId,hoje,vinculada}:{alunoId:string;hoje:stri
    <label className="block min-w-0 text-sm font-semibold">Data da venda<input type="date" name="emissao" className={campo} defaultValue={hoje} max={hoje} required/></label>
    <label className="block min-w-0 text-sm font-semibold">Valor total (R$)<input name="valor" inputMode="decimal" className={campo} maxLength={18} placeholder="Ex.: 1.200,00" required/></label>
    <label className="block min-w-0 text-sm font-semibold">Prazos em dias<input name="prazos" className={campo} maxLength={360} placeholder="Ex.: 0/30/60" aria-describedby={alunoId+'-prazos'} required/></label>
-   <p id={alunoId+'-prazos'} className="text-xs text-slate-600">Use dias a partir da data da venda (0 = mesmo dia). O Financeiro recebe apenas uma descrição genérica, sem nome, e não registra pagamento.</p>
+   <p id={alunoId+'-prazos'} className="text-xs text-[#5B6472]">Use dias a partir da data da venda (0 = mesmo dia). O Financeiro recebe apenas uma descrição genérica, sem nome, e não registra pagamento.</p>
    <button type="submit" className={botao} disabled={pendente}>{pendente?'Vinculando…':'Criar contas a receber'}</button>
    {e.mensagem&&<p role={e.ok?'status':'alert'} className={e.ok?'text-sm text-emerald-800':'text-sm text-rose-800'}>{e.mensagem}</p>}
   </form>

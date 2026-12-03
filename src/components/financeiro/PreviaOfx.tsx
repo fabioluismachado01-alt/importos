@@ -6,6 +6,7 @@ import type { ResultadoConta } from '@/lib/central/contas'
 import { finalConta, lerExtratoOfxCompleto, type LinhaOfx } from '@/lib/central/ofx'
 import { sugerirConciliacaoOfx, TOLERANCIA_DIAS_MAX, TOLERANCIA_DIAS_PADRAO, type AjusteOfx, type ConciliacaoOfx, type EstadoConciliacao, type ParcelaConciliavel } from '@/lib/central/conciliar-ofx'
 import { Valor, Nome, TextoComValor } from '@/components/privacidade/Privacidade'
+import { Cartao, Selo, TabelaERP, type TomSelo } from '@/components/central/ui'
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -16,11 +17,10 @@ function dataBr(dia: string) {
 const respostaInicial: ResultadoConta = { ok: false, mensagem: '' }
 
 const rotuloEstado: Record<EstadoConciliacao, string> = {
-  'SUGERIDA': 'Sugestão', 'VALOR DIFERENTE': 'VALOR DIFERENTE', 'CONFERIR': 'Conferir', 'SEM LANÇAMENTO': 'SEM LANÇAMENTO',
+  'SUGERIDA': 'Sugestão', 'VALOR DIFERENTE': 'Valor diferente', 'CONFERIR': 'Conferir', 'SEM LANÇAMENTO': 'Sem lançamento',
 }
-const corEstado: Record<EstadoConciliacao, string> = {
-  'SUGERIDA': 'bg-emerald-50 text-emerald-900', 'VALOR DIFERENTE': 'bg-amber-50 text-amber-950',
-  'CONFERIR': 'bg-slate-100 text-slate-800', 'SEM LANÇAMENTO': 'bg-red-50 text-red-900',
+const TOM_ESTADO: Record<EstadoConciliacao, TomSelo> = {
+  'SUGERIDA': 'positivo', 'VALOR DIFERENTE': 'atencao', 'CONFERIR': 'neutro', 'SEM LANÇAMENTO': 'negativo',
 }
 
 type OrigemOfx = { sha256: string; nome: string; linhas: number; bankId: string; acctId: string }
@@ -44,10 +44,10 @@ function BotaoConciliar({ linha, parcela, conta, tolerancia, ajuste, origem }: {
       <TextoComValor>{'Parcela de ' + moeda.format(Math.abs(parcela.centavos) / 100) + '. ' + (ajuste.juros ? 'Juros/multa: ' + moeda.format(ajuste.juros / 100) : 'Desconto: ' + moeda.format(ajuste.desconto / 100)) + '.'}</TextoComValor>
     </p>}
     {!resultado.ok && <button type="submit" disabled={pendente}
-      className="min-h-11 rounded-lg bg-marinho px-3 text-xs font-bold text-white disabled:opacity-50">
+      className="min-h-11 rounded-[10px] bg-marinho px-3 text-xs font-bold text-white disabled:opacity-50">
       {pendente ? 'Salvando…' : ajuste ? 'Aprovar diferença e dar baixa' : 'Confirmar vínculo e baixa'}
     </button>}
-    {!resultado.ok && <p className="text-xs text-slate-600">Atualiza o saldo de {conta.nome} na Central.</p>}
+    {!resultado.ok && <p className="text-xs text-[#5B6472]">Atualiza o saldo de {conta.nome} na Central.</p>}
     {resultado.aviso && <p role="alert" className="text-xs font-semibold text-amber-900"><TextoComValor>{resultado.aviso}</TextoComValor></p>}
     {resultado.mensagem && <p role={resultado.ok ? 'status' : 'alert'} className={resultado.ok ? 'text-xs font-semibold text-emerald-800' : 'text-xs font-semibold text-red-800'}><TextoComValor>{resultado.mensagem}</TextoComValor></p>}
   </form>
@@ -114,9 +114,9 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos
   }
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
+      <section className="rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-5">
         <label className="text-sm font-bold text-marinho">Selecionar extrato (.ofx)
-          <input type="file" accept=".ofx" onChange={e => void carregar(e.target.files?.[0])} className="mt-2 block w-full rounded-lg border border-slate-300 p-3 text-sm" />
+          <input type="file" accept=".ofx" onChange={e => void carregar(e.target.files?.[0])} className="mt-2 block w-full rounded-lg border border-[#8A8270] p-3 text-sm" />
         </label>
         <label className="mt-4 block text-sm font-bold text-marinho">Tolerância de datas (dias, para mais ou para menos)
           <input type="number" min={0} max={TOLERANCIA_DIAS_MAX} step={1} value={tolerancia}
@@ -125,15 +125,15 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos
               setTolerancia(n)
               if (linhas) setPrevia(sugerirConciliacaoOfx(linhas, parcelas, { toleranciaDias: n }))
             }}
-            className="mt-2 block min-h-11 w-32 rounded-lg border border-slate-400 bg-white px-3 text-sm" />
+            className="mt-2 block min-h-11 w-32 rounded-lg border border-[#8A8270] bg-white px-3 text-sm" />
         </label>
         {bancos.length > 0 && <label className="mt-4 block text-sm font-bold text-marinho">Conta bancária deste extrato
-          <select value={contaId} onChange={e => setContaId(e.target.value)} className="mt-2 block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-sm">
+          <select value={contaId} onChange={e => setContaId(e.target.value)} className="mt-2 block min-h-11 w-full rounded-lg border border-[#8A8270] bg-white px-3 text-sm">
             <option value="">Selecione a conta que emitiu o extrato</option>
             {bancos.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
           </select>
         </label>}
-        <p className="mt-2 text-sm text-slate-600">O arquivo fica no navegador. A Central grava apenas as linhas que você confirmar, com baixa da parcela e atualização do saldo interno. Nenhum dinheiro é movimentado no banco.</p>
+        <p className="mt-2 text-sm text-[#5B6472]">O arquivo fica no navegador. A Central grava apenas as linhas que você confirmar, com baixa da parcela e atualização do saldo interno. Nenhum dinheiro é movimentado no banco.</p>
         {bancos.length === 0 && <p className="mt-2 text-sm text-amber-900">Para confirmar vínculos, cadastre uma conta bancária e habilite a conciliação neste ambiente.</p>}
         {limiteAtingido && <p className="mt-2 text-sm text-amber-900">Há mais de 500 parcelas em aberto. A comparação usa as 500 primeiras por vencimento.</p>}
         {processando && <p role="status" className="mt-2 text-sm">Lendo extrato…</p>}
@@ -143,29 +143,42 @@ export function PreviaOfx({ parcelas, limiteAtingido, bancos, vinculos, arquivos
         {erro && <p role="alert" className="mt-2 text-sm font-semibold text-red-800">{erro}</p>}
       </section>
       {previa && (
-        <section className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6">
-          <h2 className="break-all text-lg font-bold text-marinho">{nome}</h2>
-          <p className="mt-1 text-sm text-slate-700">{previa.length} registros · {previa.filter(r => r.estado === 'SUGERIDA').length} sugestões · {previa.filter(r => r.estado === 'VALOR DIFERENTE').length} com valor diferente · {previa.filter(r => r.estado === 'SEM LANÇAMENTO').length} sem lançamento</p>
-          {previa.length > 300 && <p className="mt-2 text-xs text-slate-600">Mostrando os primeiros 300 registros.</p>}
-          <ul className="mt-3 divide-y divide-slate-200">
-            {previa.slice(0, 300).map(({ linha, sugestao, estado, dias, ajuste }) => (
-              <li key={linha.fitId} className="grid gap-1 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="min-w-0 break-words">
-                  <p className="font-semibold text-marinho">{linha.descricao ? <Nome>{linha.descricao}</Nome> : 'Sem descrição'}</p>
-                  <p className="mt-1"><span className={'rounded px-2 py-0.5 text-xs font-bold ' + corEstado[estado]}>{rotuloEstado[estado]}</span></p>
-                  <p className="text-xs text-slate-600">{dataBr(linha.data)} · {sugestao ? <><Nome>{sugestao.descricao}</Nome>{' · vencimento ' + dataBr(sugestao.data) + (dias ? ' (' + (dias > 0 ? '+' : '') + dias + ' dias)' : '')}</> : estado === 'CONFERIR' ? 'Mais de um par possível. Confira manualmente.' : 'Nenhuma conta em aberto corresponde a esta linha.'}</p>
-                  {jaConciliados.has(linha.fitId)
-                    ? <p className="mt-2 text-xs font-bold text-emerald-800">Já conciliada nesta conta.</p>
-                    : sugestao && conta && origem
-                      ? <BotaoConciliar key={JSON.stringify([conta.id, sugestao.id, linha.fitId, tolerancia])} linha={linha} parcela={sugestao} conta={conta} tolerancia={tolerancia} ajuste={estado === 'VALOR DIFERENTE' ? ajuste : null} origem={origem} />
-                      : sugestao && bancos.length > 0
-                        ? <p className="mt-2 text-xs text-slate-600">Selecione a conta bancária para confirmar.</p> : null}
-                </div>
-                <p className="font-mono font-bold text-marinho"><Valor>{moeda.format(linha.centavos / 100)}</Valor></p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Cartao titulo={<span className="break-all">{nome}</span>}
+          descricao={previa.length > 300 ? 'Mostrando os primeiros 300 registros.' : undefined}>
+          <dl className="mb-3 flex flex-wrap gap-2 text-xs">
+            <div className="flex items-center gap-1.5"><dt className="sr-only">Registros</dt><dd><Selo tom="neutro"><span className="num mr-1">{previa.length}</span> registros</Selo></dd></div>
+            <div><dt className="sr-only">Sugestões</dt><dd><Selo tom="positivo"><span className="num mr-1">{previa.filter(r => r.estado === 'SUGERIDA').length}</span> sugestões</Selo></dd></div>
+            <div><dt className="sr-only">Valor diferente</dt><dd><Selo tom="atencao"><span className="num mr-1">{previa.filter(r => r.estado === 'VALOR DIFERENTE').length}</span> com valor diferente</Selo></dd></div>
+            <div><dt className="sr-only">Sem lançamento</dt><dd><Selo tom="negativo"><span className="num mr-1">{previa.filter(r => r.estado === 'SEM LANÇAMENTO').length}</span> sem lançamento</Selo></dd></div>
+          </dl>
+          <TabelaERP rotulo="Linhas do extrato" alturaMax="40rem">
+            <thead><tr><th>Data</th><th>Descrição no extrato</th><th>Situação</th><th>Conta em aberto</th><th className="n">Valor</th><th>Ação</th></tr></thead>
+            <tbody>
+              {previa.slice(0, 300).map(({ linha, sugestao, estado, dias, ajuste }) => (
+                <tr key={linha.fitId}>
+                  <td className="num whitespace-nowrap">{dataBr(linha.data)}</td>
+                  <td className="min-w-[11rem] font-semibold text-[#0B1F3A]">{linha.descricao ? <Nome>{linha.descricao}</Nome> : 'Sem descrição'}</td>
+                  <td><Selo tom={TOM_ESTADO[estado]}>{rotuloEstado[estado]}</Selo></td>
+                  <td className="min-w-[11rem] text-xs text-[#3B4656]">{sugestao ? <><Nome>{sugestao.descricao}</Nome>{' · vence ' + dataBr(sugestao.data) + (dias ? ' (' + (dias > 0 ? '+' : '') + dias + ' dias)' : '')}</> : estado === 'CONFERIR' ? 'Mais de um par possível. Confira manualmente.' : 'Nenhuma conta em aberto corresponde.'}</td>
+                  <td className={'n ' + (linha.centavos < 0 ? 'text-[#B42318]' : 'text-[#1F7A4D]')}><Valor>{moeda.format(linha.centavos / 100)}</Valor></td>
+                  <td className="min-w-[12rem]">
+                    {jaConciliados.has(linha.fitId)
+                      ? <Selo tom="positivo">Já conciliada</Selo>
+                      : sugestao && conta && origem
+                        ? <BotaoConciliar key={JSON.stringify([conta.id, sugestao.id, linha.fitId, tolerancia])} linha={linha} parcela={sugestao} conta={conta} tolerancia={tolerancia} ajuste={estado === 'VALOR DIFERENTE' ? ajuste : null} origem={origem} />
+                        : sugestao && bancos.length > 0
+                          ? <span className="text-xs text-[#5B6472]">Escolha a conta bancária acima.</span> : <span className="text-[#5B6472]">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr>
+              <td colSpan={4}>Saldo das linhas exibidas</td>
+              <td className="n"><Valor>{moeda.format(previa.slice(0, 300).reduce((t, r) => t + r.linha.centavos, 0) / 100)}</Valor></td>
+              <td />
+            </tr></tfoot>
+          </TabelaERP>
+        </Cartao>
       )}
     </div>
   )

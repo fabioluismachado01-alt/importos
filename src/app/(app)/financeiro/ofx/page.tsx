@@ -2,6 +2,7 @@ import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira } from '@/lib/central/contas'
 import { PreviaOfx } from '@/components/financeiro/PreviaOfx'
+import { Aviso, BotaoLink, CabecalhoTela } from '@/components/central/ui'
 
 export const metadata = { title: 'Extrato OFX' }
 
@@ -45,12 +46,9 @@ export default async function OfxCentralPage() {
   })
   return (
     <div className="space-y-5 pb-6">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Financeiro</p>
-        <h1 className="mt-1 text-2xl font-bold text-marinho sm:text-3xl">Extrato OFX</h1>
-        <p className="mt-1 text-sm text-slate-700">Revise os lançamentos do banco comparando data, valor e direção com as contas em aberto.</p>
-      </header>
-      {!dados && <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Este ambiente ainda não tem as tabelas do Financeiro. É possível ler o arquivo, mas não comparar parcelas.</p>}
+      <CabecalhoTela area="Financeiro" titulo="Extrato OFX" descricao="Compare data, valor e direção de cada lançamento do banco com as contas em aberto e confirme o vínculo."
+        acoes={<><BotaoLink href="/financeiro/contas">Contas em aberto</BotaoLink><BotaoLink href="/financeiro/bancos">Bancos</BotaoLink></>} />
+      {!dados && <Aviso>Este ambiente ainda não tem as tabelas do Financeiro. É possível ler o arquivo, mas não comparar parcelas.</Aviso>}
       <PreviaOfx parcelas={parcelas} limiteAtingido={(dados?.length ?? 0) > 500} bancos={[...bancos]} vinculos={[...vinculos]} arquivos={arquivos.map(a => ({ ...a, created_at: a.created_at.toISOString() }))} />
     </div>
   )

@@ -1,13 +1,14 @@
-import Link from 'next/link'
 import { getAuthContext } from '@/lib/auth'
-import { fmtCentavos, alertaTabelaFinanceira } from '@/lib/central/contas'
+import { alertaTabelaFinanceira } from '@/lib/central/contas'
 import { carregarProjecaoCaixa } from '@/lib/central/caixa-projecao-server'
 import { GraficoCaixa } from '@/components/dashboard/GraficoCaixa'
-import { Valor } from '@/components/privacidade/Privacidade'
+import { Dinheiro } from '@/components/central/Numeros'
+import { Aviso, BotaoLink, CabecalhoTela, Cartao, GradeKpi, KpiCockpit, PainelCockpit, TabelaERP } from '@/components/central/ui'
 
 export const metadata = { title: 'Caixa de 30 dias | Central do Importador' }
 
 const dataCurta = (data: string) => data.slice(5).split('-').reverse().join('/')
+const ZERO = BigInt(0)
 
 export default async function ProjecaoPage() {
   const { workspaceId } = await getAuthContext()
@@ -15,48 +16,64 @@ export default async function ProjecaoPage() {
     if (alertaTabelaFinanceira(e)) return null
     throw e
   })
-  return <div className="space-y-5 pb-8">
-    <header className="rounded-2xl border-t-2 border-ouro bg-gradient-to-br from-marinho to-marinho-2 p-5 text-white sm:p-7">
-      <p className="text-xs font-bold uppercase tracking-widest text-ouro">Financeiro · Painel de comando</p>
-      <h1 className="mt-1 text-2xl font-black sm:text-3xl">Caixa de 30 dias</h1>
-      <p className="mt-2 text-sm text-slate-200">Vencimentos em aberto e estimativa de saldo, a partir de hoje.</p>
-      {p && <p className="mt-2 text-xs font-semibold text-ouro">{dataCurta(p.serie[0].dia)} a {dataCurta(p.serie[p.serie.length - 1].dia)} · Horário de Brasília</p>}
-    </header>
-    {!p ? <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-      O painel ficará disponível quando o Financeiro estiver configurado neste ambiente.
-    </p> : <>
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {([['Saldo interno hoje', p.saldoInicial], ['A receber em 30 dias', p.receber], ['A pagar em 30 dias', p.pagar], ['Saldo estimado ao fim', p.previsto]] as const).map(([label, valor]) =>
-          <div key={label} className="min-w-0 rounded-2xl border border-[#E7E1D2] bg-white p-4">
-            <dt className="text-sm font-semibold text-slate-700">{label}</dt>
-            <dd className="mt-1 break-words text-xl font-bold text-marinho">{valor === null ? 'Sem saldo cadastrado' : <Valor>{fmtCentavos(valor)}</Valor>}</dd>
-          </div>)}
-      </dl>
-      <p className="text-sm text-slate-700">A estimativa parte do saldo interno das contas correntes, não do extrato bancário. Exclui investimentos. Contas atrasadas em aberto entram hoje. Assume pagamento e recebimento integrais no dia previsto.</p>
-      {p.saldoInicial === null && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Nenhuma conta corrente cadastrada. Os vencimentos já aparecem, mas o saldo não é estimado.</p>}
-      {p.negativoEm && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-900">
-        {p.negativoEm === p.serie[0].dia ? 'A estimativa sinaliza caixa negativo hoje.' : 'Primeiro saldo estimado negativo em ' + dataCurta(p.negativoEm) + '.'} {p.minimo && <>Menor saldo no período: <Valor>{fmtCentavos(p.minimo.valor)}</Valor>.</>}
-      </p>}
-      <section aria-labelledby="vencido-caixa" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <h2 id="vencido-caixa" className="font-bold text-amber-950">Atrasadas · em aberto, incluídas hoje na projeção</h2>
-        <p className="mt-1 text-sm text-amber-950">A pagar: <strong><Valor>{fmtCentavos(p.atrasado.pagar)}</Valor></strong> · A receber: <strong><Valor>{fmtCentavos(p.atrasado.receber)}</Valor></strong></p>
-      </section>
-      <GraficoCaixa semanas={p.semanas} />
-      <details className="rounded-2xl border border-[#E7E1D2] bg-white p-4">
-        <summary className="cursor-pointer font-bold text-marinho">Consultar por dia</summary>
-        <div className="mt-3 space-y-2">
-          {p.serie.map(d => <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-sm sm:grid-cols-4" key={d.dia}>
-            <div><dt className="text-slate-600">Data</dt><dd className="font-semibold">{dataCurta(d.dia)}</dd></div>
-            <div><dt className="text-slate-600">A receber</dt><dd className="break-words font-semibold"><Valor>{fmtCentavos(d.receber)}</Valor>{d.atrasadoReceber > BigInt(0) && <span className="block text-xs text-amber-900">+ <Valor>{fmtCentavos(d.atrasadoReceber)}</Valor> atrasadas</span>}</dd></div>
-            <div><dt className="text-slate-600">A pagar</dt><dd className="break-words font-semibold"><Valor>{fmtCentavos(d.pagar)}</Valor>{d.atrasadoPagar > BigInt(0) && <span className="block text-xs text-amber-900">+ <Valor>{fmtCentavos(d.atrasadoPagar)}</Valor> atrasadas</span>}</dd></div>
-            <div><dt className="text-slate-600">Saldo estimado</dt><dd className="break-words font-semibold">{d.previsto === null ? 'Não estimado' : <Valor>{fmtCentavos(d.previsto)}</Valor>}</dd></div>
-          </dl>)}
-        </div>
-      </details>
-    </>}
-    <div className="flex flex-wrap gap-3">
-      <Link className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-marinho" href="/financeiro/contas">Ver contas e vencimentos</Link>
-      <Link className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-marinho" href="/financeiro/bancos">Ver bancos e investimentos</Link>
+  const periodo = p ? `${dataCurta(p.serie[0].dia)} a ${dataCurta(p.serie[p.serie.length - 1].dia)} · horário de Brasília` : undefined
+  const acoes = <><BotaoLink href="/financeiro/contas">Contas e vencimentos</BotaoLink><BotaoLink href="/financeiro/bancos">Bancos</BotaoLink></>
+
+  if (!p) return (
+    <div className="space-y-5 pb-8">
+      <CabecalhoTela area="Financeiro" titulo="Caixa de 30 dias" descricao="Vencimentos em aberto e estimativa de saldo, a partir de hoje." acoes={acoes} />
+      <Aviso>O painel fica disponível quando o Financeiro estiver configurado neste ambiente.</Aviso>
     </div>
-  </div>
+  )
+
+  const totReceber = p.serie.reduce((s, d) => s + d.receber + d.atrasadoReceber, ZERO)
+  const totPagar = p.serie.reduce((s, d) => s + d.pagar + d.atrasadoPagar, ZERO)
+  return (
+    <div className="space-y-5 pb-8">
+      <CabecalhoTela area="Financeiro" titulo="Caixa de 30 dias" descricao={periodo} acoes={acoes} />
+
+      <PainelCockpit aria-label="Resumo do caixa">
+        <GradeKpi>
+          <KpiCockpit rotulo="Saldo interno hoje" valor={p.saldoInicial === null ? 'Sem saldo' : <Dinheiro centavos={String(p.saldoInicial)} animar="projecao:saldo" />} detalhe="Contas correntes" />
+          <KpiCockpit rotulo="A receber em 30 dias" tom="positivo" valor={<Dinheiro centavos={String(p.receber)} animar="projecao:receber" />} />
+          <KpiCockpit rotulo="A pagar em 30 dias" tom="negativo" valor={<Dinheiro centavos={String(p.pagar)} animar="projecao:pagar" />} />
+          <KpiCockpit rotulo="Saldo estimado ao fim" destaque tom={p.previsto !== null && p.previsto < ZERO ? 'negativo' : 'ouro'}
+            valor={p.previsto === null ? 'Não estimado' : <Dinheiro centavos={String(p.previsto)} animar="projecao:previsto" />} />
+        </GradeKpi>
+      </PainelCockpit>
+
+      {p.saldoInicial === null && <Aviso>Nenhuma conta corrente cadastrada. Os vencimentos já aparecem, mas o saldo não é estimado.</Aviso>}
+      {p.negativoEm && <Aviso tom="negativo">
+        {p.negativoEm === p.serie[0].dia ? 'A estimativa sinaliza caixa negativo hoje.' : 'Primeiro saldo estimado negativo em ' + dataCurta(p.negativoEm) + '.'}
+        {p.minimo && <> Menor saldo no período: <Dinheiro centavos={String(p.minimo.valor)} compacto="nunca" className="font-semibold" />.</>}
+      </Aviso>}
+      {(p.atrasado.pagar > ZERO || p.atrasado.receber > ZERO) && <Aviso>
+        Atrasadas em aberto, já somadas em hoje: a pagar <Dinheiro centavos={String(p.atrasado.pagar)} compacto="nunca" className="font-semibold" /> · a receber <Dinheiro centavos={String(p.atrasado.receber)} compacto="nunca" className="font-semibold" />.
+      </Aviso>}
+
+      <GraficoCaixa semanas={p.semanas} />
+
+      <Cartao titulo="Dia a dia" descricao="Parte do saldo interno das contas correntes (não do extrato), sem investimentos; assume pagamento e recebimento integrais no dia previsto.">
+        <TabelaERP rotulo="Projeção dia a dia" alturaMax="26rem">
+          <thead><tr><th>Data</th><th className="n">A receber</th><th className="n">A pagar</th><th className="n">Saldo estimado</th></tr></thead>
+          <tbody>
+            {p.serie.map(d => (
+              <tr key={d.dia}>
+                <td className="num">{dataCurta(d.dia)}{d.atrasadoPagar + d.atrasadoReceber > ZERO && <span className="ml-2 font-sans text-xs text-[#9A5B00]">inclui atrasadas</span>}</td>
+                <td className="n"><Dinheiro centavos={String(d.receber + d.atrasadoReceber)} compacto="nunca" /></td>
+                <td className="n"><Dinheiro centavos={String(d.pagar + d.atrasadoPagar)} compacto="nunca" /></td>
+                <td className={'n ' + (d.previsto !== null && d.previsto < ZERO ? 'text-[#B42318]' : '')}>{d.previsto === null ? '—' : <Dinheiro centavos={String(d.previsto)} compacto="nunca" />}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot><tr>
+            <td>Total 30 dias</td>
+            <td className="n"><Dinheiro centavos={String(totReceber)} compacto="nunca" /></td>
+            <td className="n"><Dinheiro centavos={String(totPagar)} compacto="nunca" /></td>
+            <td className="n">{p.previsto === null ? '—' : <Dinheiro centavos={String(p.previsto)} compacto="nunca" />}</td>
+          </tr></tfoot>
+        </TabelaERP>
+      </Cartao>
+    </div>
+  )
 }
