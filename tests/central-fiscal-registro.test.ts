@@ -1,4 +1,5 @@
 import { describe,expect,it } from 'vitest'
+import { formatarValorSimulado,simularEntradaNfe } from '../src/lib/central/nfe-simulacao'
 import { conferirCobrancaNfe,conferirItemNfe } from '../src/lib/central/nfe-conferencia'
 import { dvChaveNfe,lerPreviaNfe } from '../src/lib/central/nfe-entrada'
 import { conferirRegistroFiscal,lerVinculosFiscais,normalizarCnpjFiscal,podeRegistrarFiscal,vincularSkusFiscais } from '../src/lib/central/fiscal-registro'
@@ -80,5 +81,46 @@ describe('Conferência de valores e cobrança',()=>{
    expect(conferirItemNfe(comUnit)).toEqual({calculado:'10.2500',divergeUnitario:false,exigeConversao:false})
    expect(conferirItemNfe({...comUnit,quantidade:'0.1250',unidade:'CX'})).toEqual({calculado:'164.0000',divergeUnitario:true,exigeConversao:true})
    expect(conferirItemNfe({...comUnit,quantidade:'3',totalCentavos:100,unitarioDeclarado:'0.3333333333'})).toEqual({calculado:'0.3333',divergeUnitario:false,exigeConversao:false})
+ })
+})
+
+describe('Simulação sem lançamento',()=>{
+ const cobr='<cobr><fat><vLiq>20.50</vLiq></fat><dup><nDup>001</nDup><dVenc>2026-12-05</dVenc><vDup>20.50</vDup></dup></cobr>'
+ const nota=lerPreviaNfe(xml.replace('</infNFe>',cobr+'</infNFe>').replace('<uCom>UN</uCom>','<uCom>CX</uCom>'))
+ const d={sku:'sku-ABC',quantidade:'24',custo:'1,2345',naoEstocavel:false,motivo:'2 caixas de 12 unidades'}
+ const ref={cnpj:empresa,produtos:[ativo]}
+ it('mantém custo informado, unidades convertidas e parcelas em trilhas separadas',()=>{
+  const r=simularEntradaNfe(nota,{1:d},ref)
+  expect(r.estoqueCompleto).toBe(true)
+  expect(r.unidades).toBe(24)
+  expect(formatarValorSimulado(r.totalEstoque,4)).toBe('R$ 29,6280')
+  expect(formatarValorSimulado(r.totalPagar!,2)).toBe('R$ 20,50')
+  expect(r.parcelas).toEqual([{numero:'001',vencimento:'2026-12-05',centavos:2050}])
+  expect(r.estoque[0].entrada?.motivo).toBe(d.motivo)
+ })
+ it('não presume quantidade, preço nem conversão; identifica SKU ausente ou duplicado',()=>{
+  expect(simularEntradaNfe(nota,{}).estoque[0].pendencias).toHaveLength(3)
+  const r=simularEntradaNfe(nota,{1:{...d,motivo:'',custo:'0,0000'}},{...ref,produtos:[ativo,{...ativo,sku_interno:' sku-abc '}]})
+  expect(r.estoque[0].pendencias.join(' ')).toMatch(/repetido.*conversão.*maior que zero/)
+  expect(r.estoque[0].entrada).toBeNull()
+  expect(simularEntradaNfe(nota,{1:d},{...ref,produtos:[]}).estoque[0].pendencias.join(' ')).toMatch(/catálogo ativo/)
+ })
+ it('justifica item não estocável sem excluir sua participação no contas a pagar',()=>{
+  const r=simularEntradaNfe(nota,{1:{...d,naoEstocavel:true,motivo:'Serviço sem saldo'}})
+  expect(r.estoqueCompleto).toBe(true)
+  expect(r.estoque[0].exclusao).toBe('Serviço sem saldo')
+  expect(r.unidades).toBe(0)
+  expect(r.totalPagar).toBe(BigInt(2050))
+ })
+ it('não propõe título se cobrar sem parcelas, vencimento, totais ou CNPJ compatível',()=>{
+  for(const n of [lerPreviaNfe(xml),{...nota,diferencaProdutos:1},{...nota,cobranca:{...nota.cobranca!,parcelas:[{...nota.cobranca!.parcelas[0],vencimento:null}]}}]){
+   const r=simularEntradaNfe(n,{1:d},ref)
+   expect(r.parcelas).toEqual([])
+   expect(r.totalPagar).toBeNull()
+   expect(r.pendenciasFinanceiro.length).toBeGreaterThan(0)
+  }
+  const outro=simularEntradaNfe(nota,{1:d},{...ref,cnpj:emissor})
+  expect(outro.estoqueCompleto).toBe(false)
+  expect(outro.totalPagar).toBeNull()
  })
 })

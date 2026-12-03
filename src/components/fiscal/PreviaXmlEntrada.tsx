@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { FileCheck2, ShieldCheck, Upload } from 'lucide-react'
+import { SimulacaoEntradaXml } from './SimulacaoEntradaXml'
 import { ConferenciaCobrancaXml, ConferenciaItemXml } from './ConferenciaXmlEntrada'
 import { HistoricoXmlEntrada, RegistroXmlEntrada } from './RegistroXmlEntrada'
 import type { ContextoRegistroFiscal } from '@/lib/central/fiscal-registro'
@@ -71,6 +72,7 @@ export function PreviaXmlEntrada({contexto}:{contexto:ContextoRegistroFiscal|nul
     </li>)}</ul>
    </div>
   </section>}
+  {nota&&<SimulacaoEntradaXml nota={nota} contexto={contexto}/>}
   {contexto&&nota&&arquivo&&<RegistroXmlEntrada nota={nota} arquivo={arquivo} contexto={contexto}/>}
   {contexto&&<HistoricoXmlEntrada registros={contexto.registros}/>}
  </div>

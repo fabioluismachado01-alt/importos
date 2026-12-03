@@ -57,3 +57,10 @@ das parcelas é confrontado com o líquido da fatura; diferenças para o total d
 NF-e são destacadas separadamente. Nenhuma parcela ou data é presumida quando
 não declarada, e a unidade comercial não é convertida para estoque. Esta
 conferência não calcula custo contábil ou PEPS.
+
+A simulação do estoque e contas a pagar roda no navegador. O usuário informa
+SKU, quantidade na unidade de estoque e custo unitário explícito (até quatro
+casas). Conversões e diferenças precisam de justificativa; itens não estocáveis
+podem ser excluídos do estoque com motivo, sem alterar a cobrança da nota.
+A projeção financeira usa só as parcelas declaradas e sem divergência. Não há
+pré-preenchimento de custos, movimentação, provisionamento, envio ou salvamento.
