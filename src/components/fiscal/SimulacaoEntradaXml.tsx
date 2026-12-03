@@ -2,6 +2,7 @@
 
 import { useId,useState } from 'react'
 import { Calculator } from 'lucide-react'
+import { montarChecklistEntradaNfe } from '@/lib/central/nfe-checklist'
 import type { ContextoRegistroFiscal } from '@/lib/central/fiscal-registro'
 import type { PreviaNfeEntrada } from '@/lib/central/nfe-entrada'
 import { formatarValorSimulado,simularEntradaNfe,type EntradaSimulacaoNfe } from '@/lib/central/nfe-simulacao'
@@ -18,6 +19,17 @@ export function SimulacaoEntradaXml({nota,contexto}:{nota:PreviaNfeEntrada;conte
  function editar(numero:number,parcial:Partial<EntradaSimulacaoNfe>){
   setDados(d=>({...d,[numero]:{...(d[numero]??vazio),...parcial}}))
   setResultado(null)
+ }
+ function baixarChecklist(){
+  if(!resultado)return
+  const url=URL.createObjectURL(new Blob([montarChecklistEntradaNfe(resultado)],{type:'text/plain;charset=utf-8'}))
+  const link=document.createElement('a')
+  link.href=url
+  link.download='checklist-pendencias-entrada.txt'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
  const skus=new Set(contexto?.produtos.flatMap(p=>p.sku_interno?.trim()?[p.sku_interno.trim()]:[])??[])
  return <section className="space-y-4 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-6" aria-label="Simulação da entrada da NF-e">
@@ -56,6 +68,10 @@ export function SimulacaoEntradaXml({nota,contexto}:{nota:PreviaNfeEntrada;conte
    </form>
    {resultado&&<div className="space-y-3" aria-label="Resultado da simulação">
     <p role="status" className="text-sm font-semibold text-marinho">Simulação calculada. Nenhum lançamento foi feito.</p>
+    <div className="flex flex-wrap items-center gap-2">
+     <button type="button" onClick={baixarChecklist} className="rounded-lg border border-marinho px-3 py-2 text-sm font-semibold text-marinho focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marinho">Baixar checklist de pendências</button>
+     <span className="text-xs text-slate-700">Arquivo local sem chave, nomes, CNPJ ou valores.</span>
+    </div>
     <p className="text-xs text-slate-700">Antes de qualquer lançamento real, ainda é preciso validar a nota na SEFAZ e confirmar recebimento, custos e cobrança.</p>
     {resultado.gerais.length>0&&<ul className="list-disc space-y-1 rounded-xl bg-amber-50 py-3 pl-8 pr-3 text-sm text-amber-900">{resultado.gerais.map(p=><li key={p}>{p}</li>)}</ul>}
     <div className="grid gap-2 sm:grid-cols-2">

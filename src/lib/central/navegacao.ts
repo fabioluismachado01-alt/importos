@@ -52,6 +52,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
   ] },
   { id: 'estoque', label: 'Estoque', destinos: [
     { href: '/estoque/movimentacoes', label: 'Movimentações e inventário', aliases: 'entrada saída estoque próprio peps' },
+    { href: '/estoque/inventario', label: 'Conferência de inventário', aliases: 'contagem física SKU saldo CSV' },
     { href: '/estoque/vendas', label: 'Baixas de vendas por CSV', aliases: 'importar pedidos canais' },
     { href: '/estoque/mercado-livre', label: 'Baixas do Mercado Livre', aliases: 'pedidos sincronizados Full' },
     { href: '/produtos', label: 'Produtos e SKUs' },

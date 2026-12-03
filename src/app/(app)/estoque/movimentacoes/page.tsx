@@ -43,6 +43,7 @@ export default async function MovimentacoesEstoque() {
     <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Estoque</p>
     <h1 className="mt-1 text-2xl font-bold text-marinho sm:text-3xl">Movimentações e inventário</h1>
     <p className="mt-1 text-sm text-slate-700">Controle o estoque próprio por SKU e lote. Esta tela não altera o estoque dos marketplaces.</p>
+    <Link href="/estoque/inventario" className="mt-2 inline-block text-sm font-bold text-marinho underline">Conferir contagem física por CSV</Link>
   </header>
   let dados: Awaited<ReturnType<typeof carregar>>
   const dias = gerarDias()
@@ -59,6 +60,7 @@ export default async function MovimentacoesEstoque() {
   const produtos = catalogo.slice(0, 300).map(p => ({ id:p.id,nome:p.nome,sku:p.sku_interno }))
   return <div className="space-y-5 pb-6">
     <PainelEstoque dias={dias} unidades={total} skus={quantidades.length} />
+    <Link href="/estoque/inventario" className="inline-block rounded-lg border border-[#E7E1D2] bg-white px-3 py-2 text-sm font-bold text-marinho">Conferir contagem física por CSV</Link>
     {catalogo.length > 300 && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Mostrando os primeiros 300 produtos ativos. A busca avançada será adicionada antes da operação completa.</p>}
     <FormMovimentoEstoque chave={randomUUID()} produtos={produtos} />
     <section aria-label="Saldos por produto" className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
