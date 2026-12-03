@@ -23,7 +23,7 @@ async function carregarBancosEConciliacoes(workspace_id: string) {
     return await prisma.$transaction([
       prisma.fin_caixa.findMany({ where: { workspace_id }, orderBy: { nome: 'asc' }, select: { id: true, nome: true, conta_final: true } }),
       prisma.fin_conciliacao_ofx.findMany({
-        where: { workspace_id }, orderBy: { created_at: 'desc' }, take: 1000, select: { conta_id: true, fitid: true },
+        where: { workspace_id, fitid_ativo: { not: null } }, orderBy: { created_at: 'desc' }, take: 1000, select: { conta_id: true, fitid: true },
       }),
       prisma.fin_ofx_arquivo.findMany({
         where: { workspace_id }, orderBy: { created_at: 'desc' }, take: 200, select: { conta_id: true, arquivo_sha256: true, created_at: true },

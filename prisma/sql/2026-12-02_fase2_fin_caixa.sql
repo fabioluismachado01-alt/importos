@@ -26,9 +26,15 @@ CREATE TABLE IF NOT EXISTS fin_transferencia (
   data date NOT NULL,
   centavos bigint NOT NULL CHECK (centavos > 0),
   descricao text,
+  -- Estorno = transferência inversa (destino → origem) ligada à original; uma por transferência.
+  estorno_de_id text,
   created_at timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (id, workspace_id),
   UNIQUE (workspace_id, chave),
+  UNIQUE (estorno_de_id, workspace_id),
   CHECK (origem_id <> destino_id),
+  CHECK (estorno_de_id IS NULL OR estorno_de_id <> id),
+  FOREIGN KEY (estorno_de_id, workspace_id) REFERENCES fin_transferencia(id, workspace_id) ON DELETE RESTRICT ON UPDATE CASCADE,
   FOREIGN KEY (origem_id, workspace_id) REFERENCES fin_caixa(id, workspace_id) ON DELETE RESTRICT ON UPDATE CASCADE,
   FOREIGN KEY (destino_id, workspace_id) REFERENCES fin_caixa(id, workspace_id) ON DELETE RESTRICT ON UPDATE CASCADE
 );

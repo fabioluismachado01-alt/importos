@@ -9,6 +9,7 @@ import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerConta, lerDat
 import { movimentoDeBaixa } from '@/lib/central/movimentos-caixa'
 import { calcularSaldoCaixa, emCaixaSerial } from '@/lib/central/saldo-caixa-server'
 import { avisoSaldo } from '@/lib/central/caixa'
+import { chaveBaixa } from '@/lib/central/estorno'
 
 const ROTA = '/financeiro/contas'
 
@@ -67,10 +68,11 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
         if (dia < diaIso(conta.aberta_em)) throw new RangeError('A data da baixa é anterior à abertura da conta bancária.')
         const movimento = movimentoDeBaixa(parcela.conta.tipo, parcela.valor_centavos)
         if (movimento.centavos < BigInt(0)) aviso = avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos)
+        const anteriores = await tx.fin_movimento_caixa.count({ where: { workspace_id: workspaceId, parcela_id: id, tipo: { in: ['PAGAMENTO', 'RECEBIMENTO'] } } })
         await tx.fin_movimento_caixa.create({
           data: {
             ...movimento, workspace_id: workspaceId, conta_id: contaId, parcela_id: id,
-            chave: 'baixa:' + id, data, descricao: parcela.conta.descricao, registrado_por: user.id,
+            chave: chaveBaixa(id, anteriores), data, descricao: parcela.conta.descricao, registrado_por: user.id,
           },
         })
       }

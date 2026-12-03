@@ -7,6 +7,7 @@ import { conferirParcelaOfx, hashContaOfx, lerArquivoOfx, lerContaOfx, lerVincul
 import { finalConta } from '@/lib/central/ofx'
 import { calcularSaldoCaixa, emCaixaSerial, erroCaixa } from '@/lib/central/saldo-caixa-server'
 import { avisoSaldo } from '@/lib/central/caixa'
+import { chaveBaixa } from '@/lib/central/estorno'
 
 export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData): Promise<ResultadoConta> {
   const { workspaceId, user } = await getAuthContext()
@@ -17,7 +18,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
     let aviso: string | undefined
     const repetida = await emCaixaSerial(async tx => {
       const vinculada = await tx.fin_conciliacao_ofx.findUnique({
-        where: { workspace_id_conta_id_fitid: { workspace_id: workspaceId, conta_id: linha.conta_id, fitid: linha.fitid } },
+        where: { workspace_id_conta_id_fitid_ativo: { workspace_id: workspaceId, conta_id: linha.conta_id, fitid_ativo: linha.fitid } },
       })
       if (vinculada) {
         if (vinculada.parcela_id === linha.parcela_id && vinculada.centavos === linha.centavos &&
@@ -54,7 +55,8 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
         arquivoId = (await tx.fin_ofx_arquivo.findUnique({ where: { workspace_id_conta_id_arquivo_sha256: chaveArquivo }, select: { id: true } }))?.id
           ?? (await tx.fin_ofx_arquivo.create({ data: { ...chaveArquivo, arquivo_nome: arquivo.nome, qtd_linhas: arquivo.linhas, registrado_por: user.id }, select: { id: true } })).id
       }
-      const vinculo = { arquivo_id: arquivoId, conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, data: linha.data, centavos: linha.centavos }
+      const vinculo = { arquivo_id: arquivoId, conta_id: linha.conta_id, parcela_id: linha.parcela_id, fitid: linha.fitid, fitid_ativo: linha.fitid, data: linha.data, centavos: linha.centavos }
+      const baixasAnteriores = await tx.fin_movimento_caixa.count({ where: { workspace_id: workspaceId, parcela_id: linha.parcela_id, tipo: { in: ['PAGAMENTO', 'RECEBIMENTO'] } } })
       const avisoDeSaldo = movimento.centavos < BigInt(0) ? avisoSaldo(conta.nome, await calcularSaldoCaixa(tx, conta), -movimento.centavos) : undefined
       if (avisoDeSaldo) avisos.push(avisoDeSaldo)
       aviso = avisos.join(' ') || undefined
@@ -64,7 +66,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
       await tx.fin_movimento_caixa.create({
         data: {
           ...movimento, workspace_id: workspaceId, conta_id: linha.conta_id, parcela_id: linha.parcela_id,
-          chave: 'baixa:' + linha.parcela_id, data: linha.data,
+          chave: chaveBaixa(linha.parcela_id, baixasAnteriores), data: linha.data,
           descricao: 'OFX · ' + parcela.conta.descricao, registrado_por: user.id,
         },
       })

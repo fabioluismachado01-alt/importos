@@ -1008,8 +1008,8 @@ model fin_parcela {
 
   conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
 
-  movimento fin_movimento_caixa?
-  conciliacao fin_conciliacao_ofx?
+  movimentos   fin_movimento_caixa[]
+  conciliacoes fin_conciliacao_ofx[]
 
   @@unique([id, workspace_id])
   @@unique([conta_id, numero])
@@ -1048,11 +1048,16 @@ model fin_transferencia {
   data         DateTime @db.Date
   centavos     BigInt
   descricao    String?
+  estorno_de_id String?
   created_at   DateTime @default(now())
 
   origem fin_caixa @relation("FinOrigem", fields: [origem_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   destino fin_caixa @relation("FinDestino", fields: [destino_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno_de fin_transferencia? @relation("FinTransfEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    fin_transferencia? @relation("FinTransfEstorno")
 
+  @@unique([id, workspace_id])
+  @@unique([estorno_de_id, workspace_id])
   @@unique([workspace_id, chave])
   @@index([workspace_id, origem_id])
   @@index([workspace_id, destino_id])
@@ -1071,15 +1076,20 @@ model fin_movimento_caixa {
   juros_centavos    BigInt @default(0)
   desconto_centavos BigInt @default(0)
   descricao    String
+  estorno_de_id String?
   registrado_por String
   created_at   DateTime @default(now())
 
   conta fin_caixa @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   parcela fin_parcela? @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno_de fin_movimento_caixa? @relation("FinMovEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    fin_movimento_caixa? @relation("FinMovEstorno")
 
+  @@unique([id, workspace_id])
   @@unique([workspace_id, chave])
-  @@unique([parcela_id, workspace_id])
+  @@unique([estorno_de_id, workspace_id])
   @@index([workspace_id, conta_id])
+  @@index([parcela_id, workspace_id])
 }
 
 model fin_conciliacao_ofx {
@@ -1088,6 +1098,7 @@ model fin_conciliacao_ofx {
   conta_id       String
   parcela_id     String
   fitid          String
+  fitid_ativo    String?
   data           DateTime @db.Date
   centavos       BigInt
   registrado_por String
@@ -1098,8 +1109,9 @@ model fin_conciliacao_ofx {
   parcela fin_parcela @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   arquivo fin_ofx_arquivo? @relation(fields: [arquivo_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
 
-  @@unique([workspace_id, conta_id, fitid])
-  @@unique([parcela_id, workspace_id])
+  @@unique([workspace_id, conta_id, fitid_ativo])
+  @@index([workspace_id, conta_id, fitid])
+  @@index([parcela_id, workspace_id])
 }
 
 // Arquivo OFX já usado numa conta (dedupe por sha256). Não guarda o conteúdo.
@@ -1132,6 +1144,7 @@ model est_movimento {
   variacao       Int
   saldo_posterior Int
   observacao     String
+  estorno_de_id  String?
   registrado_por String
   created_at     DateTime @default(now())
 
@@ -1139,8 +1152,11 @@ model est_movimento {
   produto produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
   lote est_lote?
   baixas est_baixa_lote[]
+  estorno_de est_movimento? @relation("EstMovEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  estorno    est_movimento? @relation("EstMovEstorno")
 
   @@unique([id, workspace_id])
+  @@unique([estorno_de_id, workspace_id])
   @@unique([workspace_id, chave])
   @@index([workspace_id, produto_id, data])
 }

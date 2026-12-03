@@ -1,3 +1,4 @@
+-- Movimento nunca é apagado: corrige-se com ESTORNO (lançamento inverso ligado por estorno_de_id, um por movimento).
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS est_movimento (
@@ -6,18 +7,23 @@ CREATE TABLE IF NOT EXISTS est_movimento (
   produto_id text NOT NULL REFERENCES produto_catalogo(id) ON DELETE RESTRICT ON UPDATE CASCADE,
   chave text NOT NULL,
   assinatura text NOT NULL,
-  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVENTARIO', 'SALDO_INICIAL')),
+  tipo text NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVENTARIO', 'SALDO_INICIAL', 'ESTORNO')),
   data date NOT NULL,
   saldo_anterior integer NOT NULL CHECK (saldo_anterior >= 0),
   variacao integer NOT NULL,
   saldo_posterior integer NOT NULL CHECK (saldo_posterior >= 0),
   observacao text NOT NULL,
+  estorno_de_id text,
   registrado_por text NOT NULL,
   created_at timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (id, workspace_id),
   UNIQUE (workspace_id, chave),
+  UNIQUE (estorno_de_id, workspace_id),
+  CHECK ((tipo = 'ESTORNO') = (estorno_de_id IS NOT NULL)),
+  CHECK (estorno_de_id IS NULL OR estorno_de_id <> id),
+  FOREIGN KEY (estorno_de_id, workspace_id) REFERENCES est_movimento(id, workspace_id) ON DELETE RESTRICT ON UPDATE CASCADE,
   CHECK (saldo_posterior = saldo_anterior + variacao),
-  CHECK ((tipo IN ('ENTRADA', 'SALDO_INICIAL') AND variacao > 0) OR (tipo = 'SAIDA' AND variacao < 0) OR tipo = 'INVENTARIO')
+  CHECK ((tipo IN ('ENTRADA', 'SALDO_INICIAL') AND variacao > 0) OR (tipo = 'SAIDA' AND variacao < 0) OR tipo = 'INVENTARIO' OR (tipo = 'ESTORNO' AND variacao <> 0))
 );
 
 CREATE TABLE IF NOT EXISTS est_lote (

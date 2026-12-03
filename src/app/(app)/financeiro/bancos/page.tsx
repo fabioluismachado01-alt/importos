@@ -5,6 +5,7 @@ import { alertaTabelaFinanceira, fmtCentavos, hojeBrasilia } from '@/lib/central
 import { bancosRotulos, saldoBanco } from '@/lib/central/caixa'
 import { rotulosMovimentos } from '@/lib/central/movimentos-caixa'
 import { FormNovoCaixa, FormRendimentoCaixa, FormTransferenciaCaixa } from '@/components/financeiro/FormCaixaCentral'
+import { BotaoEstorno } from '@/components/central/BotaoEstorno'
 
 export const metadata = { title: 'Bancos e investimentos' }
 
@@ -20,11 +21,11 @@ async function carregar(workspace_id: string) {
     prisma.fin_movimento_caixa.groupBy({ by: ['conta_id'], orderBy: { conta_id: 'asc' }, where: { workspace_id }, _sum: { centavos: true } }),
     prisma.fin_movimento_caixa.findMany({
       where: { workspace_id }, orderBy: [{ data: 'desc' }, { created_at: 'desc' }], take: 80,
-      include: { conta: { select: { nome: true } } },
+      include: { conta: { select: { nome: true } }, estorno: { select: { id: true } } },
     }),
     prisma.fin_transferencia.findMany({
       where: { workspace_id }, orderBy: [{ data: 'desc' }, { created_at: 'desc' }], take: 80,
-      include: { origem: { select: { nome: true } }, destino: { select: { nome: true } } },
+      include: { origem: { select: { nome: true } }, destino: { select: { nome: true } }, estorno: { select: { id: true } } },
     }),
   ], { isolationLevel: 'RepeatableRead' })
 }
@@ -67,6 +68,7 @@ export default async function Page() {
         {registros.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
           <p className="font-semibold text-marinho">{rotulosMovimentos[m.tipo] ?? m.tipo} · {m.conta.nome}</p>
           <p className="text-xs text-slate-600">{dataBr(m.data)} · {m.descricao}</p>
+          {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornado</p> : m.tipo !== 'ESTORNO' && <BotaoEstorno tipo="caixa" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
         </div><p className="font-mono font-bold text-marinho">{fmtCentavos(m.centavos)}</p></li>)}
       </ul>}
     </section>
@@ -77,6 +79,7 @@ export default async function Page() {
         <ul className="mt-2 divide-y divide-slate-200">
           {movimentos.map(m => <li key={m.id} className="flex flex-wrap justify-between gap-2 break-words py-3 text-sm"><div>
             <p className="font-semibold text-marinho">{m.origem.nome} → {m.destino.nome}</p><p className="text-xs text-slate-600">{dataBr(m.data)}{m.descricao ? ' · ' + m.descricao : ''}</p>
+            {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornada</p> : !m.estorno_de_id && <BotaoEstorno tipo="transferencia" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}
           </div><p className="font-mono font-bold text-marinho">{fmtCentavos(m.centavos)}</p></li>)}
         </ul>
       </>}

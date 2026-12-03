@@ -21,5 +21,5 @@ export function lerRendimento(form: FormData) {
 }
 
 export const rotulosMovimentos: Record<string, string> = {
-  RENDIMENTO: 'Rendimento', RECEBIMENTO: 'Recebimento', PAGAMENTO: 'Pagamento',
+  RENDIMENTO: 'Rendimento', RECEBIMENTO: 'Recebimento', PAGAMENTO: 'Pagamento', ESTORNO: 'Estorno',
 }

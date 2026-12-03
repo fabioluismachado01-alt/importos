@@ -5,10 +5,11 @@ import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, hojeBrasilia } from '@/lib/central/contas'
 import { custoEstoqueFmt } from '@/lib/central/estoque'
 import { FormMovimentoEstoque } from '@/components/estoque/FormMovimentoEstoque'
+import { BotaoEstorno } from '@/components/central/BotaoEstorno'
 import { PainelEstoque, type DiaEstoque } from '@/components/estoque/PainelEstoque'
 
 export const metadata = { title: 'Movimentações e inventário' }
-const tipoRotulo: Record<string, string> = { ENTRADA: 'Entrada', SAIDA: 'Saída', INVENTARIO: 'Inventário', SALDO_INICIAL: 'Saldo inicial' }
+const tipoRotulo: Record<string, string> = { ENTRADA: 'Entrada', SAIDA: 'Saída', INVENTARIO: 'Inventário', SALDO_INICIAL: 'Saldo inicial', ESTORNO: 'Estorno' }
 const dataBr = (d: Date) => d.toISOString().slice(0, 10).split('-').reverse().join('/')
 
 function gerarDias(): DiaEstoque[] {
@@ -32,7 +33,7 @@ async function carregar(workspace_id: string, inicio: Date, fim: Date) {
     }),
     prisma.est_movimento.findMany({
       where:{workspace_id}, take:60, orderBy:[{created_at:'desc'},{id:'desc'}],
-      include:{produto:{select:{nome:true,sku_interno:true}}, baixas:{select:{quantidade:true,custo_un_10000:true}}},
+      include:{produto:{select:{nome:true,sku_interno:true}}, baixas:{select:{quantidade:true,custo_un_10000:true}}, estorno:{select:{id:true}}},
     }),
   ],{isolationLevel:'RepeatableRead'})
 }
@@ -75,7 +76,8 @@ export default async function MovimentacoesEstoque() {
         {historico.map(m => {
           const custo = m.baixas.reduce((acc,x)=>acc+BigInt(x.quantidade)*x.custo_un_10000,BigInt(0))
           return <li key={m.id} className="grid gap-1 py-3 text-sm sm:grid-cols-[1fr_auto]">
-            <div><p className="font-semibold text-marinho">{tipoRotulo[m.tipo] ?? m.tipo} · {m.produto.nome}</p><p className="text-xs text-slate-600">{dataBr(m.data)} · {m.observacao}</p></div>
+            <div><p className="font-semibold text-marinho">{tipoRotulo[m.tipo] ?? m.tipo} · {m.produto.nome}</p><p className="text-xs text-slate-600">{dataBr(m.data)} · {m.observacao}</p>
+              {m.estorno ? <p className="text-xs font-semibold text-slate-600">Estornado</p> : m.tipo !== 'ESTORNO' && m.variacao !== 0 && <BotaoEstorno tipo="estoque" id={m.id} hoje={hojeBrasilia()} minimo={m.data.toISOString().slice(0, 10)} />}</div>
             <div><p>{m.saldo_anterior} → {m.saldo_posterior} un.</p>{m.baixas.length>0 && <p className="text-xs text-slate-600">Custo PEPS: {custoEstoqueFmt(custo)} · {m.baixas.length} lote(s)</p>}</div>
           </li>
         })}
