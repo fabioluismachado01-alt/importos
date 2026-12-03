@@ -32,14 +32,14 @@ export default async function ProjecaoPage() {
             <dd className="mt-1 break-words text-xl font-bold text-marinho">{dinheiro(valor)}</dd>
           </div>)}
       </dl>
-      <p className="text-sm text-slate-700">A estimativa parte do saldo interno das contas correntes, não do extrato bancário. Exclui investimentos e vencidos. Assume pagamento e recebimento integrais no dia previsto.</p>
+      <p className="text-sm text-slate-700">A estimativa parte do saldo interno das contas correntes, não do extrato bancário. Exclui investimentos. Contas atrasadas em aberto entram hoje. Assume pagamento e recebimento integrais no dia previsto.</p>
       {p.saldoInicial === null && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Nenhuma conta corrente cadastrada. Os vencimentos já aparecem, mas o saldo não é estimado.</p>}
       {p.negativoEm && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-900">
         {p.negativoEm === p.serie[0].dia ? 'A estimativa sinaliza caixa negativo hoje.' : 'Primeiro saldo estimado negativo em ' + dataCurta(p.negativoEm) + '.'} {p.minimo && 'Menor saldo no período: ' + fmtCentavos(p.minimo.valor) + '.'}
       </p>}
       <section aria-labelledby="vencido-caixa" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <h2 id="vencido-caixa" className="font-bold text-amber-950">Já vencido · fora da projeção</h2>
-        <p className="mt-1 text-sm text-amber-950">A pagar: <strong>{fmtCentavos(p.vencido.pagar)}</strong> · A receber: <strong>{fmtCentavos(p.vencido.receber)}</strong></p>
+        <h2 id="vencido-caixa" className="font-bold text-amber-950">Atrasadas · em aberto, incluídas hoje na projeção</h2>
+        <p className="mt-1 text-sm text-amber-950">A pagar: <strong>{fmtCentavos(p.atrasado.pagar)}</strong> · A receber: <strong>{fmtCentavos(p.atrasado.receber)}</strong></p>
       </section>
       <GraficoCaixa semanas={p.semanas} />
       <details className="rounded-2xl border border-[#E7E1D2] bg-white p-4">
@@ -47,8 +47,8 @@ export default async function ProjecaoPage() {
         <div className="mt-3 space-y-2">
           {p.serie.map(d => <dl className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-sm sm:grid-cols-4" key={d.dia}>
             <div><dt className="text-slate-600">Data</dt><dd className="font-semibold">{dataCurta(d.dia)}</dd></div>
-            <div><dt className="text-slate-600">A receber</dt><dd className="break-words font-semibold">{fmtCentavos(d.receber)}</dd></div>
-            <div><dt className="text-slate-600">A pagar</dt><dd className="break-words font-semibold">{fmtCentavos(d.pagar)}</dd></div>
+            <div><dt className="text-slate-600">A receber</dt><dd className="break-words font-semibold">{fmtCentavos(d.receber)}{d.atrasadoReceber > BigInt(0) && <span className="block text-xs text-amber-900">+ {fmtCentavos(d.atrasadoReceber)} atrasadas</span>}</dd></div>
+            <div><dt className="text-slate-600">A pagar</dt><dd className="break-words font-semibold">{fmtCentavos(d.pagar)}{d.atrasadoPagar > BigInt(0) && <span className="block text-xs text-amber-900">+ {fmtCentavos(d.atrasadoPagar)} atrasadas</span>}</dd></div>
             <div><dt className="text-slate-600">Saldo estimado</dt><dd className="break-words font-semibold">{d.previsto === null ? 'Não estimado' : fmtCentavos(d.previsto)}</dd></div>
           </dl>)}
         </div>

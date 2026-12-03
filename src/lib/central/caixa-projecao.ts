@@ -15,14 +15,18 @@ export function dataProjetada(hoje: string, acrescimo: number) {
   return data.toISOString().slice(0, 10)
 }
 
+/**
+ * Projeção de 30 dias a partir de hoje. Contas vencidas e ainda em aberto ("atrasadas") entram
+ * na projeção no dia de hoje, separadas das que vencem no período: o saldo estimado já as considera.
+ */
 export function projetarCaixa(hoje: string, saldoInicial: bigint | null, parcelas: readonly PrevisaoDia[]) {
   const dias = Array.from({ length: DIAS_CAIXA }, (_, i) => ({
-    dia: dataProjetada(hoje, i), pagar: ZERO, receber: ZERO,
+    dia: dataProjetada(hoje, i), pagar: ZERO, receber: ZERO, atrasadoPagar: ZERO, atrasadoReceber: ZERO,
   }))
   const porDia = new Map(dias.map(dia => [dia.dia, dia]))
-  const vencido = { pagar: ZERO, receber: ZERO }
+  const atrasado = { pagar: ZERO, receber: ZERO }
   for (const row of parcelas) {
-    if (row.dia < hoje) somarDia(vencido, row)
+    if (row.dia < hoje) somarDia(atrasado, row)
     else {
       const dia = porDia.get(row.dia)
       if (dia) somarDia(dia, row)
@@ -33,11 +37,13 @@ export function projetarCaixa(hoje: string, saldoInicial: bigint | null, parcela
   let negativoEm: string | null = saldoInicial !== null && saldoInicial < ZERO ? hoje : null
   let pagar = ZERO
   let receber = ZERO
+  dias[0].atrasadoPagar = atrasado.pagar
+  dias[0].atrasadoReceber = atrasado.receber
   const serie = dias.map(d => {
     pagar += d.pagar
     receber += d.receber
     if (previsto !== null) {
-      previsto += d.receber - d.pagar
+      previsto += d.receber + d.atrasadoReceber - d.pagar - d.atrasadoPagar
       if (!minimo || previsto < minimo.valor) minimo = { data: d.dia, valor: previsto }
       if (!negativoEm && previsto < ZERO) negativoEm = d.dia
     }
@@ -48,10 +54,11 @@ export function projetarCaixa(hoje: string, saldoInicial: bigint | null, parcela
     return {
       inicio: recorte[0].dia,
       fim: recorte[recorte.length - 1].dia,
-      pagar: recorte.reduce((soma, dia) => soma + dia.pagar, ZERO),
-      receber: recorte.reduce((soma, dia) => soma + dia.receber, ZERO),
+      // inclui as atrasadas (no 1º período), para bater com o saldo estimado
+      pagar: recorte.reduce((soma, dia) => soma + dia.pagar + dia.atrasadoPagar, ZERO),
+      receber: recorte.reduce((soma, dia) => soma + dia.receber + dia.atrasadoReceber, ZERO),
       previsto: recorte[recorte.length - 1].previsto,
     }
   })
-  return { serie, semanas, pagar, receber, vencido, saldoInicial, previsto, minimo, negativoEm }
+  return { serie, semanas, pagar, receber, atrasado, saldoInicial, previsto, minimo, negativoEm }
 }
