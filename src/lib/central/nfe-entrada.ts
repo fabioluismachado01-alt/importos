@@ -135,12 +135,12 @@ function lerCobranca(inf:NoXml):CobrancaNfe|null {
 
 export type ItemNfeEntrada={
  numero:number; codigo:string; nome:string; ncm:string; cfop:string; unidade:string; quantidade:string; totalCentavos:number; somaNoTotal:boolean;
- unitarioDeclarado:string|null; acrescimos:{frete:number|null;seguro:number|null;desconto:number|null;outras:number|null}
+ pedidoInformado?:string; itemPedidoInformado?:string; unitarioDeclarado:string|null; acrescimos:{frete:number|null;seguro:number|null;desconto:number|null;outras:number|null}
 }
 export type PreviaNfeEntrada={
  chave:string; numero:string; serie:string; emissao:string; natureza:string; emitente:string; docEmitente:string;
  destinatario:string; docDestinatario:string; ambiente:string; direcaoEmitente:string;
- protocolo:{status:string;numero:string;declaraAutorizacao:boolean}|null;
+ finalidade?:string; referenciasNfe?:string[]; protocolo:{status:string;numero:string;declaraAutorizacao:boolean}|null;
  itens:ItemNfeEntrada[]; totais:{produtos:number;nota:number;frete:number;seguro:number;desconto:number;outras:number;icms:number;ipi:number;pis:number;cofins:number};
  cobranca:CobrancaNfe|null; diferencaProdutos:number
 }
@@ -154,6 +154,11 @@ export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
   const inf=filho(nfe,'infNFe')!
   if(inf.getAttribute('versao')!=='4.00')throw new RangeError('Esta prévia aceita o leiaute NF-e 4.00.')
   const ide=filho(inf,'ide')!, emit=filho(inf,'emit')!, dest=filho(inf,'dest')!
+  const finalidade=campo(ide,'finNFe',false)
+  const referenciasNfe=finalidade==='4'?ide.children.filter(no=>no.localName==='NFref'&&no.namespaceURI===NS).flatMap(no=>{
+    const ref=campo(no,'refNFe',false)
+    return ref?[ref]:[]
+  }):[]
   if(campo(ide,'mod')!=='55')throw new RangeError('A prévia aceita NF-e modelo 55, não NFC-e.')
   if(!['1','2'].includes(campo(ide,'idDest')))throw new RangeError('Esta tela de entrada aceita apenas NF-e de operação nacional.')
   const id=inf.getAttribute('Id')??''
@@ -180,7 +185,8 @@ export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
     }
     const unitario=campo(p,'vUnCom',false)
     if(unitario&&!/^\d{1,15}(?:\.\d{1,10})?$/.test(unitario))throw new RangeError('Valor unitário comercial inválido no item '+numero+'.')
-    return {unitarioDeclarado:unitario||null,acrescimos:{
+    const pedidoInformado=campo(p,'xPed',false), itemPedidoInformado=campo(p,'nItemPed',false)
+    return {...(pedidoInformado?{pedidoInformado}:{}),...(itemPedidoInformado?{itemPedidoInformado}:{}),unitarioDeclarado:unitario||null,acrescimos:{
       frete:dinheiroOpcional(p,'vFrete'),seguro:dinheiroOpcional(p,'vSeg'),
       desconto:dinheiroOpcional(p,'vDesc'),outras:dinheiroOpcional(p,'vOutro')},
       numero,codigo:campo(p,'cProd'),nome:campo(p,'xProd'),ncm,cfop,unidade:campo(p,'uCom'),quantidade,totalCentavos:centavosXml(campo(p,'vProd')),somaNoTotal:soma==='1'}
@@ -200,5 +206,5 @@ export function lerPreviaNfe(xml:string):PreviaNfeEntrada {
     protocolo={status,numero,declaraAutorizacao:['100','150'].includes(status)&&/^\d+$/.test(numero)}
   }
   return {chave,numero,serie,emissao,natureza:campo(ide,'natOp'),emitente:campo(emit,'xNome'),docEmitente,
-    destinatario:campo(dest,'xNome',false),docDestinatario,ambiente,direcaoEmitente,protocolo,itens,totais,cobranca:lerCobranca(inf),diferencaProdutos:produtos-totais.produtos}
+    ...(finalidade?{finalidade}:{}),...(referenciasNfe.length?{referenciasNfe}:{}),destinatario:campo(dest,'xNome',false),docDestinatario,ambiente,direcaoEmitente,protocolo,itens,totais,cobranca:lerCobranca(inf),diferencaProdutos:produtos-totais.produtos}
 }

@@ -19,6 +19,7 @@ export function normalizarCnpjFiscal(cnpj:string|null|undefined) {
 }
 
 export function conferirRegistroFiscal(nota:PreviaNfeEntrada, cnpj:string|null|undefined) {
+  if(nota.finalidade==='4')throw new RangeError('Use a área de devoluções para conferir esta NF-e.')
   const esperado=normalizarCnpjFiscal(cnpj)
   if(!esperado)throw new RangeError('Cadastre o CNPJ da empresa antes de registrar a nota.')
   if(nota.docDestinatario!==esperado)throw new RangeError('O CNPJ do destinatário não corresponde ao da empresa cadastrada.')

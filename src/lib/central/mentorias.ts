@@ -1,0 +1,31 @@
+import { z } from 'zod'
+import { prazoBolsista } from './operacao'
+export const modalidadesMentoria=['MENTORIA','BOLSISTA_CAMILA'] as const
+export type ModalidadeMentoria=(typeof modalidadesMentoria)[number]
+export const LIMITE_AULAS_MENTORIA=6
+export const DIAS_ALERTA_MENTORIA=7
+export function dataMentoria(valor:string){
+ if(!/^(?:19\d{2}|20\d{2}|21\d{2})-\d{2}-\d{2}$/.test(valor))return null
+ const d=new Date(valor+'T00:00:00Z')
+ return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===valor?d:null
+}
+export function fimMentoria(inicio:Date,modalidade:ModalidadeMentoria){
+ if(modalidade==='BOLSISTA_CAMILA')return new Date(prazoBolsista(inicio.toISOString().slice(0,10)).encerramento+'T00:00:00Z')
+ const fim=new Date(inicio);fim.setUTCFullYear(fim.getUTCFullYear()+1);fim.setUTCDate(fim.getUTCDate()-1)
+ return fim
+}
+export function diasRestantesMentoria(fim:Date,hoje:Date){
+ return Math.round((fim.getTime()-hoje.getTime())/86_400_000)
+}
+export function hojeMentoria(){
+ const partes=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date())
+ const p=new Map(partes.map(v=>[v.type,v.value]))
+ return new Date(Date.UTC(Number(p.get('year')),Number(p.get('month'))-1,Number(p.get('day'))))
+}
+export function lerCadastroMentoria(form:FormData){
+ const v=z.object({nome:z.string().trim().min(2).max(120),modalidade:z.enum(modalidadesMentoria),inicio:z.string()})
+  .safeParse({nome:form.get('nome'),modalidade:form.get('modalidade'),inicio:form.get('inicio')})
+ if(!v.success)return null
+ const inicio=dataMentoria(v.data.inicio)
+ return inicio?{...v.data,inicio,fim:fimMentoria(inicio,v.data.modalidade)}:null
+}

@@ -1,0 +1,50 @@
+import { notFound } from 'next/navigation'
+import { getAuthContext } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { CadastroMentoria,ContadorMentoria } from '@/components/mentorias/FormsMentorias'
+import { diasRestantesMentoria,DIAS_ALERTA_MENTORIA,hojeMentoria } from '@/lib/central/mentorias'
+import { donoMentorias,mentoriasHabilitadas } from '@/lib/central/mentorias-server'
+
+export const metadata={title:'Mentorias'}
+const exibir=(d:Date)=>d.toISOString().slice(0,10).split('-').reverse().join('/')
+export default async function Page(){
+ const {workspaceId,user}=await getAuthContext()
+ if(!await donoMentorias(prisma,workspaceId,user.id))notFound()
+ const habilitado=mentoriasHabilitadas()
+ const hoje=hojeMentoria()
+ const alunos=habilitado?await prisma.men_aluno.findMany({
+  where:{workspace_id:workspaceId,workspace:{ativo:true,membros:{some:{user_id:user.id,role:'OWNER'}}}},
+  orderBy:[{fim:'desc'},{id:'asc'}],take:100,
+  select:{id:true,nome:true,modalidade:true,inicio:true,fim:true,aulas:true},
+ }):[]
+ return <div className="space-y-5 pb-6">
+  <header className="rounded-3xl border-t-2 border-ouro bg-marinho p-5 text-white sm:p-7">
+   <p className="text-xs font-bold uppercase tracking-widest text-ouro">Acesso privado</p>
+   <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Mentorias e bolsistas</h1>
+   <p className="mt-2 text-sm text-slate-200">Acompanhe alunos, aulas realizadas e o último dia de acesso.</p>
+  </header>
+  {!habilitado?<section className="rounded-2xl border border-[#E7E1D2] bg-white p-5">
+   <h2 className="font-bold text-marinho">Cadastro indisponível nesta prévia</h2>
+   <p className="mt-2 text-sm text-slate-700">O cadastro e o histórico só ficam disponíveis em ambiente habilitado. Nenhum dado pessoal foi carregado.</p>
+  </section>:<>
+   <CadastroMentoria hoje={hoje.toISOString().slice(0,10)}/>
+   <section className="space-y-3" aria-label="Alunos cadastrados">
+    <h2 className="text-lg font-bold text-marinho">Alunos cadastrados</h2>
+    {!alunos.length?<p className="rounded-xl bg-white p-4 text-sm">Ainda não há alunos cadastrados.</p>:<>
+     {alunos.length===100&&<p className="text-sm text-slate-600">Exibindo até 100 alunos pela data de encerramento.</p>}
+     <ul className="grid gap-3 sm:grid-cols-2">{alunos.map(a=>{
+      const dias=diasRestantesMentoria(a.fim,hoje)
+      const estado=dias<0?'Encerrado':a.inicio>hoje?'Programado':dias===0?'Último dia de acesso':dias<=DIAS_ALERTA_MENTORIA?'Encerra em '+dias+(dias===1?' dia':' dias'):'Ativo'
+      return <li key={a.id} className="min-w-0 rounded-xl border border-[#E7E1D2] bg-white p-4">
+       <p className="text-xs font-semibold text-slate-600">{a.modalidade==='MENTORIA'?'Mentoria':'Bolsista da Camila'}</p>
+       <h3 className="break-words text-lg font-bold text-marinho">{a.nome}</h3>
+       <p className="mt-1 text-sm">{exibir(a.inicio)} a {exibir(a.fim)}</p>
+       <p className={dias>=0&&dias<=DIAS_ALERTA_MENTORIA?'mt-1 text-sm font-bold text-amber-800':'mt-1 text-sm text-slate-700'}>{estado}</p>
+       {a.modalidade==='MENTORIA'&&<ContadorMentoria id={a.id} aulas={a.aulas}/>}
+      </li>
+     })}</ul>
+    </>}
+   </section>
+  </>}
+ </div>
+}

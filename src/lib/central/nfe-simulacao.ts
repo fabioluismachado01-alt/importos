@@ -17,6 +17,7 @@ function lerCusto(valor:string):bigint|null {
 
 export function simularEntradaNfe(nota:PreviaNfeEntrada, dados:Readonly<Partial<Record<number,EntradaSimulacaoNfe>>>, ref?:ReferenciaSimulacaoNfe) {
  const gerais:string[]=[]
+ if(nota.finalidade==='4')gerais.push('Use a área de devoluções para conferir esta NF-e.')
  if(nota.direcaoEmitente!=='1')gerais.push('O XML não indica uma saída do fornecedor.')
  if(nota.diferencaProdutos!==0)gerais.push('O total dos produtos da nota diverge da soma das linhas.')
  if(ref){

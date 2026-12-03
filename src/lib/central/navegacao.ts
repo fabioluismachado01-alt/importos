@@ -38,6 +38,9 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
   ] },
   { id: 'fiscal', label: 'Fiscal', destinos: [
     { href: '/fiscal/entrada', label: 'Prévia do XML de entrada', aliases: 'NF-e nacional nota fiscal fornecedor' },
+    { href: '/fiscal/importacao', label: 'Rascunho de NF-e de importação', aliases: 'DUIMP declaração entrada' },
+    { href: '/fiscal/devolucoes', label: 'Conferir devoluções', aliases: 'XML nota de origem retornos' },
+    { href: '/fiscal/saidas', label: 'Conferir NF-e de saída', aliases: 'marketplaces pedidos notas' },
     { href: '/ferramentas/painel-tributario', label: 'Painel tributário' },
     { href: '/ferramentas/impostos', label: 'Simulador tributário' },
     { href: '/ferramentas/difal', label: 'DIFAL interestadual' },
@@ -53,7 +56,7 @@ export const AREAS_CENTRAL: readonly AreaCentral[] = [
     { href: '/ferramentas/recompra', label: 'Ponto de recompra' },
     { href: '/ferramentas/etiquetas', label: 'Etiquetas' },
   ] },
-  { id: 'mentorias', label: 'Mentorias', destinos: [] },
+  { id: 'mentorias', label: 'Mentorias', destinos: [{ href: '/mentorias', label: 'Alunos e bolsistas', aliases: 'aulas vencimentos acesso' }] },
   { id: 'sistema', label: 'Sistema', destinos: [
     { href: '/config', label: 'Configurações gerais' },
     { href: '/config/canais', label: 'Canais de venda' },

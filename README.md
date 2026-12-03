@@ -64,3 +64,17 @@ casas). Conversões e diferenças precisam de justificativa; itens não estocáv
 podem ser excluídos do estoque com motivo, sem alterar a cobrança da nota.
 A projeção financeira usa só as parcelas declaradas e sem divergência. Não há
 pré-preenchimento de custos, movimentação, provisionamento, envio ou salvamento.
+
+### Outras conferências fiscais e Mentorias
+
+O Fiscal também permite transcrever uma DUIMP em rascunho interno (JSON), comparar
+uma devolução com a NF-e de origem e conferir uma NF-e nacional de saída contra
+o pedido e o valor bruto informados. Nenhuma dessas telas consulta serviços
+externos, emite notas ou grava lançamentos. O rascunho exige conferência fiscal
+e não substitui dados oficiais nem calcula tributos.
+
+Mentorias exige papel OWNER no espaço atual. Ative `CENTRAL_MENTORIAS=1` apenas
+em ambiente isolado após a migração aditiva `prisma/sql/2026-12-03_fase6_men_alunos.sql`.
+O primeiro cadastro guarda nome, modalidade, vigência e contador de aulas. O
+alerta de vencimento aparece na tela; não há avisos enviados nem ligação ao
+financeiro nesta versão.

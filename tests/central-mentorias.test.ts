@@ -1,0 +1,23 @@
+import {describe,expect,it} from 'vitest'
+import {dataMentoria,diasRestantesMentoria,fimMentoria,lerCadastroMentoria} from '../src/lib/central/mentorias'
+const iso=(d:Date)=>d.toISOString().slice(0,10)
+describe('Mentorias: datas de acesso e cadastro',()=>{
+ it('inclui o dia de início nos 45 dias da bolsa e sinaliza 7 dias antes',()=>{
+  const fim=fimMentoria(dataMentoria('2026-11-17')!,'BOLSISTA_CAMILA')
+  expect(iso(fim)).toBe('2026-12-31')
+  expect(diasRestantesMentoria(fim,dataMentoria('2026-12-24')!)).toBe(7)
+  expect(diasRestantesMentoria(fim,dataMentoria('2027-01-01')!)).toBe(-1)
+ })
+ it('encerra no dia anterior ao aniversário, inclusive em ano bissexto',()=>{
+  expect(iso(fimMentoria(dataMentoria('2026-12-03')!,'MENTORIA'))).toBe('2027-12-02')
+  expect(iso(fimMentoria(dataMentoria('2024-02-29')!,'MENTORIA'))).toBe('2025-02-28')
+  expect(dataMentoria('2026-02-29')).toBeNull()
+ })
+ it('valida cadastro com nome e modalidade',()=>{
+  const form=new FormData()
+  form.set('nome','  Pessoa Fictícia  ');form.set('inicio','2026-11-17');form.set('modalidade','BOLSISTA_CAMILA')
+  expect(lerCadastroMentoria(form)?.nome).toBe('Pessoa Fictícia')
+  expect(iso(lerCadastroMentoria(form)!.fim)).toBe('2026-12-31')
+  form.set('modalidade','ADMIN');expect(lerCadastroMentoria(form)).toBeNull()
+ })
+})

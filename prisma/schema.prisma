@@ -82,6 +82,7 @@ model workspace {
   fin_caixas               fin_caixa[]
   est_movimentos           est_movimento[]
   fis_entradas             fis_entrada_registro[]
+  men_alunos               men_aluno[]
 }
 
 model workspace_membro {
@@ -1174,4 +1175,17 @@ model fis_entrada_registro {
 
   @@unique([workspace_id, ambiente, chave], map: "fis_entrada_registro_workspace_ambiente_chave_key")
   @@index([workspace_id, created_at(sort: Desc)], map: "fis_entrada_registro_workspace_created_idx")
+}
+
+model men_aluno {
+  id String @id @default(cuid())
+  workspace_id String
+  nome String @db.VarChar(120)
+  modalidade String @db.VarChar(20)
+  inicio DateTime @db.Date
+  fim DateTime @db.Date
+  aulas Int @default(0)
+  criado_em DateTime @default(now())
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([workspace_id, fim, id])
 }
