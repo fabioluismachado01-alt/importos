@@ -64,3 +64,35 @@ Suspeitas de cálculo (suspeita, não alterada — os testes fixam o comportamen
 - **B:** `so-banco-local.cjs` lê também `prisma/.env` e recusa qualquer `.env*` dentro de `prisma/`.
 - **C:** o teste de escritas por id reconhece qualquer `<x>.<modelo>.<op>` (tx, db, this.prisma...).
 - Resultado: `tsc` sem erros; vitest 180 testes / 23 arquivos; `next build` com env fictícia ok.
+
+## 03/12/2026 · Ajustes do Revisor nas Fases 2–7 — branch `central/fases-2-7-ajustes`
+Base: `origin/central/fiscal-entrada` (40093b9). Só negócio e banco; navegação, menu, identidade, privacidade e layout ficam para a integração com a 1B. Nenhum banco real tocado; o SQL novo ainda não foi aplicado em produção, então os arquivos de `prisma/sql` foram corrigidos no lugar.
+
+Feito (um commit por item, cada um com teste):
+1. **[ALTA] Ordem do SQL:** o `UNIQUE (id, workspace_id)` de `fin_parcela` foi para `2026-12-02_fase2_fin_contas.sql` (a conciliação OFX roda antes dos movimentos). `tests/sql-ordem-dependencias.test.ts` exige PK/UNIQUE criado antes de cada FK. `scripts/central/ensaio-sql-local.sh`: base da `main` (diff offline) + todos os `prisma/sql` em ordem, **duas vezes**, e `prisma migrate diff` banco × `schema.prisma` → **vazio**. Rodado em Postgres 16 local descartável (17 arquivos). Obs.: o `migrate diff` não compara CHECK; as CHECK são exercidas pelos testes de integração.
+2. **[ALTA] Bolsistas:** sem a coluna `men_aluno.aulas` (e sem a CHECK que barrava bolsista); a contagem vem de `men_aula` (fonte única). Mentoria: limite de 6 conferido na action; bolsista da Camila: aulas gratuitas sem limite. Tela mostra contador/histórico também para bolsista.
+3. **[ALTA] Datas informadas:** baixa manual, transferência, rendimento e movimento de estoque aceitam data (vazia = hoje em America/Sao_Paulo; nunca futura; não antes da abertura da conta). Saídas só consomem lotes com entrada até a data. Vendas por CSV e ML baixam na **data da venda**; a prévia simula o PEPS por data igual à gravação.
+4. **[ALTA] `SALDO_INICIAL`:** movimento com data informada e custo (um por produto; corrigir = estornar e relançar). Saldo em 30/11 libera as vendas de dezembro.
+5. **[ALTA] Conciliação OFX:** tolerância configurável (padrão ±5, máx. 30, conferida no servidor); valor diferente (até 10% da parcela) vira pendência **VALOR DIFERENTE** que, aprovada, grava o valor real e `juros_centavos`/`desconto_centavos`; sem par = **SEM LANÇAMENTO**; empate = CONFERIR.
+6. **[MÉDIA] Saldo insuficiente** é aviso (cheque especial), não bloqueio, na baixa, transferência e conciliação.
+7. **[MÉDIA] OFX:** vírgula decimal e milhar (`1.234,56`, `1,234.56`); FITID repetido ignora só a duplicata, com aviso; BANKID/ACCTID conferido contra a conta (1ª conciliação grava `ofx_conta_hash` = sha256 de workspace+conta e `conta_final` com 4 dígitos; divergência = aviso); dedupe do arquivo por sha256 em `fin_ofx_arquivo` (sem conteúdo) + `fin_conciliacao_ofx.arquivo_id`.
+8. **[MÉDIA] Projeção 30 dias** inclui as vencidas em aberto no dia de hoje, separadas como "atrasadas".
+9. **[MÉDIA] Estorno** por lançamento inverso (`estorno_de_id`, um por movimento): baixa/rendimento (reabre a parcela e libera o FITID via `fitid_ativo`), transferência (inversa) e estoque (saída devolve aos lotes; entrada/saldo inicial só com lote intacto). Botão "Estornar" (data + motivo) nos históricos de Bancos e Estoque.
+10. **[BAIXA]** removidos `src/lib/central/nota-dry-run.ts` e o teste (chamavam a rota de emissão da Notaas); DECISOES.md: Notaas só com homologação; teste impede a volta.
+11. **[MÉDIA] Casamento de SKU:** linha bloqueada não trava o CSV/ML: grava as aptas e lista as bloqueadas.
+
+Testes de integração novos (`tests/integracao-*.test.ts`): rodam as server actions reais (sessão simulada) contra o Postgres do ensaio quando `ENSAIO_DB_URL` aponta para host local; sem a variável ficam pulados (CI).
+
+Resultado: `tsc` sem erros; vitest 303 testes / 53 arquivos com o banco de ensaio (297 + 6 pulados sem ele; também com `CI=true TZ=UTC` e `TZ=America/Sao_Paulo`); verificador SQL da 1A (`sql-aditivo`) verde; `eslint` limpo nos arquivos alterados; `next build` com env fictícia ok (mesmo aviso antigo de `crypto` em Edge).
+
+Comportamentos a saber:
+- Venda estornada no estoque continua aparecendo como "JÁ REGISTRADA" se o mesmo pedido/item for reimportado (a chave da venda é única); relançar é manual.
+- Baixa manual **sem** conta bancária não gera movimento, então não tem estorno; reabrir essa parcela fica para a próxima rodada.
+- `saldo_anterior/saldo_posterior` de estoque são o saldo na data do movimento no momento do registro; lançamentos retroativos posteriores não reescrevem os anteriores.
+- O hash da conta OFX (workspace + BANKID + ACCTID) não é sal secreto: evita guardar o número, mas é reversível por força bruta por quem tiver o banco.
+
+Pendências da arquitetura (próxima rodada, não implementadas aqui):
+- Plano de contas (`fin_plano_conta`, padrão Agilize) e classificação dos movimentos.
+- `est_local` (estoque próprio × Full × outros locais).
+- Kits (`est_kit_item`) e `sku_alias` / mapa de SKU por canal (`est_sku_mapa`).
+- Ligação `est_lote` ↔ `rateio_item` (custo da importação no lote; teste de igualdade com o PEPS atual).
