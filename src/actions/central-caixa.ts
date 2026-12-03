@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
@@ -17,6 +18,7 @@ export async function criarCaixaCentral(_: ResultadoConta, form: FormData): Prom
     const dados = lerCaixa(form, hojeBrasilia())
     await prisma.fin_caixa.create({ data: { ...dados, workspace_id: workspaceId } })
     revalidatePath(ROTA)
+    revalidarCentral()
     return { ok: true, mensagem: 'Conta cadastrada.' }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }
@@ -58,6 +60,7 @@ export async function transferirCaixaCentral(_: ResultadoConta, form: FormData):
           return false
         }, { isolationLevel: 'Serializable' })
         revalidatePath(ROTA)
+        revalidarCentral()
         return { ok: true, mensagem: repetida ? 'Transferência já registrada.' : 'Transferência registrada apenas na Central.', proximaChave: randomUUID(), aviso }
       } catch (e) {
         if (rodada < 2 && (erroBanco(e, 'P2034') || erroBanco(e, 'P2002'))) continue
@@ -101,6 +104,7 @@ export async function registrarRendimentoCentral(_: ResultadoConta, form: FormDa
       return false
     })
     revalidatePath(ROTA)
+    revalidarCentral()
     return { ok: true, mensagem: repetido ? 'Rendimento já registrado.' : 'Rendimento registrado na Central.', proximaChave: randomUUID() }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }

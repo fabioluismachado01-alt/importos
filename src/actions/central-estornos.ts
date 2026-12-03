@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, dateSql, diaIso, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
 import { avisoSaldo } from '@/lib/central/caixa'
@@ -49,6 +50,7 @@ export async function estornarMovimentoCaixa(_: ResultadoConta, form: FormData):
       return false
     })
     revalidatePath('/financeiro/bancos'); revalidatePath('/financeiro/contas'); revalidatePath('/financeiro/ofx'); revalidatePath('/financeiro/projecao')
+    revalidarCentral()
     return { ok: true, mensagem: repetido ? 'Este movimento já estava estornado.' : 'Estorno lançado. O original continua no histórico.', aviso }
   } catch (e) { return falha(e) }
 }
@@ -78,6 +80,7 @@ export async function estornarTransferenciaCaixa(_: ResultadoConta, form: FormDa
       return false
     })
     revalidatePath('/financeiro/bancos'); revalidatePath('/financeiro/projecao')
+    revalidarCentral()
     return { ok: true, mensagem: repetido ? 'Esta transferência já estava estornada.' : 'Transferência estornada. A original continua no histórico.', aviso, proximaChave: randomUUID() }
   } catch (e) { return falha(e) }
 }
@@ -89,6 +92,7 @@ export async function estornarMovimentoEstoque(_: ResultadoConta, form: FormData
     const e = lerEstorno(form, hojeBrasilia())
     const feito = await emCaixaSerial(tx => estornarMovimentoEstoqueTx(tx, { workspaceId, userId: user.id, data: dateSql(e.dia) }, e.id, e.motivo))
     revalidatePath('/estoque/movimentacoes')
+    revalidarCentral()
     return { ok: true, mensagem: feito ? 'Estorno lançado no estoque. O original continua no histórico.' : 'Este movimento já estava estornado.' }
   } catch (e) {
     if (erroCaixa(e, 'P2002')) return { ok: false, mensagem: 'Este movimento já foi estornado. Confira o histórico.' }

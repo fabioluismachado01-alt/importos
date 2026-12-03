@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { randomUUID } from 'node:crypto'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -28,6 +29,7 @@ export async function criarContaCentral(_: ResultadoConta, form: FormData): Prom
       },
     })
     revalidatePath(ROTA)
+    revalidarCentral()
     return { ok: true, mensagem: 'Conta cadastrada.', proximaChave: randomUUID() }
   } catch (erro) {
     if (erro instanceof RangeError) return { ok: false, mensagem: erro.message }
@@ -36,6 +38,7 @@ export async function criarContaCentral(_: ResultadoConta, form: FormData): Prom
       const chave = form.get('chave')
       if (typeof chave === 'string' && await prisma.fin_conta.findFirst({ where: { workspace_id: workspaceId, chave }, select: { id: true } })) {
         revalidatePath(ROTA)
+        revalidarCentral()
         return { ok: true, mensagem: 'Esta conta já estava cadastrada.', proximaChave: randomUUID() }
       }
     }
@@ -83,6 +86,7 @@ export async function liquidarParcelaCentral(_: ResultadoConta, form: FormData):
     })
     revalidatePath(ROTA)
     revalidatePath('/financeiro/ofx')
+    revalidarCentral()
     if (contaId) revalidatePath('/financeiro/bancos')
     return { ok: true, mensagem: contaId ? 'Baixa e saldo atualizados na Central.' : 'Baixa registrada sem vincular conta bancária.', aviso }
   } catch (erro) {

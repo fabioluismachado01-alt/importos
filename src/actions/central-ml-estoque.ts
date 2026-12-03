@@ -2,6 +2,7 @@
 
 import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import type { Prisma } from '@prisma/client'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia } from '@/lib/central/contas'
@@ -56,6 +57,7 @@ export async function confirmarEstoqueMl(_:ResultadoMlEstoque,form:FormData):Pro
       return gravarPlanoVendas(tx,workspaceId,user.id,novo.plano)
     })
     revalidatePath('/estoque/movimentacoes')
+    revalidarCentral()
     return {ok:true,mensagem:mensagemBaixasGravadas(r.gravadas,r.bloqueadas.length),linhas:r.bloqueadas}
   }catch(e){return falha(e)}
 }

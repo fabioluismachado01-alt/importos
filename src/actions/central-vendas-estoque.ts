@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia } from '@/lib/central/contas'
 import { gravarPlanoVendas, planejarVendas } from '@/lib/central/vendas-estoque-server'
@@ -37,6 +38,7 @@ export async function confirmarVendasEstoque(_:ResultadoVendasEstoque,form:FormD
       return gravarPlanoVendas(tx,workspaceId,user.id,plano)
     })
     revalidatePath('/estoque/movimentacoes')
+    revalidarCentral()
     return {ok:true,mensagem:mensagemBaixasGravadas(gravadas,bloqueadas.length),linhas:bloqueadas}
   } catch(e){return falha(e)}
 }

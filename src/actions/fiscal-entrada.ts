@@ -2,6 +2,7 @@
 
 import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { decodificarXmlNfe, lerPreviaNfe, LIMITE_REGISTRO_NFE, LIMITE_VINCULOS_NFE } from '@/lib/central/nfe-entrada'
@@ -51,6 +52,7 @@ export async function registrarEntradaFiscal(form:FormData):Promise<{ok:boolean;
       return false
     })
     revalidatePath('/fiscal/entrada')
+    revalidarCentral()
     return {ok:true,mensagem:existe?'Este XML já está registrado. Os vínculos anteriores foram mantidos.':'Conferência registrada. Nenhum lançamento foi feito.'}
   }catch(e){
     if(e instanceof RangeError)return {ok:false,mensagem:e.message}

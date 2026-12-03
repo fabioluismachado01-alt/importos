@@ -2,6 +2,7 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, dateSql, hojeBrasilia, lerDataInformada, type ResultadoConta } from '@/lib/central/contas'
 import { lerMovimentoEstoque } from '@/lib/central/estoque'
@@ -32,6 +33,7 @@ export async function registrarMovimentoEstoque(_: ResultadoConta, form: FormDat
       return false
     })
     revalidatePath(ROTA)
+    revalidarCentral()
     return { ok: true, mensagem: repetido ? 'Movimento já registrado.' : 'Movimento registrado na Central.', proximaChave: randomUUID() }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }

@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { dateSql } from '@/lib/central/contas'
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { lerCadastroMentoria,lerAulaMentoria,lerVendaMentoria,proximaAula,LIMITE_AULAS_MENTORIA } from '@/lib/central/mentorias'
 import { colunaAnotacoesMentoriaAusente,donoMentorias,mentoriasHabilitadas,recebiveisMentoriaHabilitados,tabelaVendaMentoriaAusente } from '@/lib/central/mentorias-server'
@@ -21,6 +22,7 @@ export async function cadastrarMentoria(_estado:Estado,form:FormData):Promise<Es
   })
   if(!ok)return bloqueado
   revalidatePath('/mentorias')
+  revalidarCentral()
   return {ok:true,mensagem:'Aluno cadastrado.'}
  }catch{return {ok:false,mensagem:'Não foi possível confirmar o cadastro. Confira a lista antes de tentar novamente.'}}
 }
@@ -50,6 +52,7 @@ export async function registrarAulaMentoria(_estado:Estado,form:FormData):Promis
   if(r==='LIMITE')return {ok:false,mensagem:'A mentoria já tem as '+LIMITE_AULAS_MENTORIA+' aulas registradas. Nenhuma aula foi lançada.'}
   if(r==='INVALIDO')return {ok:false,mensagem:'Confira a data de início do aluno e se o contador mudou antes de registrar.'}
   revalidatePath('/mentorias')
+  revalidarCentral()
   return {ok:true,mensagem:'Aula registrada.'}
  }catch(erro){
   if(colunaAnotacoesMentoriaAusente(erro))return {ok:false,mensagem:'Registro indisponível nesta versão do banco. Nenhuma aula foi lançada.'}
@@ -80,6 +83,7 @@ export async function vincularVendaMentoria(_estado:Estado,form:FormData):Promis
   if(r==='BLOQUEADO')return bloqueado
   if(r==='INVALIDO')return {ok:false,mensagem:'Venda disponível apenas para alunos de mentoria deste espaço.'}
   revalidatePath('/mentorias');revalidatePath('/financeiro/contas');revalidatePath('/financeiro/projecao')
+  revalidarCentral()
   return {ok:true,mensagem:r==='EXISTENTE'?'A venda já está vinculada. Nenhum título foi duplicado.':'Venda lançada no contas a receber. Nenhum movimento bancário foi criado.'}
  }catch(erro){
   if(tabelaVendaMentoriaAusente(erro))return {ok:false,mensagem:'Vínculo indisponível nesta versão do banco. Nenhum título foi lançado.'}

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { revalidarCentral } from '@/lib/revalidar-central'
 import { getAuthContext } from '@/lib/auth'
 import { alertaTabelaFinanceira, hojeBrasilia, type ResultadoConta } from '@/lib/central/contas'
 import { conferirParcelaOfx, hashContaOfx, lerArquivoOfx, lerContaOfx, lerVinculoOfx } from '@/lib/central/confirmar-ofx'
@@ -79,6 +80,7 @@ export async function confirmarConciliacaoOfx(_: ResultadoConta, form: FormData)
     })
     revalidatePath('/financeiro/bancos')
     revalidatePath('/financeiro/contas')
+    revalidarCentral()
     return { ok: true, mensagem: repetida ? 'Esta linha já estava conciliada.' : linha.aprovarDiferenca ? 'Diferença aprovada e linha conciliada. Saldo e parcela atualizados na Central.' : 'Linha conciliada. Saldo e parcela atualizados na Central.', aviso }
   } catch (e) {
     if (e instanceof RangeError) return { ok: false, mensagem: e.message }
