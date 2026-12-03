@@ -10,6 +10,13 @@
 - [ ] Guardar backup autorizado e a versão de aplicação/schema correspondente. Testar restauração isolada com login, contagens, saldos de controle e amostras. Registrar o último ponto recuperável e tempo de recuperação. Backup sem restauração testada não aprova a virada.
 - [ ] Ensaiar retorno: responsável, prazo, como preservar operações do intervalo sem regravá-las e como reativar apenas os fluxos afetados. Não restaurar sobre produção automaticamente. Preservar documentos e registros fiscais.
 
+## Ensaio técnico local antes da conciliação
+
+- [ ] Separe dois bancos locais: **ensaio descartável** para o esquema e **cópia restaurada isolada** para leitura. Confirme host e nome dos dois por um canal privado. Não aponte nenhum comando para produção, nem para o único backup.
+- [ ] Com `ENSAIO_DB_URL` apontando **só** para o banco descartável, rode `bash scripts/central/ensaio-sql-local.sh`. O script apaga e recria o esquema `public`; não o use no banco restaurado. Guarde o commit ensaiado, a aplicação dos SQLs nas duas rodadas e a confirmação de diff vazio do Prisma. Esse diff não substitui os testes das restrições SQL.
+- [ ] Com `CONFERIR_DB_URL` apontando para a cópia restaurada local, execute `TZ=America/Sao_Paulo npx tsx scripts/central/conferir-numeros.ts --ate 2027-01-31 --dias 30 --saida /caminho/privado/conferencia-jan.json`. Compare as evidências com os mesmos parâmetros, fuso e recorte. O JSON contém resultados da base, então não deve ser versionado nem colocado em logs compartilhados. Essa rotina cobre KPIs gravados, receita por canal, Curva ABC e CMV dos pedidos ML. O parâmetro de dias define a janela móvel da Curva ABC, não a competência do fechamento. A rotina não substitui a conciliação por documento, PEPS, recebíveis ou estoque físico.
+- [ ] Guarde evidências do ensaio fictício separadas do aceite operacional. Testes e restauração simulada não autorizam a virada.
+
 ## Conciliar por linha e comprovar os totais
 
 Registro mínimo de exceção: **área | ID mascarado | origem | valor/quantidade Tiny | valor/quantidade Central | diferença | motivo comprovado | evidência privada | responsável | situação**. Não esconder diferenças em “outros” nem aceitar ajuste sem origem. Totais iguais, sozinhos, não descartam duplicidades.

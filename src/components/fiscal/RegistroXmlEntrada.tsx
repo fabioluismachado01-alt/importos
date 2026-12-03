@@ -2,7 +2,10 @@
 
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ClipboardCheck } from 'lucide-react'
+import { ClipboardCheck, Download } from 'lucide-react'
+import { Nome, Numero, Valor, usePrivacidade } from '@/components/privacidade/Privacidade'
+import { ocultaNome, ocultaTudo } from '@/lib/privacidade'
+import { resumirHistoricoFiscalCsv } from '@/lib/central/fiscal-historico-resumo'
 import { lerVinculosEntradaFiscal, registrarEntradaFiscal } from '@/actions/fiscal-entrada'
 import { conferirRegistroFiscal, normalizarSkuFiscal, type ContextoRegistroFiscal, type VinculoFiscal } from '@/lib/central/fiscal-registro'
 import { LIMITE_REGISTRO_NFE, type PreviaNfeEntrada } from '@/lib/central/nfe-entrada'
@@ -14,6 +17,7 @@ const botao='rounded-xl bg-marinho px-4 py-2.5 text-sm font-semibold text-white 
 
 export function RegistroXmlEntrada({nota,arquivo,contexto}:{nota:PreviaNfeEntrada;arquivo:File;contexto:ContextoRegistroFiscal}){
   const router=useRouter()
+  const privado=ocultaNome(usePrivacidade().nivel)
   const lista=useId()
   const [vinculos,setVinculos]=useState<Record<number,string>>({})
   const [enviando,setEnviando]=useState(false)
@@ -34,7 +38,7 @@ export function RegistroXmlEntrada({nota,arquivo,contexto}:{nota:PreviaNfeEntrad
   const confirmados=nota.itens.filter(i=>skus.get(normalizarSkuFiscal(vinculos[i.numero]??''))).length
   const encerrado=resultado?.ok===true
   async function registrar(){
-    if(impedimento||confirmados!==nota.itens.length||enviando||encerrado)return
+    if(privado||impedimento||confirmados!==nota.itens.length||enviando||encerrado)return
     setEnviando(true)
     setResultado(null)
     try{
@@ -54,8 +58,8 @@ export function RegistroXmlEntrada({nota,arquivo,contexto}:{nota:PreviaNfeEntrad
       <span className="rounded-full bg-ouro-claro px-3 py-1 text-xs font-semibold text-marinho">Registro interno</span>
     </div>
     <p className="text-sm text-[#3B4656]">O registro guarda os dados conferidos e os SKUs vinculados. Não é escrituração, não consulta a SEFAZ e não movimenta estoque nem contas a pagar.</p>
-    {contexto.empresa&&<p className="break-words rounded-xl bg-[#F6F3EC] p-3 text-sm text-marinho"><strong>Empresa cadastrada:</strong> {contexto.empresa.nome}{!impedimento&&' · CNPJ do destinatário confere'}</p>}
-    {impedimento?<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{impedimento}</p>:<>
+    {contexto.empresa&&<p className="break-words rounded-xl bg-[#F6F3EC] p-3 text-sm text-marinho"><strong>Empresa cadastrada:</strong> <Nome>{contexto.empresa.nome}</Nome>{!impedimento&&' · CNPJ do destinatário confere'}</p>}
+    {privado?<p role="status" className="rounded-xl bg-[#F6F3EC] p-3 text-sm text-marinho">Nomes e identificadores estão ocultos. Para conferir os vínculos e registrar, deixe o modo de privacidade em “Tudo visível”.</p>:impedimento?<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{impedimento}</p>:<>
       <p className="text-sm font-semibold text-marinho">{confirmados} de {nota.itens.length} itens com SKU válido</p>
       <datalist id={lista}>{[...skus.values()].map(p=>p&&<option key={p.sku} value={p.sku} label={p.nome}/>)}</datalist>
       <form onSubmit={e=>{e.preventDefault();void registrar()}} className="space-y-3">
@@ -86,7 +90,7 @@ export function RegistroXmlEntrada({nota,arquivo,contexto}:{nota:PreviaNfeEntrad
         </button>
       </form>
     </>}
-    {resultado&&<p role={resultado.ok?'status':'alert'} className={'rounded-xl p-3 text-sm font-semibold '+(resultado.ok?'bg-emerald-50 text-emerald-900':'bg-red-50 text-red-800')}>{resultado.mensagem}</p>}
+    {!privado&&resultado&&<p role={resultado.ok?'status':'alert'} className={'rounded-xl p-3 text-sm font-semibold '+(resultado.ok?'bg-emerald-50 text-emerald-900':'bg-red-50 text-red-800')}>{resultado.mensagem}</p>}
   </section>
 }
 
@@ -112,18 +116,40 @@ function Detalhes({id}:{id:string}){
   </div>
 }
 
+function baixarResumo(registros:ContextoRegistroFiscal['registros']){
+  const arquivo=new Blob(['\uFEFF',resumirHistoricoFiscalCsv(registros)],{type:'text/csv;charset=utf-8'})
+  const url=URL.createObjectURL(arquivo)
+  const link=document.createElement('a')
+  link.href=url
+  link.download='resumo-conferencias-fiscais.csv'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
 export function HistoricoXmlEntrada({registros}:{registros:ContextoRegistroFiscal['registros']}){
+  const {nivel}=usePrivacidade()
+  const privado=ocultaNome(nivel)
+  const tudoOculto=ocultaTudo(nivel)
   return <section className={card} aria-label="Últimos registros fiscais">
-    <h2 className="text-xl font-bold text-marinho">Últimas conferências</h2>
-    <p className="text-xs text-[#5B6472]">Até 15 registros internos, do mais recente ao mais antigo.</p>
-    {registros.length?<ul className="divide-y divide-slate-200">{registros.map(r=><li className="py-3" key={r.id}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="min-w-0 break-words text-sm font-semibold text-marinho">NF-e {Number(r.numero)} · {r.emitente}</p>
-        <span className="rounded-full bg-[#F6F3EC] px-2 py-1 text-xs text-marinho">{r.ambiente==='2'?'Homologação':'Produção indicada no XML'}</span>
-      </div>
-      <p className="mt-1 text-xs text-[#5B6472]">Registrada em {dataHora.format(new Date(r.criadoEm))} · Série {Number(r.serie)} · {r.quantidadeItens} {r.quantidadeItens===1?'item':'itens'} · {moeda(r.totalCentavos)}</p>
-      <p className="mt-1 break-all font-mono text-xs text-[#3B4656]">{r.chave}</p>
-      <Detalhes id={r.id}/>
-    </li>)}</ul>:<p className="text-sm text-[#3B4656]">Nenhuma conferência registrada.</p>}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-xl font-bold text-marinho">Últimas conferências</h2>
+      {!tudoOculto&&registros.length>0&&<button type="button" className={botao+' flex items-center gap-2'} onClick={()=>baixarResumo(registros)}>
+        <Download size={16} aria-hidden/> Baixar resumo sem identificadores
+      </button>}
+    </div>
+    {tudoOculto?<p className="text-sm text-[#3B4656]">O histórico fica oculto neste nível de privacidade.</p>:<>
+      <p className="text-xs text-[#5B6472]">Até 15 registros internos, do mais recente ao mais antigo. O CSV reúne apenas o total de conferências por mês e ambiente.</p>
+      {registros.length?<ul className="divide-y divide-slate-200">{registros.map(r=><li className="py-3" key={r.id}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <p className="min-w-0 break-words text-sm font-semibold text-marinho">NF-e <Nome>{Number(r.numero)}</Nome> · <Nome>{r.emitente}</Nome></p>
+          <span className="rounded-full bg-[#F6F3EC] px-2 py-1 text-xs text-marinho">{r.ambiente==='2'?'Homologação':'Produção indicada no XML'}</span>
+        </div>
+        <p className="mt-1 text-xs text-[#5B6472]">Registrada em {dataHora.format(new Date(r.criadoEm))} · Série <Nome>{Number(r.serie)}</Nome> · <Numero>{r.quantidadeItens}</Numero> {r.quantidadeItens===1?'item':'itens'} · <Valor>{moeda(r.totalCentavos)}</Valor></p>
+        <p className="mt-1 break-all font-mono text-xs text-[#3B4656]"><Nome>{r.chave}</Nome></p>
+        {!privado&&<Detalhes id={r.id}/>}
+      </li>)}</ul>:<p className="text-sm text-[#3B4656]">Nenhuma conferência registrada.</p>}
+    </>}
   </section>
 }

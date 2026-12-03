@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { criarContaCentral, liquidarParcelaCentral } from '@/actions/central-contas'
+import { criarContaCentral, liquidarParcelaCentral, reabrirParcelaSemContaCentral } from '@/actions/central-contas'
 import type { ResultadoConta } from '@/lib/central/contas'
 
 const inicial: ResultadoConta = { ok: false, mensagem: '' }
@@ -65,6 +65,25 @@ export function BaixarParcela({ id, tipo, bancos, hoje }: { id: string; tipo: 'P
       </button>
       {estado.mensagem && !estado.ok && <p role="alert" className="mt-1 text-xs text-red-800">{estado.mensagem}</p>}
       {estado.aviso && <p role="alert" className="mt-1 text-xs font-semibold text-amber-900">{estado.aviso}</p>}
+    </form>
+  )
+}
+
+export function ReabrirParcelaSemConta({ id, data, versao }: { id: string; data: string; versao: number }) {
+  const [estado, acao, carregando] = useActionState(reabrirParcelaSemContaCentral, inicial)
+  return (
+    <form action={acao} aria-label="Reabrir baixa sem conta">
+      <input name="parcela" value={id} type="hidden" />
+      <input name="liquidada_em" value={data} type="hidden" />
+      <input name="versao" value={versao} type="hidden" />
+      <p className="mb-2 text-xs text-[#3B4656]">A parcela volta a ficar em aberto. Nenhum saldo bancário será alterado.</p>
+      <label className="mb-2 block text-xs font-semibold text-[#3B4656]">Motivo da reabertura
+        <input className={campo} name="motivo" required minLength={3} maxLength={120} />
+      </label>
+      <button type="submit" disabled={carregando} className="min-h-11 rounded-lg border border-[#8A8270] px-2 text-sm font-semibold text-marinho hover:bg-slate-50 disabled:opacity-50">
+        {carregando ? 'Reabrindo…' : 'Confirmar reabertura'}
+      </button>
+      {estado.mensagem && <p role={estado.ok ? 'status' : 'alert'} className={estado.ok ? 'mt-1 text-xs text-emerald-800' : 'mt-1 text-xs text-red-800'}>{estado.mensagem}</p>}
     </form>
   )
 }

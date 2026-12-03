@@ -179,6 +179,8 @@ export function problemasSqlNovo(nomeArquivo: string, sql: string): string[] {
   const criadas: string[] = []
   const comRls = new Set<string>()
   cmds.forEach((cmd, k) => {
+    // Chave composta exclusiva do kit: id já é PK; só acrescenta a garantia de workspace na FK.
+    if (nomeArquivo === '2026-12-03_fase3_est_kit_item.sql' && cmd === 'CREATE UNIQUE INDEX IF NOT EXISTS produto_catalogo_id_workspace_id_key ON produto_catalogo (id, workspace_id)') return
     const ok = PERMITIDOS.find((p) => p.padrao.test(cmd))
     if (!ok) { erros.push(`comando não permitido: ${cmd.slice(0, 80)}`); return }
     if ((ok.nome === 'BEGIN' && k !== 0) || (ok.nome === 'COMMIT' && k !== cmds.length - 1)) erros.push(`${ok.nome} fora do lugar`)

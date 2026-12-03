@@ -80,7 +80,10 @@ model workspace {
   fretes_historico         frete_historico[]
   fin_contas               fin_conta[]
   fin_caixas               fin_caixa[]
+  fin_plano_contas         fin_plano_conta[]
   est_movimentos           est_movimento[]
+  est_locais               est_local[]
+  est_sku_aliases          est_sku_alias[]
   fis_entradas             fis_entrada_registro[]
   men_alunos               men_aluno[]
 }
@@ -679,7 +682,12 @@ model produto_catalogo {
 
   est_movimentos est_movimento[]
   est_lotes est_lote[]
+  est_sku_aliases est_sku_alias[]
 
+  est_kit_componentes est_kit_item[] @relation("EstKitPai")
+  est_kits_integrados est_kit_item[] @relation("EstKitComponente")
+
+  @@unique([id, workspace_id])
   @@index([workspace_id])
 }
 
@@ -1010,10 +1018,27 @@ model fin_parcela {
 
   movimentos   fin_movimento_caixa[]
   conciliacoes fin_conciliacao_ofx[]
+  reaberturas  fin_parcela_reabertura[]
 
   @@unique([id, workspace_id])
   @@unique([conta_id, numero])
   @@index([workspace_id, liquidada_em, vencimento])
+}
+
+// Trilha de reabertura de baixa sem conta. Não é um movimento bancário.
+model fin_parcela_reabertura {
+  id                 String   @id @default(cuid())
+  workspace_id       String
+  parcela_id         String
+  versao             Int
+  liquidada_em_antes DateTime @db.Date
+  motivo             String   @db.VarChar(120)
+  registrado_por     String
+  created_at         DateTime @default(now())
+
+  parcela fin_parcela @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([parcela_id, workspace_id, versao])
 }
 
 model fin_caixa {
@@ -1084,12 +1109,47 @@ model fin_movimento_caixa {
   parcela fin_parcela? @relation(fields: [parcela_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   estorno_de fin_movimento_caixa? @relation("FinMovEstorno", fields: [estorno_de_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   estorno    fin_movimento_caixa? @relation("FinMovEstorno")
+  classificacao fin_classificacao_caixa?
 
   @@unique([id, workspace_id])
   @@unique([workspace_id, chave])
   @@unique([estorno_de_id, workspace_id])
   @@index([workspace_id, conta_id])
+  @@index([workspace_id, data, id])
   @@index([parcela_id, workspace_id])
+}
+
+// Códigos fornecidos pela contabilidade; nenhum código é presumido pelo ERP.
+model fin_plano_conta {
+  id           String @id @default(cuid())
+  workspace_id String
+  codigo        String @db.VarChar(32)
+  nome          String @db.VarChar(120)
+  created_at    DateTime @default(now())
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  debitos   fin_classificacao_caixa[] @relation("FinPlanoDebito")
+  creditos  fin_classificacao_caixa[] @relation("FinPlanoCredito")
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, codigo])
+}
+
+model fin_classificacao_caixa {
+  movimento_id    String
+  workspace_id    String
+  debito_id       String
+  credito_id      String
+  classificado_por String
+  updated_at      DateTime @updatedAt
+
+  movimento fin_movimento_caixa @relation(fields: [movimento_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  debito     fin_plano_conta @relation("FinPlanoDebito", fields: [debito_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  credito    fin_plano_conta @relation("FinPlanoCredito", fields: [credito_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([movimento_id, workspace_id])
+  @@index([debito_id, workspace_id])
+  @@index([credito_id, workspace_id])
 }
 
 model fin_conciliacao_ofx {
@@ -1258,4 +1318,54 @@ model men_venda {
   conta fin_conta @relation(fields: [conta_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
   @@id([aluno_id, workspace_id])
   @@unique([conta_id, workspace_id])
+}
+
+
+// Cadastro de locais; nesta etapa não muda a origem de nenhum saldo ou movimento.
+model est_local {
+  id           String   @id @default(cuid())
+  workspace_id String
+  codigo       String   @db.VarChar(32)
+  nome         String   @db.VarChar(120)
+  tipo         String
+  ativo        Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id, workspace_id])
+  @@unique([workspace_id, codigo])
+  @@index([workspace_id, tipo, ativo])
+}
+
+
+// Apelidos exatos por canal para orientar a revisão do CSV, sem autorizar baixa.
+model est_sku_alias {
+  id           String   @id @default(cuid())
+  workspace_id String
+  produto_id   String
+  canal        String
+  alias        String   @db.VarChar(100)
+  created_at   DateTime @default(now())
+
+  workspace workspace        @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  produto   produto_catalogo @relation(fields: [produto_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([workspace_id, canal, alias])
+  @@index([produto_id])
+}
+
+// Composição do catálogo. Não movimenta estoque nem contabiliza CMV.
+model est_kit_item {
+  workspace_id  String
+  kit_id        String
+  componente_id String
+  quantidade    Int
+
+  kit        produto_catalogo @relation("EstKitPai", fields: [kit_id, workspace_id], references: [id, workspace_id], onDelete: Cascade, onUpdate: Cascade)
+  componente produto_catalogo @relation("EstKitComponente", fields: [componente_id, workspace_id], references: [id, workspace_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([workspace_id, kit_id, componente_id])
+  @@index([workspace_id, componente_id])
 }

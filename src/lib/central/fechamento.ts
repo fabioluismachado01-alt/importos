@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import type { ContaContabil } from './plano-contas'
 
 export const ABAS_FECHAMENTO = [
   'Identificação', 'Fluxo Financeiro', 'Resumo do Mês', 'Banco Inter', 'Banco Bradesco',
@@ -8,6 +9,7 @@ export const ABAS_FECHAMENTO = [
 export type BancoFechamento = { id: string; nome: string; banco: string; tipo: string }
 export type LinhaFechamento = {
   contaId: string; data: string; centavos: bigint; tipo: string; descricao: string; contraparte?: string;
+  contasContabeis?: { debito: ContaContabil; credito: ContaContabil } | null;
 }
 
 export function competenciaFechamento(valor: string | null) {
@@ -32,7 +34,7 @@ function add(w: XLSX.WorkBook, nome: string, linhas: (string | number)[][], widt
   XLSX.utils.book_append_sheet(w, ws, nome)
 }
 
-export function criarRascunhoAgilize(competencia: string, contas: BancoFechamento[], linhas: LinhaFechamento[]) {
+export function criarRascunhoAgilize(competencia: string, contas: BancoFechamento[], linhas: LinhaFechamento[], plano: ContaContabil[] = []) {
   const w = XLSX.utils.book_new()
   const porConta = new Map<string, LinhaFechamento[]>()
   for (const l of linhas) {
@@ -42,10 +44,12 @@ export function criarRascunhoAgilize(competencia: string, contas: BancoFechament
   }
   const soma = (ls: LinhaFechamento[], direcao: number) => ls.reduce((acc, l) =>
     (direcao > 0 ? l.centavos > BigInt(0) : l.centavos < BigInt(0)) ? acc + l.centavos : acc, BigInt(0))
+  const naoClassificados = linhas.filter(l => l.tipo !== 'Transferência interna' && !l.contasContabeis).length
   const ordem = [...linhas].sort((a, b) => a.data.localeCompare(b.data))
   add(w, ABAS_FECHAMENTO[0], [
     ['RASCUNHO — NÃO ENVIAR SEM CONFERÊNCIA'], ['Competência', competencia],
     ['Origem', 'Movimentos registrados na Central do Importador'],
+    ['Movimentos sem classificação (exceto transferências internas)', naoClassificados],
     ['Pendências', 'Bater com o Tiny e extratos oficiais; completar cartões, taxas, estoque e documentos'],
   ], [22, 84])
   add(w, ABAS_FECHAMENTO[1], [
@@ -68,7 +72,8 @@ export function criarRascunhoAgilize(competencia: string, contas: BancoFechament
   const nomes = new Map(contas.map(c => [c.id, c.nome]))
   const movimento = (l: LinhaFechamento) => [
     l.data, l.descricao, l.centavos < BigInt(0) ? 'D' : 'C', reais(l.centavos < BigInt(0) ? -l.centavos : l.centavos),
-    '', '', l.tipo, l.contraparte ?? '', '', '', '', 'Conta na Central: ' + (nomes.get(l.contaId) ?? 'Não identificada'),
+    l.contasContabeis?.debito.codigo ?? '', l.contasContabeis?.credito.codigo ?? '', l.tipo, l.contraparte ?? '', '', '', '',
+    'Conta na Central: ' + (nomes.get(l.contaId) ?? 'Não identificada') + (l.tipo !== 'Transferência interna' && !l.contasContabeis ? ' · Classificação pendente' : ''),
   ]
   const larguras = [15, 42, 7, 17, 18, 18, 22, 30, 18, 18, 18, 46]
   add(w, ABAS_FECHAMENTO[3], [detalhe, ...ordem.filter(l => inter.has(l.contaId)).map(movimento)], larguras)
@@ -77,7 +82,7 @@ export function criarRascunhoAgilize(competencia: string, contas: BancoFechament
   add(w, ABAS_FECHAMENTO[6], [['Pendente: anexar e classificar a fatura do cartão.']], [72])
   add(w, ABAS_FECHAMENTO[7], [['Pendente: conferir o relatório de tarifas e as notas fiscais de serviço.']], [88])
   add(w, ABAS_FECHAMENTO[8], [['Pendente: anexar o extrato e separar aplicações, resgates e rendimentos.']], [88])
-  add(w, ABAS_FECHAMENTO[9], [['Código', 'Descrição da conta', 'Situação'], ['', 'Plano de contas a validar com a contabilidade', 'Pendente']], [20, 60, 26])
+  add(w, ABAS_FECHAMENTO[9], [['Código', 'Descrição da conta', 'Situação'], ...(plano.length ? plano.map(c => [c.codigo, c.nome, 'Informado na Central']) : [['', 'Plano de contas a validar com a contabilidade', 'Pendente']])], [20, 60, 26])
   add(w, 'Investimentos e outras contas', [detalhe, ...ordem.filter(l => !inter.has(l.contaId) && !bradesco.has(l.contaId)).map(movimento)], larguras)
   return w
 }

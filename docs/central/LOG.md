@@ -104,3 +104,14 @@ Pendências da arquitetura (próxima rodada, não implementadas aqui):
 - A animação das barras marca somente as barras presentes no primeiro quadro, não as inseridas depois; a contagem, as barras e a animação do esqueleto respeitam a preferência de movimento reduzido.
 - Checagens em ambiente descartável: `tsc --noEmit` verde, Vitest **342/342 em 58 arquivos**, `next build` verde, e ensaio dos **17 SQLs** duas vezes com diferença vazia no Prisma. Revisão independente sem bloqueio para PR.
 - Produção não alterada. A janela de operação paralela com o Tiny, o backup externo verificado, a aplicação controlada das migrações e a homologação fiscal não são parte do fechamento visual.
+
+## 03/12/2026 · Rodada em lote após a 1B
+- Financeiro: plano de contas por espaço de trabalho. O dono cadastra os códigos informados pela contabilidade, escolhe débito e crédito por movimento e exporta o rascunho mensal com as classificações. Não há códigos Agilize presumidos ou envio automático. Estornos usam classificação invertida; transferências internas mantêm o tratamento anterior. Nenhum valor bancário é modificado pela classificação.
+- Financeiro: parcela marcada como baixada sem conta pode ser reaberta com motivo, ator, data anterior e trilha de auditoria. Baixas com vínculo ativo em banco ou OFX continuam protegidas.
+- Estoque: cadastro de locais próprios, Full e outros, sem atribuir saldos, alterar lotes ou mexer no PEPS. Cadastrar um local não movimenta estoque.
+- Estoque: apelidos de SKU por canal sugerem o SKU vigente no CSV quando não há correspondência primária; a linha continua bloqueada até corrigir o arquivo e refazer a prévia.
+- R-15: log de desenvolvimento deixou de ser versionado. Fase 8: passos separados para ensaio de esquema e conferência somente leitura.
+- Alterações de banco são apenas aditivas e foram preparadas para ambiente descartável. Não aplicar em produção por agente. A entrega desta rodada deve usar um único PR e um único deploy de prévia; não promover ao domínio oficial sem verificação das dependências de produção.
+- Fiscal de Entrada: prévia, cobrança, simulação e histórico usam a privacidade da 1B. O histórico oferece resumo CSV agregado por mês de Brasília e ambiente, sem chaves, valores, nomes, CNPJ ou SKU. Se só a tabela de registro estiver ausente, a prévia local continua disponível. Nenhum serviço fiscal foi chamado.
+- Fase 5: conferência em lote de XMLs de saída e CSV de pedidos por marketplace no navegador. Pendências não geram baixa, emissão, importação automática ou comunicação externa.
+- Estoque: composição de kits no catálogo, com quantidades editáveis por componente e validação contra aninhamento, produto inativo e cruzamento de espaços. Não expande baixas, não estima disponibilidade e não altera saldo, lote ou PEPS.

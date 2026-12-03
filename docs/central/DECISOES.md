@@ -14,4 +14,5 @@
 | 02/12/2026 | Modo privacidade vale também no Financeiro (valores e nomes de clientes ocultos) | Diretor |
 | 02/12/2026 | Fase 1 troca manifest.json e o --primary teal do globals.css pela identidade marinho/ouro e pelos ícones de public/brand | Diretor |
 | 03/12/2026 | Integração Notaas só com homologação: nenhum código chama o endpoint de emissão (nem com `dryRun`, que é a rota de emissão real). `src/lib/central/nota-dry-run.ts` removido; teste `central-sem-emissao-real` barra a volta. Emissão real continua sendo limite do Fábio | Diretor (achado do Revisor) |
+| 03/12/2026 | Kit usa um SKU ativo já cadastrado e quantidades inteiras por componente; sem kits aninhados ou baixa automática nesta etapa. A composição não altera o PEPS. | Desenvolvimento |
 | pendente | Nome final e destino do site importos.com.br (caminhos A/B/C em MARCA.md) | Fábio |

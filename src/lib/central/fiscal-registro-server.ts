@@ -16,6 +16,18 @@ export async function membroFiscal(db:Prisma.TransactionClient, workspaceId:stri
   return !!membro?.workspace.ativo&&podeRegistrarFiscal(membro.role)
 }
 
+// Trate apenas a ausência da tabela de histórico, no ponto onde ela é consultada.
+function tabelaRegistroAusente(erro:unknown) {
+  if (!erro || typeof erro!=='object' || !('code' in erro) || erro.code!=='P2021') return false
+  const meta='meta' in erro ? erro.meta : null
+  if (!meta || typeof meta!=='object') return false
+  const tabela='table' in meta ? meta.table : null
+  if (typeof tabela==='string' && tabela!=='(not available)') {
+    return tabela.replaceAll('"','').split('.').at(-1)==='fis_entrada_registro'
+  }
+  return 'modelName' in meta && meta.modelName==='fis_entrada_registro'
+}
+
 export async function carregarRegistroFiscal(workspaceId:string,userId:string):Promise<ContextoRegistroFiscal|null> {
   if(!registroFiscalHabilitado()||!await membroFiscal(prisma,workspaceId,userId))return null
   const [empresa,produtos,registros]=await Promise.all([
@@ -24,8 +36,12 @@ export async function carregarRegistroFiscal(workspaceId:string,userId:string):P
       select:selectProdutoFiscal,orderBy:[{sku_interno:'asc'},{id:'asc'}],take:LIMITE_CATALOGO_FISCAL}),
     prisma.fis_entrada_registro.findMany({where:{workspace_id:workspaceId},orderBy:[{created_at:'desc'},{id:'desc'}],take:15,
       select:{id:true,chave:true,numero:true,serie:true,ambiente:true,emissao:true,emitente:true,created_at:true,
-        quantidade_itens:true,total_centavos:true}}),
+        quantidade_itens:true,total_centavos:true}}).catch((erro:unknown)=>{
+          if(tabelaRegistroAusente(erro))return null
+          throw erro
+        }),
   ])
+  if(registros===null)return null
   return {
     empresa:empresa?{nome:empresa.razao_social,cnpj:empresa.cnpj}:null,produtos,
     registros:registros.map(r=>({
