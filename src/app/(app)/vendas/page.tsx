@@ -83,12 +83,11 @@ export default function VendasPage() {
           <div key={mkt.id}>
             {mkt.status === 'ativo' ? (
               <Link href={mkt.href!}>
-                <Card className="border-0 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer h-full"
-                  style={{ background: mkt.bg, borderTop: `3px solid ${mkt.cor}` }}>
+                <Card className="h-full cursor-pointer rounded-[14px] border border-[#E7E1D2] bg-white shadow-none transition-[border-color,box-shadow] duration-150 hover:border-[#C9A227] hover:shadow-sm">
                   <CardContent className="p-5">
                     <div className="flex items-start justify-between mb-3">
                       <MarketplaceLogo id={mkt.id} size={40} className="shadow-sm" />
-                      <span className="flex items-center gap-1 text-[10px] font-black text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
+                      <span className="flex items-center gap-1 rounded-full bg-[#EFE9DA] px-2 py-0.5 text-[11px] font-semibold text-[#3B4656]">
                         <CheckCircle2 className="w-3 h-3" /> Disponível
                       </span>
                     </div>
@@ -97,11 +96,11 @@ export default function VendasPage() {
                     <div className="space-y-1">
                       {mkt.recursos.map(r => (
                         <p key={r} className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                          <span className="text-emerald-500">✓</span> {r}
+                          <span className="text-[#7A5E0C]" aria-hidden="true">✓</span> {r}
                         </p>
                       ))}
                     </div>
-                    <div className="mt-4 text-xs font-black text-emerald-600">
+                    <div className="mt-4 text-xs font-bold text-[#0B1F3A] underline-offset-2 group-hover:underline">
                       Importar relatório →
                     </div>
                   </CardContent>
@@ -109,7 +108,7 @@ export default function VendasPage() {
               </Link>
             ) : (
               <Card className="border-0 shadow-sm h-full opacity-70"
-                style={{ borderTop: `3px solid ${mkt.cor}40` }}>
+                >
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between mb-3">
                     <MarketplaceLogo id={mkt.id} size={40} className="opacity-60" />
@@ -148,7 +147,7 @@ export default function VendasPage() {
               { n: '4', t: 'Confirme', d: 'Visualize o preview completo antes de salvar. As análises ficam disponíveis no histórico' },
             ].map(s => (
               <div key={s.n} className="flex gap-2.5">
-                <div className="w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-[10px] font-black shrink-0 mt-0.5">
+                <div className="num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B1F3A] text-[11px] font-bold text-[#C9A227]">
                   {s.n}
                 </div>
                 <div>

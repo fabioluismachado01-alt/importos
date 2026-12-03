@@ -8,7 +8,7 @@ const atalhos = [
 ] as const
 
 export function RadarEtapas() {
-  return <section aria-labelledby="radar-etapas-titulo" className="rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
+  return <section aria-labelledby="radar-etapas-titulo" className="rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-5">
     <h2 id="radar-etapas-titulo" className="font-bold text-marinho">Atalhos operacionais</h2>
     <ul className="mt-3 grid gap-2 md:grid-cols-3">{atalhos.map(({href,titulo,descricao,Icon})=><li key={href} className="min-w-0">
       <Link href={href} className="flex h-full min-w-0 items-center gap-3 rounded-xl border border-[#E7E1D2] p-3 text-marinho hover:border-ouro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marinho">

@@ -21,7 +21,7 @@ export async function RadarMentorias(){
   throw e
  })
  if(!registros)return null
- return <section aria-label="Radar de Mentorias" className="space-y-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 sm:p-5">
+ return <section aria-label="Radar de Mentorias" className="space-y-3 rounded-[14px] border border-[#E7E1D2] bg-white p-4 sm:p-5">
   <div className="flex flex-wrap items-center justify-between gap-2">
    <h2 className="flex items-center gap-2 font-bold text-marinho"><GraduationCap size={21} aria-hidden/> Radar de Mentorias</h2>
    <Link className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-marinho" href="/mentorias">Ver Mentorias</Link>

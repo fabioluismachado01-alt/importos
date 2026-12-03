@@ -25,10 +25,10 @@ function brl(v: number) {
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
 const FERRAMENTAS = [
-  { href: '/ferramentas/precificacao', label: 'Calculadora de Precificação', desc: 'Margens e ROAS nos 5 canais',         Icon: Tag,      accent: '#10b981' },
-  { href: '/ferramentas/landed-cost',  label: 'Simulador de Custos', desc: 'Custo de desembarque por modalidade', Icon: Ship,     accent: '#3b82f6' },
-  { href: '/ferramentas/rateio',       label: 'Rateio de Lote', desc: 'Custo real por unidade do lote',      Icon: Sigma,    accent: '#f59e0b' },
-  { href: '/ferramentas/documentacao', label: 'Documentação',   desc: 'PI, CI, PL e Shipping Mark',          Icon: FileText, accent: '#8b5cf6' },
+  { href: '/ferramentas/precificacao', label: 'Calculadora de Precificação', desc: 'Margens e ROAS nos 5 canais',         Icon: Tag,      accent: '#C9A227' },
+  { href: '/ferramentas/landed-cost',  label: 'Simulador de Custos', desc: 'Custo de desembarque por modalidade', Icon: Ship,     accent: '#C9A227' },
+  { href: '/ferramentas/rateio',       label: 'Rateio de Lote', desc: 'Custo real por unidade do lote',      Icon: Sigma,    accent: '#C9A227' },
+  { href: '/ferramentas/documentacao', label: 'Documentação',   desc: 'PI, CI, PL e Shipping Mark',          Icon: FileText, accent: '#C9A227' },
 ]
 
 export default async function DashboardPage() {
@@ -94,9 +94,9 @@ export default async function DashboardPage() {
   }
 
   const dasConfig = {
-    PENDENTE: { label: 'Pendente',  Icon: Clock,         color: 'text-amber-600',  bg: 'bg-amber-50',  border: 'border-amber-200' },
-    PAGO:     { label: 'Pago',      Icon: CheckCircle2,  color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-    VENCIDO:  { label: 'Vencido',   Icon: AlertCircle,   color: 'text-red-600',    bg: 'bg-red-50',    border: 'border-red-200' },
+    PENDENTE: { label: 'Pendente',  Icon: Clock,         selo: 'bg-[#FFF2DC] text-[#9A5B00]' },
+    PAGO:     { label: 'Pago',      Icon: CheckCircle2,  selo: 'bg-[#E7F4EC] text-[#1F7A4D]' },
+    VENCIDO:  { label: 'Vencido',   Icon: AlertCircle,   selo: 'bg-[#FDECEA] text-[#B42318]' },
   }
   const dasStyle = dasConfig[dasStatus as keyof typeof dasConfig] ?? dasConfig.PENDENTE
   const DasIcon  = dasStyle.Icon
@@ -131,36 +131,36 @@ export default async function DashboardPage() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 [&>*]:min-w-0">
           {/* Receita */}
-          <div className="rounded-xl p-3 sm:p-4 bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-900/20">
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><TrendingUp className="w-3.5 h-3.5 text-white" /></span>
-              <p className="text-[9px] font-black text-white/80 uppercase tracking-widest">Receita bruta</p>
+              <span className="w-7 h-7 rounded-lg bg-ouro/15 flex items-center justify-center" aria-hidden="true"><TrendingUp className="w-3.5 h-3.5 text-ouro" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Receita bruta</p>
             </div>
             <p className="kpi-valor num font-black text-white"><Dinheiro valor={receitaMes} /></p>
-            <p className="text-[10px] text-white/70 mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Dinheiro valor={receitaAno} compacto="sempre" /> no ano</>}</p>
+            <p className="text-xs text-[#8FA0B8] mt-0.5">{receitaMes === 0 ? 'Sem lançamentos ainda' : <><Dinheiro valor={receitaAno} compacto="sempre" /> no ano</>}</p>
           </div>
 
           {/* Lucro Bruto */}
-          <div className="rounded-xl p-3 sm:p-4 bg-white/5 border border-white/10">
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-sky-400/15 flex items-center justify-center"><BarChart3 className="w-3.5 h-3.5 text-sky-300" /></span>
-              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro bruto</p>
+              <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><BarChart3 className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro bruto</p>
             </div>
             <p className={`kpi-valor num font-black ${lucroMes >= 0 ? 'text-white' : 'text-red-400'}`}><Dinheiro valor={lucroMes} /></p>
-            {receitaMes > 0 && <p className="text-[10px] text-slate-400 mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
+            {receitaMes > 0 && <p className="text-xs text-[#8FA0B8] mt-0.5"><Numero>{((lucroMes / receitaMes) * 100).toFixed(1)}%</Numero> da receita</p>}
           </div>
 
           {/* Lucro Líquido */}
-          <div className="rounded-xl p-3 sm:p-4 bg-white/5 border border-ouro/40">
+          <div className="kpi-cockpit p-3 sm:p-4" data-destaque="">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
-              <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest">Lucro líquido</p>
+              <span className="w-7 h-7 rounded-lg bg-ouro/20 flex items-center justify-center" aria-hidden="true"><DollarSign className="w-3.5 h-3.5 text-ouro" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">Lucro líquido</p>
             </div>
             <p className={`kpi-valor num font-black ${lucroLiq >= 0 ? 'text-ouro' : 'text-red-400'}`}><Dinheiro valor={lucroLiq} /></p>
             {cmvMes > 0 && (() => {
               const roi = (lucroLiq / cmvMes) * 100
               return (
-                <p className={`text-[10px] mt-0.5 font-bold ${roi >= 30 ? 'text-emerald-400' : roi >= 10 ? 'text-amber-300' : 'text-red-400'}`}>
+                <p className={`text-xs mt-0.5 font-semibold ${roi >= 0 ? 'text-[#7FD8A8]' : 'text-[#FF9C8F]'}`}>
                   ROI <Numero>{roi.toFixed(1)}%</Numero> sobre o CMV
                 </p>
               )
@@ -168,20 +168,20 @@ export default async function DashboardPage() {
           </div>
 
           {/* DAS */}
-          <div className={`rounded-xl p-3 sm:p-4 border shadow-sm ${dasStyle.bg} ${dasStyle.border}`}>
+          <div className="kpi-cockpit p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-7 h-7 rounded-lg bg-white/70 flex items-center justify-center"><DasIcon className={`w-3.5 h-3.5 ${dasStyle.color}`} /></span>
-              <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">DAS · Simples</p>
+              <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center" aria-hidden="true"><DasIcon className="w-3.5 h-3.5 text-[#B9C6D8]" /></span>
+              <p className="text-[11px] font-bold text-[#B9C6D8] uppercase tracking-[0.1em]">DAS · Simples</p>
             </div>
-            <p className={`kpi-valor num font-black ${dasStyle.color}`}><Dinheiro valor={dasMes} /></p>
-            <p className={`text-[10px] font-black mt-0.5 uppercase ${dasStyle.color}`}>{dasStyle.label}</p>
+            <p className="kpi-valor num font-black text-white"><Dinheiro valor={dasMes} /></p>
+            <p className="mt-1"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${dasStyle.selo}`}>{dasStyle.label}</span></p>
           </div>
         </div>
       </div>
 
       {/* Integração 6: Radar de Mentorias e Caixa de 30 dias logo abaixo do painel de KPIs */}
       <Suspense fallback={null}><RadarMentorias /></Suspense>
-      <Link href="/financeiro/projecao" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 text-marinho hover:border-ouro sm:p-5">
+      <Link href="/financeiro/projecao" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E7E1D2] bg-white p-4 text-marinho transition-colors duration-150 hover:border-ouro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F3A] sm:p-5">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Comando financeiro</p>
           <h2 className="font-bold">Caixa de 30 dias</h2>
@@ -269,15 +269,15 @@ export default async function DashboardPage() {
           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Acesso Rápido</p>
 
           {[
-            { href: '/marketplaces/pedidos', label: 'Vendas',           desc: 'ML, Shopee e demais canais',      Icon: ShoppingBag, color: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
-            { href: '/faturamento',          label: 'Faturamento',       desc: 'Receitas, DAS e despesas',        Icon: DollarSign,  color: 'bg-gradient-to-br from-marinho-2 to-marinho' },
-            { href: '/vendas',               label: 'Análise de Vendas', desc: 'Importar relatórios dos canais',  Icon: BarChart3,   color: 'bg-gradient-to-br from-violet-400 to-violet-600' },
-            { href: '/produtos',             label: 'Produtos / SKUs',   desc: 'Catálogo com custos e margens',   Icon: Package,     color: 'bg-gradient-to-br from-ouro to-ouro-escuro' },
+            { href: '/marketplaces/pedidos', label: 'Vendas',           desc: 'ML, Shopee e demais canais',      Icon: ShoppingBag, color: 'bg-marinho' },
+            { href: '/faturamento',          label: 'Faturamento',       desc: 'Receitas, DAS e despesas',        Icon: DollarSign,  color: 'bg-marinho' },
+            { href: '/vendas',               label: 'Análise de Vendas', desc: 'Importar relatórios dos canais',  Icon: BarChart3,   color: 'bg-marinho' },
+            { href: '/produtos',             label: 'Produtos / SKUs',   desc: 'Catálogo com custos e margens',   Icon: Package,     color: 'bg-marinho' },
           ].map(({ href, label, desc, Icon, color }) => (
             <Link key={href} href={href}
               className="flex items-center gap-3 bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 hover:shadow-md hover:-translate-y-0.5 transition-all group">
               <div className={`w-8 h-8 ${color} rounded-lg flex items-center justify-center shrink-0`}>
-                <Icon className="w-4 h-4 text-white" />
+                <Icon className="w-4 h-4 text-ouro" aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-black text-slate-800">{label}</p>
@@ -298,8 +298,8 @@ export default async function DashboardPage() {
               className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
               <div className="h-1" style={{ backgroundColor: accent }} />
               <div className="p-4 flex-1 flex flex-col">
-                <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: `${accent}18` }}>
-                  <Icon className="w-4 h-4" style={{ color: accent }} />
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: '#F7EFD6' }}>
+                  <Icon className="w-4 h-4 text-[#0B1F3A]" aria-hidden="true" />
                 </div>
                 <p className="font-black text-slate-900 text-sm">{label}</p>
                 <p className="text-[10px] text-slate-400 mt-0.5 flex-1 leading-relaxed">{desc}</p>
