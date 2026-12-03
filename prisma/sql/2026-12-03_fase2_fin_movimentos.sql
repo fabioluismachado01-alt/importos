@@ -1,11 +1,5 @@
 BEGIN;
 
-DO $$ BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fin_parcela_id_workspace_id_key') THEN
-    ALTER TABLE fin_parcela ADD CONSTRAINT fin_parcela_id_workspace_id_key UNIQUE (id, workspace_id);
-  END IF;
-END $$;
-
 CREATE TABLE IF NOT EXISTS fin_movimento_caixa (
   id text PRIMARY KEY,
   workspace_id text NOT NULL,
