@@ -108,18 +108,6 @@ export default async function DashboardPage() {
 
       {/* ── ALERTAS DE CATÁLOGO ── */}
       <AlertasCatalogoBanner alertas={alertas} />
-      <Suspense fallback={null}><RadarMentorias /></Suspense>
-      <Link href="/financeiro/projecao" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 text-marinho hover:border-ouro sm:p-5">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Comando financeiro</p>
-          <h2 className="font-bold">Caixa de 30 dias</h2>
-          <p className="text-sm text-slate-700">Veja se os próximos recebimentos cobrem os vencimentos.</p>
-        </div>
-        <span className="flex items-center gap-1 text-sm font-bold">Ver projeção <ArrowRight size={16} aria-hidden /></span>
-      </Link>
-
-      <RadarEtapas />
-
       {/* ── HERO: cabeçalho + KPIs do mês ── */}
       <div className="bg-gradient-to-br from-marinho to-marinho-2 rounded-2xl p-5 border-t-2 border-ouro shadow-md">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-5">
@@ -189,6 +177,19 @@ export default async function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Integração 6: Radar de Mentorias e Caixa de 30 dias logo abaixo do painel de KPIs */}
+      <Suspense fallback={null}><RadarMentorias /></Suspense>
+      <Link href="/financeiro/projecao" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E7E1D2] bg-white p-4 text-marinho hover:border-ouro sm:p-5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#7A5E0C]">Comando financeiro</p>
+          <h2 className="font-bold">Caixa de 30 dias</h2>
+          <p className="text-sm text-slate-700">Veja se os próximos recebimentos cobrem os vencimentos.</p>
+        </div>
+        <span className="flex items-center gap-1 text-sm font-bold">Ver projeção <ArrowRight size={16} aria-hidden /></span>
+      </Link>
+
+      <RadarEtapas />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
