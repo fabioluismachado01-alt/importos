@@ -119,6 +119,7 @@ export const AREAS: AreaRota[] = [
     id: 'estoque', label: 'Estoque', icone: 'estoque', href: '/estoque',
     itens: [
       { href: '/estoque/produtos', label: 'Produtos e SKUs', descricao: 'Catálogo, custos e aliases', palavras: ['produtos', 'sku', 'catálogo'] },
+      { href: '/estoque/locais/saldos', label: 'Saldo físico por local', soBusca: true, descricao: 'Contagem inicial e transferências entre locais' },
       { href: '/estoque/locais', label: 'Locais de estoque', soBusca: true, descricao: 'Cadastro de estoque próprio, Full e outros locais' },
       { href: '/estoque/kits', label: 'Kits de produtos', soBusca: true, descricao: 'Composição de kits por SKU' },
       { href: '/estoque/apelidos', label: 'Apelidos de SKU por canal', soBusca: true, descricao: 'Correspondências para revisar o CSV de vendas' },

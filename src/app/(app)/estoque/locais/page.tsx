@@ -22,7 +22,7 @@ export default async function LocaisEstoquePage() {
   return <div className="space-y-4 pb-6">
     <CabecalhoTela area="Estoque" titulo="Locais de estoque"
       descricao="Cadastre seus locais próprios, Full e outros depósitos. Este cadastro não atribui saldos, não afeta movimentações e não altera o PEPS."
-      acoes={<BotaoLink href="/estoque">Voltar para produtos</BotaoLink>} />
+      acoes={<><BotaoLink href="/estoque">Voltar para produtos</BotaoLink><BotaoLink href="/estoque/locais/saldos">Saldo físico por local</BotaoLink></>} />
     {dados ? <EstLocalView locais={dados[0]} podeAlterar={Boolean(dados[1])} /> : <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">O cadastro de locais ainda não foi habilitado neste ambiente. O estoque atual continua funcionando sem mudanças.</p>}
   </div>
 }
