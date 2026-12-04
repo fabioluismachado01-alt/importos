@@ -22,7 +22,7 @@
 - Não ativar integrações e flags pendentes com dados reais sem homologação; a Fase 8 (paralelo e conciliação com o Tiny) continua aberta.
 
 ## Pendências de arquitetura (próxima rodada)
-Veja [Conferência do lote](CONFERENCIA-LOTE.md) para o cadastro do plano contábil, reabertura sem banco, locais e sugestões de SKU por canal. Confirmar códigos oficiais com a Agilize. Continuam pendentes saldos e movimentos por local, baixa automática por apelido, baixa de kits, ligação est_lote ↔ rateio_item, B-08 (fixtures reais anonimizadas) e R-14.
+Veja [Conferência do lote](CONFERENCIA-LOTE.md) para o cadastro do plano contábil, reabertura sem banco, locais e sugestões de SKU por canal. Confirmar códigos oficiais com a Agilize. Contagem inicial, consulta, transferências internas e ajustes por recontagem foram desenvolvidos em revisão local pós-PR #4. Continuam pendentes a integração de baixas com os locais, baixa automática por apelido, baixa de kits, ligação est_lote ↔ rateio_item, B-08 (fixtures reais anonimizadas) e R-14.
 
 ## Regras que valem para qualquer agente
 - Nenhum SQL em produção por agente. As migrações de `prisma/sql` deste upgrade **não** foram aplicadas em produção; o Fábio aplica, com backup do dia verificado.

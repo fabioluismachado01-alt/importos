@@ -686,6 +686,7 @@ model produto_catalogo {
 
   est_kit_componentes est_kit_item[] @relation("EstKitPai")
   est_kits_integrados est_kit_item[] @relation("EstKitComponente")
+  est_movimentos_locais est_movimento_local[]
 
   @@unique([id, workspace_id])
   @@index([workspace_id])
@@ -1334,6 +1335,9 @@ model est_local {
 
   workspace workspace @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  saidas_fisicas est_movimento_local[] @relation("EstOrigemLocal")
+  entradas_fisicas est_movimento_local[] @relation("EstDestinoLocal")
+
   @@unique([id, workspace_id])
   @@unique([workspace_id, codigo])
   @@index([workspace_id, tipo, ativo])
@@ -1368,4 +1372,29 @@ model est_kit_item {
 
   @@id([workspace_id, kit_id, componente_id])
   @@index([workspace_id, componente_id])
+}
+
+// Diário físico independente do estoque contábil e do custo por lote.
+model est_movimento_local {
+  workspace_id   String
+  chave          String
+  produto_id     String
+  origem_id      String?
+  destino_id     String
+  quantidade     Int
+  registrado_por String
+  referencia     String? @db.VarChar(120)
+  saldo_antes    Int?
+  saldo_contado  Int?
+  motivo_ajuste  String? @db.VarChar(200)
+  created_at     DateTime @default(now())
+
+  produto produto_catalogo @relation(fields: [produto_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  origem est_local? @relation("EstOrigemLocal", fields: [origem_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+  destino est_local @relation("EstDestinoLocal", fields: [destino_id, workspace_id], references: [id, workspace_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([workspace_id, chave])
+  @@index([workspace_id, produto_id, origem_id])
+  @@index([workspace_id, produto_id, destino_id])
+  @@index([workspace_id, produto_id, created_at])
 }
